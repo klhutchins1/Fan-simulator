@@ -1,8 +1,9 @@
 """Cantilever first-bending vs frame-strut engine orders (cheap Campbell resonance check).
 
-Treat the blade as a uniform rectangular cantilever of mid-span chord × thickness. This is not
-flutter derivatives or FEA — it only catches TPU / extreme RPM / long-span / thin-blade
-pathologies.
+Treat the blade as a uniform Euler-Bernoulli cantilever of mid-span chord × thickness, using
+section-family shape factors ``(K_A, K_I)`` from :mod:`fansim.structural.deflection`
+(``plate``: ``1.0 / 1.0``; ``naca``: ``0.6809 / 0.4706``, #123). This is not flutter
+derivatives or FEA — it only catches TPU / extreme RPM / long-span / thin-blade pathologies.
 
 A blade riding on the rotor is excited at integer engine orders set by what stands still:
 S frame struts give forcing at S, 2S and 3S times shaft speed, plus low orders 1–4 from
@@ -36,6 +37,7 @@ from fansim.manufacturability.materials import MATERIALS
 from fansim.structural.deflection import (
     BEAM_ASPECT_MIN,
     _fdm_e_factor,
+    _section_shape_factors,
     _validate_radii,
     beam_aspect_ratio,
 )
@@ -109,8 +111,9 @@ def first_bending_hz(params: BladeParams, material: str = "PETG") -> float:
         )
     chord_m = max(chord_raw, 1e-3) * MM_TO_M
     thick_m = max(thick_raw, 1e-4) * chord_m
-    area = chord_m * thick_m
-    inertia = chord_m * thick_m ** 3 / 12.0
+    k_a, k_i = _section_shape_factors(params)
+    area = k_a * chord_m * thick_m
+    inertia = k_i * chord_m * thick_m ** 3 / 12.0
     mu = mat.density_kg_m3 * area
     e = mat.youngs_modulus_gpa * 1e9 * _fdm_e_factor(material)
     return float(

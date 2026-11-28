@@ -23,6 +23,7 @@ from fansim.structural.flutter import (
 def _stock(thickness_scale: float = 1.0, n_blades: int = 9) -> BladeParams:
     """a12x25_reference.yaml hub/tip + mid station (closest to r_frac=0.5)."""
     p = BladeParams()
+    p.section_family = "plate"  # a12x25_reference.yaml is plate: K_A = K_I = 1
     p.n_blades = n_blades
     p.hub_radius = 21.5
     p.tip_radius = 54.5
@@ -37,11 +38,22 @@ def _stock(thickness_scale: float = 1.0, n_blades: int = 9) -> BladeParams:
 
 
 def test_default_petg_is_clear_of_bpf():
-    r = flutter_report(BladeParams())
+    p = BladeParams()
+    p.section_family = "plate"
+    r = flutter_report(p)
     assert r.bpf_ok
     assert r.f1_hz > 1.2 * r.bpf_hz
     # Default 3-station mid is a wide plate; 12x may sit in the PWM window as a watch.
     assert r.ok is True
+
+
+def test_default_naca_blade_fails_strong_strut_order():
+    # #123: NACA K_A/K_I lower f1 to ~259 Hz; 8x (strong, S=4 x 2) lands at ~1946 rpm in the window.
+    r = flutter_report(BladeParams())
+    assert r.f1_hz < 300.0
+    assert r.ok is False
+    strong = [c for c in r.crossings if c.severity == "strong" and c.in_window]
+    assert any(c.engine_order == 8 for c in strong)
 
 
 def test_tpu_high_rpm_can_fail():
