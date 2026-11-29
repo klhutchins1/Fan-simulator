@@ -1,0 +1,11 @@
+NASA CR-174849, Majjigi & Gliebe 1984, NTRS 19850018357.
+Re-checked 2026-11-11: Distribution Limits Public; Work of the US Gov. Public Use Permitted.
+Formulas transcribed from pp. 16–17 (Eqs. 2–4). We do not copy figures.
+The PDF was fetched for transcription only and is not shipped in this zip (NTRS URL above).
+
+δ/S = [0.31875 (s/c) Cd^{1/8} + 0.048] / [0.268125 (s/c) Cd^{1/8} + 1]     (2), cap 0.5
+δ/c = [0.2375 (s/c) Cd^{1/8} + 0.034125] / [0.357 (s/c) Cd^{1/8} + 1]        (3)
+(Wdc/Wo)/Cd^{1/4} = [0.365 (s/c) + 1.95] / [7.65 (s/c) + 1]                    (4)
+  (0.365 from a messy OCR, checked against the report's worked example:
+   s/c=0.5, Cd=0.02 → Wdc/Wo = 0.1663; we get 0.16621, rel err 0.056%.)
+s = streamwise distance from rotor TE; S = blade spacing; c = chord; Cd = section drag.

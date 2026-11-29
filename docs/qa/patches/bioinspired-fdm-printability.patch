@@ -1,0 +1,134 @@
+diff --git a/docs/bibliography.md b/docs/bibliography.md
+index 56422fa..ae6e7c4 100644
+--- a/docs/bibliography.md
++++ b/docs/bibliography.md
+@@ -71,6 +71,7 @@ Legend: **→ code** points at the module/script that implements or relies on th
+ - **Howe, M. S. (1991).** *Aerodynamic noise of a serrated trailing edge.* J. Fluids and Structures
+   **5**(1), 33–45. — Analytic basis for trailing-edge serrations reducing edge noise.
+   **→ code:** the tubercle / serration / dimple perturbations in `fansim/geometry/features.py`.
++- **Wei, Z., Wang, S., Farris, S., Chennuri, N., Wang, N., Shinsato, S., Demir, K., Horii, M. & Gu, G. X. (2024).** *Towards silent and efficient flight by combining bioinspired owl feather serrations with cicada wing geometry.* Nature Communications **15**:4337. [doi:10.1038/s41467-024-48454-3](https://doi.org/10.1038/s41467-024-48454-3). Open access, **CC BY 4.0** (licence statement read on the PDF, 2026-11-15). Drone-propeller work (6-inch Polyjet parts): surface-wide 3-D sinusoidal serrations plus a cicada-wing planform, not the 2-D trailing-edge sawteeth in `fansim/geometry/features.py`. Headline results (restated): up to 5.5 dB unweighted OASPL vs a DJI Phantom 3 at 30°, and about 20 % less mechanical power at 50 gf (22.6 % on a 12-inch pair at 150 gf). The authors disclosed a related patent; the published PCT is WO 2024/097669 (see the 2026-11-15 bio-inspired notes). **Do not ship a one-click 3-D-SC / cicada-planform preset.** This entry is a citation, not a new default feature. Press: [Berkeley Engineering, 2026-11](https://engineering.berkeley.edu/news/2026/11/better-by-design/).
+ - Applied fan/CAA studies (leading- & trailing-edge serrations): AIAA J. J056355; ICA2019 CAA study
+   ([pub.dega-akustik.de](https://pub.dega-akustik.de/ICA2019/data/articles/000052.pdf)); URANS-LES+FW-H
+   automotive-fan serrations, SAGE 2023; wavy blades, JAFM 2024. *(URLs in git history of the plan;
+diff --git a/fansim/geometry/features.py b/fansim/geometry/features.py
+index c9c7d12..e6064ec 100644
+--- a/fansim/geometry/features.py
++++ b/fansim/geometry/features.py
+@@ -6,8 +6,11 @@ function of spanwise position ``r_frac`` and chordwise fraction ``x`` (0 = leadi
+ not boolean cuts -- so the resulting solid stays watertight and meshable.
+ 
+   * tubercles  -- humpback-whale leading-edge undulation (delays stall; can cut noise)
+-  * serrations -- owl-wing sawtooth trailing edge (broadband noise reduction)
++  * serrations -- owl-wing sawtooth trailing edge (broadband noise reduction).
++    These are 2-D trailing-edge teeth, not the surface-wide 3-D sinusoidal
++    serrations of Wei et al. 2024 (Nature Communications, CC BY 4.0).
+   * dimples    -- golf-ball-style surface depressions (trip the boundary layer)
++    (implemented as local thickness thinning, not carved craters)
+ 
+ References: Miklosovic 2004 (tubercles), Howe 1991 (TE serrations), plus the fan-specific
+ studies in docs/bibliography.md.
+@@ -121,3 +124,65 @@ def features_from_flat(flat: dict | None) -> Features:
+         except (TypeError, ValueError):
+             continue
+     return Features(**kw)
++
++
++# Typical desktop FDM numbers used by the advisory printability check (lead 49).
++# Wei et al. 2024 printed their 3-D surface waves on a Polyjet (~32 µm layers);
++# a 0.2 mm FDM layer cannot resolve the finest amplitudes in that paper.
++FDM_NOZZLE_MM = 0.4
++FDM_LAYER_MM = 0.2
++
++
++def feature_printability_warnings(
++    feat: Features,
++    *,
++    tip_chord_mm: float,
++    span_mm: float,
++    mid_chord_mm: float | None = None,
++    tip_thickness_mm: float | None = None,
++    nozzle_mm: float = FDM_NOZZLE_MM,
++    layer_mm: float = FDM_LAYER_MM,
++) -> list[str]:
++    """Advisory FDM warnings for tubercle / serration / dimple sizes.
++
++    Does not change geometry. A wave is flagged when its amplitude is
++    shorter than two layers, or its spanwise wavelength is shorter than
++    two nozzle widths. Stock / default (all amplitudes 0) yields no warnings.
++    """
++    min_amp = 2.0 * float(layer_mm)
++    min_wave = 2.0 * float(nozzle_mm)
++    chords = [float(tip_chord_mm)]
++    if mid_chord_mm is not None:
++        chords.append(float(mid_chord_mm))
++    out: list[str] = []
++
++    def check_edge(name: str, amp_frac: float, waves: int) -> None:
++        if amp_frac <= 0 or waves <= 0:
++            return
++        amps = [amp_frac * c for c in chords]
++        wave = float(span_mm) / int(waves) if waves else None
++        if any(a + 1e-12 < min_amp for a in amps):
++            out.append(
++                f"{name} amplitude {min(amps):.2f} mm is below two FDM layers "
++                f"({min_amp:.1f} mm at {layer_mm:.1f} mm/layer); the wave will "
++                "likely print as a stairstep or vanish."
++            )
++        if wave is not None and wave + 1e-12 < min_wave:
++            out.append(
++                f"{name} wavelength {wave:.2f} mm ({waves} waves over {span_mm:.1f} mm "
++                f"span) is below two nozzle widths ({min_wave:.1f} mm at "
++                f"{nozzle_mm:.1f} mm nozzle); teeth may merge."
++            )
++
++    check_edge("tubercle", feat.tubercle_amp, feat.tubercle_waves)
++    check_edge("trailing-edge serration", feat.serration_amp, feat.serration_waves)
++    if feat.dimple_amp > 0 and feat.dimple_rows > 0 and feat.dimple_cols > 0:
++        if tip_thickness_mm is not None:
++            depth = feat.dimple_amp * float(tip_thickness_mm)
++            if depth + 1e-12 < min_amp:
++                out.append(
++                    f"dimple depth {depth:.2f} mm is below two FDM layers "
++                    f"({min_amp:.1f} mm); in-tree dimples are thickness thinning, "
++                    "not carved holes."
++                )
++    return out
+diff --git a/tests/test_fdm_feature_printability.py b/tests/test_fdm_feature_printability.py
+new file mode 100644
+index 0000000..ebcb80b
+--- /dev/null
++++ b/tests/test_fdm_feature_printability.py
+@@ -0,0 +1,33 @@
++"""Advisory FDM printability checks for bio-features (lead 49). Defaults stay off."""
++from fansim.geometry.features import Features, feature_printability_warnings
++
++
++def test_stock_defaults_warn_nothing():
++    assert feature_printability_warnings(
++        Features(), tip_chord_mm=33.709, span_mm=33.0
++    ) == []
++
++
++def test_literature_size_te_serration_is_printable():
++    # 5 % of Stock tip chord, 8 teeth: ~1.7 mm amp, ~4.1 mm wavelength
++    feat = Features(serration_amp=0.05, serration_waves=8)
++    assert feature_printability_warnings(
++        feat, tip_chord_mm=33.709, span_mm=33.0, mid_chord_mm=25.44
++    ) == []
++
++
++def test_sub_layer_amplitude_is_flagged():
++    feat = Features(serration_amp=0.005, serration_waves=8)  # ~0.17 mm at the tip
++    warns = feature_printability_warnings(
++        feat, tip_chord_mm=33.709, span_mm=33.0
++    )
++    assert len(warns) == 1
++    assert "below two FDM layers" in warns[0]
++
++
++def test_too_many_waves_flag_wavelength():
++    feat = Features(tubercle_amp=0.08, tubercle_waves=80)  # ~0.41 mm wavelength
++    warns = feature_printability_warnings(
++        feat, tip_chord_mm=33.709, span_mm=33.0
++    )
++    assert any("wavelength" in w and "nozzle" in w for w in warns)

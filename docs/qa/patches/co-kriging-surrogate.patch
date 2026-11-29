@@ -1,0 +1,229 @@
+diff --git a/fansim/optimize/study.py b/fansim/optimize/study.py
+index 52c43c3..de2d449 100644
+--- a/fansim/optimize/study.py
++++ b/fansim/optimize/study.py
+@@ -90,6 +90,7 @@ def run_study(
+     surrogate_db: str | Path | None = None,
+     surrogate_boost: bool = False,
+     surrogate_nn: bool = False,
++    surrogate_cokriging: bool = False,
+     search_rpm: bool = False,
+     rpm_min: float | None = None,
+     rpm_max: float | None = None,
+@@ -133,6 +134,9 @@ def run_study(
+     surr_load_xy: list = [None, None]
+     # Mutable cells so the trial closure can rebind models after online refit.
+     surr_models: list = [None, None]  # [free, load]
++    if surrogate_cokriging:
++        # Rank test (eval_rank_vs_cfd.py) is still pending; do not swap the model.
++        print("surrogate-cokriging: reserved (lead 46); BEM↔CFD rank test not passed on this checkout. Using the existing CFD-only prescreen.")
+     if surrogate_prescreen_cfm > 0.0:
+         from fansim.catalog import CATALOG_DB
+         from fansim.surrogate.catalog import prescreen_fit
+diff --git a/fansim/optimize/surrogate_search.py b/fansim/optimize/surrogate_search.py
+index e74b6ae..50b4d6e 100644
+--- a/fansim/optimize/surrogate_search.py
++++ b/fansim/optimize/surrogate_search.py
+@@ -21,6 +21,7 @@ import numpy as np
+ from fansim.optimize.search_space import BOUNDS, OBJECTIVE_NAMES, blade_from_flat
+ from fansim.surrogate.features import FEATURE_KEYS, feature_vector
+ from fansim.surrogate.gp import GaussianProcess
++from fansim.surrogate.cokriging import TwoLevelGP  # opt-in; default path unused
+ 
+ # Search DOFs used by DoE / NSGA (matches suggest_params core keys).
+ DOE_KEYS: tuple[str, ...] = (
+@@ -179,6 +180,11 @@ def _fit_one(X: np.ndarray, y: np.ndarray, *, boost: bool, nn: bool):
+     return GaussianProcess().fit(X, y)
+ 
+ 
++def fit_two_level(X_cheap, y_cheap, X_exp, y_exp, **gp_kw) -> TwoLevelGP:
++    """Opt-in BEM+CFD co-kriging. Not used unless the caller asks for it."""
++    return TwoLevelGP(**gp_kw).fit(X_cheap, y_cheap, X_exp, y_exp)
++
++
+ def predict_mu_sigma(
+     models: Mapping[str, object],
+     X: np.ndarray,
+diff --git a/fansim/surrogate/__init__.py b/fansim/surrogate/__init__.py
+index 30a70e0..6bd47ee 100644
+--- a/fansim/surrogate/__init__.py
++++ b/fansim/surrogate/__init__.py
+@@ -5,5 +5,6 @@ FNO / neural-field operators (docs/bibliography.md sec.6) are the future upgrade
+ """
+ 
+ from fansim.surrogate.gp import GaussianProcess, design_matrix
++from fansim.surrogate.cokriging import TwoLevelGP
+ 
+-__all__ = ["GaussianProcess", "design_matrix"]
++__all__ = ["GaussianProcess", "design_matrix", "TwoLevelGP"]
+diff --git a/fansim/surrogate/cokriging.py b/fansim/surrogate/cokriging.py
+new file mode 100644
+index 0000000..a51e3b5
+--- /dev/null
++++ b/fansim/surrogate/cokriging.py
+@@ -0,0 +1,74 @@
++"""Recursive two-level co-kriging on the in-house RBF GP (QA lead #46).
++
++Kennedy and O'Hagan (2000) write the expensive (CFD) response as
++ρ times the cheap (BEM) response plus a discrepancy. Le Gratiet and
++Garnier (2014) give the recursive form used here:
++
++1. Fit GP_c to many cheap observations.
++2. At the expensive locations, residual r = y_exp − ρ μ_c(x_exp),
++   with ρ a scalar from least squares of μ_c(x_exp) onto y_exp
++   (no intercept).
++3. Fit GP_δ to those residuals.
++4. Predict ρ μ_c(x) + μ_δ(x). Variances add as ρ² σ_c² + σ_δ²
++   (the two GPs are treated as independent).
++
++EmuKit (Apache-2.0) and GPy (BSD-3-Clause) were licence-checked as
++reference only and are not imported. No new dependencies.
++
++This module is opt-in. The default catalog prescreen is still a
++CFD-only GP. Enable the wiring only after the BEM↔CFD rank test
++(handoff/2026-10-09_from-qa/eval_rank_vs_cfd.py) passes.
++"""
++from __future__ import annotations
++
++import numpy as np
++
++from fansim.surrogate.gp import GaussianProcess
++
++
++class TwoLevelGP:
++    """Recursive co-kriging: y_h(x) ≈ ρ μ_cheap(x) + μ_δ(x).
++
++    ``predict`` matches :class:`GaussianProcess` so a fitted instance
++    can be dropped in as a prescreen model once the rank test passes.
++    """
++
++    def __init__(self, rho: float | None = None, **gp_kw):
++        self.rho_fixed = rho
++        self.gp_kw = gp_kw
++        self._fitted = False
++
++    def fit(self, X_cheap, y_cheap, X_exp, y_exp) -> "TwoLevelGP":
++        X_c = np.atleast_2d(np.asarray(X_cheap, float))
++        y_c = np.asarray(y_cheap, float).ravel()
++        X_e = np.atleast_2d(np.asarray(X_exp, float))
++        y_e = np.asarray(y_exp, float).ravel()
++        if len(y_c) < 2 or len(y_e) < 2:
++            raise ValueError("need at least 2 cheap and 2 expensive points")
++        self.gp_c = GaussianProcess(**self.gp_kw).fit(X_c, y_c)
++        mu_c_e = np.asarray(self.gp_c.predict(X_e), float).ravel()
++        denom = float(np.dot(mu_c_e, mu_c_e))
++        if self.rho_fixed is not None:
++            self.rho = float(self.rho_fixed)
++        elif denom <= 1e-18:
++            self.rho = 1.0
++        else:
++            self.rho = float(np.dot(mu_c_e, y_e) / denom)
++        resid = y_e - self.rho * mu_c_e
++        dkw = dict(self.gp_kw)
++        if len(y_e) < 4:
++            dkw.setdefault("optimize", False)
++        self.gp_d = GaussianProcess(**dkw).fit(X_e, resid)
++        self._fitted = True
++        return self
++
++    def predict(self, Xstar, return_std: bool = False):
++        if not self._fitted:
++            raise RuntimeError("call fit() before predict()")
++        if return_std:
++            mu_c, s_c = self.gp_c.predict(Xstar, return_std=True)
++            mu_d, s_d = self.gp_d.predict(Xstar, return_std=True)
++            mu = self.rho * mu_c + mu_d
++            var = (self.rho ** 2) * (s_c ** 2) + (s_d ** 2)
++            return mu, np.sqrt(np.maximum(var, 0.0))
++        return self.rho * self.gp_c.predict(Xstar) + self.gp_d.predict(Xstar)
+diff --git a/fansim/surrogate/gp.py b/fansim/surrogate/gp.py
+index c437fe7..5e3aeb1 100644
+--- a/fansim/surrogate/gp.py
++++ b/fansim/surrogate/gp.py
+@@ -84,3 +84,7 @@ class GaussianProcess:
+         v = cho_solve(self._chol, Ks.T)
+         var = self.signal_var - np.sum(Ks * v.T, axis=1)
+         return mean, np.sqrt(np.maximum(var, 0.0))
++
++
++# Two-level co-kriging (BEM cheap + CFD discrepancy) lives in
++# fansim.surrogate.cokriging.TwoLevelGP and is opt-in only (lead 46).
+diff --git a/scripts/run_optimization.py b/scripts/run_optimization.py
+index 9af0cdd..f4a4733 100644
+--- a/scripts/run_optimization.py
++++ b/scripts/run_optimization.py
+@@ -104,6 +104,11 @@ def build_parser() -> argparse.ArgumentParser:
+                     help="with --surrogate-prescreen: use a small MLP for the CFM mean and the "
+                          "catalog GP for std (roadmap 7.4). Needs torch; else falls back to GP-only. "
+                          "Wins over --surrogate-boost when both are set. Off by default.")
++    ap.add_argument("--surrogate-cokriging", action="store_true",
++                    help="with --surrogate-prescreen: reserved two-level co-kriging "
++                         "(BEM cheap + CFD discrepancy; lead 46). Off by default. "
++                         "Until the BEM↔CFD rank test passes, the existing CFD-only "
++                         "catalog GP is used even if this flag is set.")
+     ap.add_argument("--surrogate-guided", action="store_true",
+                     help="developer / experimental (roadmap §20.5): DoE → fit GP/ensemble → "
+                          "NSGA-II on the surrogate → verify top-k → refit. Needs --verify-cfd "
+@@ -236,6 +241,7 @@ def main() -> int:
+                       surrogate_db=args.surrogate_db,
+                       surrogate_boost=args.surrogate_boost,
+                       surrogate_nn=args.surrogate_nn,
++                      surrogate_cokriging=args.surrogate_cokriging,
+                       search_rpm=args.search_rpm,
+                       rpm_min=args.rpm_min,
+                       rpm_max=args.rpm_max,
+diff --git a/tests/test_cokriging.py b/tests/test_cokriging.py
+new file mode 100644
+index 0000000..0be3554
+--- /dev/null
++++ b/tests/test_cokriging.py
+@@ -0,0 +1,49 @@
++"""Opt-in two-level co-kriging (lead 46). Default CFD-only GP path is unchanged."""
++from __future__ import annotations
++
++import numpy as np
++
++from fansim.optimize.surrogate_search import fit_two_level
++from fansim.surrogate.cokriging import TwoLevelGP
++from fansim.surrogate.gp import GaussianProcess
++
++
++def test_two_level_predict_shape_and_rho():
++    rng = np.random.default_rng(0)
++    Xc = rng.uniform(0, 1, size=(12, 2))
++    Xe = rng.uniform(0, 1, size=(5, 2))
++
++    def cheap(X):
++        X = np.atleast_2d(X)
++        return X[:, 0] + 0.3 * X[:, 1]
++
++    def exp(X):
++        return 1.2 * cheap(X) + 0.1
++
++    model = TwoLevelGP().fit(Xc, cheap(Xc), Xe, exp(Xe))
++    mu, sd = model.predict(Xe, return_std=True)
++    assert mu.shape == (5,)
++    assert sd.shape == (5,)
++    assert np.all(sd >= 0)
++    # ρ should come out near the 1.2 scale factor
++    assert 0.8 < model.rho < 1.6
++    # interpolates the expensive points reasonably (discrepancy GP)
++    assert np.max(np.abs(mu - exp(Xe))) < 0.15
++
++
++def test_fit_two_level_wrapper_matches_class():
++    Xc = np.linspace(0, 1, 8)[:, None]
++    Xe = np.array([[0.0], [0.5], [1.0]])
++    yc = (Xc.ravel() ** 2)
++    ye = 0.5 * (Xe.ravel() ** 2) + 0.2
++    a = fit_two_level(Xc, yc, Xe, ye)
++    b = TwoLevelGP().fit(Xc, yc, Xe, ye)
++    xt = np.array([[0.25], [0.75]])
++    assert np.allclose(a.predict(xt), b.predict(xt))
++
++
++def test_default_gaussian_process_still_fits_without_cokriging():
++    X = np.linspace(0, 1, 6)[:, None]
++    y = X.ravel() ** 2
++    mu = GaussianProcess(optimize=False).fit(X, y).predict(X)
++    assert mu.shape == (6,)

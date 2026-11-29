@@ -1,0 +1,23 @@
+{
+  "rule_radii": 0.3,
+  "d120_frame_radius_60mm": 18.0,
+  "stock_tip_radius_54_5mm": 16.349999999999998,
+  "purdue_plate_distances_mm": [
+    15,
+    20,
+    25,
+    30
+  ],
+  "purdue_vs_18mm": {
+    "15_mm_below_18": true,
+    "20_mm_above_18": true,
+    "note": "Purdue 2009 plates at 15/20/25/30 mm bracket 0.3*60=18 mm (cite, do not copy figures)"
+  },
+  "warnings": {
+    "grille_10mm": "inlet obstruction at 10.0 mm is closer than 0.3 fan radii (18.0 mm) (lead 38 my-case grille on the inlet). Extra blade tones are likely; this warning is advisory and does not change predicted CFM or dB.",
+    "grille_18mm": null,
+    "pull_radiator_8mm": "inlet obstruction at 8.0 mm is closer than 0.3 fan radii (18.0 mm) (lead 41 pull-mode radiator in front of the inlet). Extra blade tones are likely; this warning is advisory and does not change predicted CFM or dB.",
+    "pull_radiator_25mm": null,
+    "free_air_120mm": null
+  }
+}

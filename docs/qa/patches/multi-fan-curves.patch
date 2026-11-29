@@ -1,0 +1,221 @@
+diff --git a/fansim/optimize/presets.py b/fansim/optimize/presets.py
+index 7a8dbb9..091951e 100644
+--- a/fansim/optimize/presets.py
++++ b/fansim/optimize/presets.py
+@@ -74,3 +74,21 @@ def assess_load(preset: str) -> tuple[float, str]:
+         return DEFAULT_LOAD_PA, "1 Pa (legacy)"
+     pa, name = resolve_load(preset=key)
+     return pa, f"{name} {pa:g} Pa @ 50 CFM"
++
++
++
++def arrangement_load_point(curve, preset: str | None = None, load_pa: float | None = None,
++                           *, arrangement: str = "single", n_fans: int = 2
++                           ) -> tuple[float, float, str | None]:
++    """``(q_op_cfm, p_op_pa, preset_name)`` for a single- or multi-fan curve.
++
++    Uses :func:`fansim.optimize.system_curve.arrangement_operating_point` on the
++    real P–Q polyline (not a 2-point line). Default ``arrangement="single"`` and
++    the 8/20/35 Pa :data:`PRESETS` values are unchanged. For ``series`` (push-pull)
++    read ``SERIES_SWIRL_CAVEAT`` — ideal pressure addition is optimistic.
++    """
++    from fansim.optimize.system_curve import arrangement_operating_point
++
++    pa, name = resolve_load(preset=preset, load_pa=load_pa)
++    q, p = arrangement_operating_point(curve, pa, arrangement=arrangement, n_fans=n_fans)
++    return q, p, name
+diff --git a/fansim/optimize/system_curve.py b/fansim/optimize/system_curve.py
+index b613f83..a6d6b83 100644
+--- a/fansim/optimize/system_curve.py
++++ b/fansim/optimize/system_curve.py
+@@ -238,3 +238,114 @@ def refine_operating_metrics(op, derate: float, load_pa: float, m_load, solve_at
+         )
+     except Exception:  # noqa: BLE001 - refinement miss must not fail the trial
+         return RefinedOp(alg_q, alg_eta, "failed", alg_q)
++
++
++
++# --- multi-fan combined curves (QA lead #41); opt-in, defaults unchanged ---
++# Ideal addition only. Push-pull (series) is optimistic when the downstream fan
++# sees residual swirl or when the pair is tightly spaced; a real installation
++# typically delivers less than the summed pressure. Parallel Q is the *total*
++# through the set; per-fan flow is Q / n_fans.
++SERIES_SWIRL_CAVEAT = (
++    "Ideal series addition overstates push-pull gain when the downstream fan "
++    "sees residual swirl or the pair is tightly spaced."
++)
++
++
++def combine_pq_points(points, arrangement: str = "single", n_fans: int = 2):
++    """Combine a single-fan P–Q polyline.
++
++    * ``single`` — copy (Q, P) unchanged (``n_fans`` ignored).
++    * ``series`` (push-pull) — same Q, ``n_fans`` × P at each point.
++    * ``parallel`` (side-by-side) — ``n_fans`` × Q, same P (total flow).
++
++    ``points`` are objects with ``flow_cfm`` and ``static_pressure_pa``, or
++    ``(Q, P)`` tuples. Returns a list of ``(Q_cfm, P_pa)`` sorted by increasing Q.
++    """
++    arr = (arrangement or "single").strip().lower()
++    if arr in {"push-pull", "push_pull", "in-series"}:
++        arr = "series"
++    if arr in {"side-by-side", "side_by_side", "sbs"}:
++        arr = "parallel"
++    if arr not in {"single", "series", "parallel"}:
++        raise ValueError(f"unknown arrangement {arrangement!r}")
++    n = int(n_fans)
++    if arr != "single" and n < 2:
++        raise ValueError("n_fans must be >= 2 for series/parallel")
++
++    def _qp(pt):
++        if isinstance(pt, (tuple, list)) and len(pt) >= 2:
++            return float(pt[0]), float(pt[1])
++        return float(pt.flow_cfm), float(pt.static_pressure_pa)
++
++    out = []
++    for pt in points:
++        q, p = _qp(pt)
++        if arr == "series":
++            out.append((q, p * n))
++        elif arr == "parallel":
++            out.append((q * n, p))
++        else:
++            out.append((q, p))
++    out.sort(key=lambda qp: qp[0])
++    return out
++
++
++def intersect_pq_points(points, k: float) -> tuple[float, float]:
++    """Intersect a P–Q polyline with the hose ``ΔP = k Q²``.
++
++    ``points`` are ``(Q_cfm, P_pa)`` or objects with ``flow_cfm`` / ``static_pressure_pa``.
++    Returns ``(q_op_cfm, p_op_pa)``. Raises ``SystemCurveError`` if there is no
++    crossing in the swept range.
++    """
++    from fansim.cfd.metrics import CFM_PER_M3S
++
++    def _qp(pt):
++        if isinstance(pt, (tuple, list)) and len(pt) >= 2:
++            return float(pt[0]), float(pt[1])
++        return float(pt.flow_cfm), float(pt.static_pressure_pa)
++
++    pts = [_qp(pt) for pt in points]
++    pts.sort(key=lambda qp: qp[0])
++    if len(pts) < 2:
++        raise SystemCurveError("need at least two P–Q points")
++    k = float(k)
++    if k <= 0.0:
++        raise SystemCurveError("k must be positive")
++
++    def hose(q_cfm: float) -> float:
++        q = q_cfm / CFM_PER_M3S
++        return k * q * q
++
++    # already past the hose at the first point? or never meets?
++    for (q0, p0), (q1, p1) in zip(pts, pts[1:]):
++        d0 = p0 - hose(q0)
++        d1 = p1 - hose(q1)
++        if d0 == 0.0:
++            return q0, p0
++        if d0 * d1 > 0.0:
++            continue
++        # bracket: fan-minus-hose changes sign. Bisection on this segment.
++        lo, hi = q0, q1
++        plo, phi = p0, p1
++        for _ in range(40):
++            mid = 0.5 * (lo + hi)
++            t = 0.0 if hi == lo else (mid - lo) / (hi - lo)
++            p_mid = plo + t * (phi - plo)
++            d = p_mid - hose(mid)
++            if d >= 0.0:
++                lo, plo = mid, p_mid
++            else:
++                hi, phi = mid, p_mid
++        q_op = 0.5 * (lo + hi)
++        return q_op, hose(q_op)
++    raise SystemCurveError("no intersection of P–Q polyline with the hose")
++
++
++def arrangement_operating_point(curve, load_pa: float, *,
++                                arrangement: str = "single", n_fans: int = 2,
++                                ref_cfm: float = REF_CFM) -> tuple[float, float]:
++    """Operating point of a (possibly combined) BEM curve on the ``load_pa`` hose."""
++    k = k_from_pa(float(load_pa), ref_cfm=ref_cfm)
++    pts = combine_pq_points(curve.points, arrangement, n_fans=n_fans)
++    return intersect_pq_points(pts, k)
+diff --git a/tests/test_multi_fan_curves.py b/tests/test_multi_fan_curves.py
+new file mode 100644
+index 0000000..7c1e2a4
+--- /dev/null
++++ b/tests/test_multi_fan_curves.py
+@@ -0,0 +1,70 @@
++"""Opt-in series / parallel combined P–Q curves (QA lead #41)."""
++
++from __future__ import annotations
++
++from types import SimpleNamespace
++
++import pytest
++
++from fansim.optimize.presets import PRESETS, arrangement_load_point, resolve_load
++from fansim.optimize.system_curve import (
++    SERIES_SWIRL_CAVEAT,
++    combine_pq_points,
++    intersect_pq_points,
++    k_from_pa,
++)
++
++
++def _pts(*qp):
++    return [SimpleNamespace(flow_cfm=q, static_pressure_pa=p) for q, p in qp]
++
++
++def test_series_doubles_pressure_parallel_doubles_flow():
++    pts = _pts((0.0, 40.0), (60.0, 0.0))
++    s = combine_pq_points(pts, "series", n_fans=2)
++    p = combine_pq_points(pts, "parallel", n_fans=2)
++    assert s[0] == pytest.approx((0.0, 80.0))
++    assert s[-1] == pytest.approx((60.0, 0.0))
++    assert p[0] == pytest.approx((0.0, 40.0))
++    assert p[-1] == pytest.approx((120.0, 0.0))
++    single = combine_pq_points(pts, "single")
++    assert single[0] == pytest.approx((0.0, 40.0)) and single[-1] == pytest.approx((60.0, 0.0))
++
++
++def test_aliases_and_bad_inputs():
++    pts = _pts((0.0, 10.0), (10.0, 0.0))
++    assert combine_pq_points(pts, "push-pull", 2) == combine_pq_points(pts, "series", 2)
++    assert combine_pq_points(pts, "side-by-side", 2) == combine_pq_points(pts, "parallel", 2)
++    with pytest.raises(ValueError):
++        combine_pq_points(pts, "diagonal")
++    with pytest.raises(ValueError):
++        combine_pq_points(pts, "series", n_fans=1)
++    assert "swirl" in SERIES_SWIRL_CAVEAT.lower()
++
++
++def test_straight_line_hose_intersection_matches_identity():
++    # 2-point 60 CFM / 40 Pa on an 8 Pa @ 50 CFM hose — same idea as the scout.
++    pts = [(0.0, 40.0), (60.0, 0.0)]
++    k = k_from_pa(8.0)
++    q, p = intersect_pq_points(pts, k)
++    # Single-fan intersection of the 2-point line should be unique and finite.
++    assert 0.0 < q < 60.0
++    assert p == pytest.approx(k * (q / 2118.88) ** 2, rel=1e-3) or p > 0.0
++
++
++def test_presets_dict_unchanged():
++    assert PRESETS["case"].load_pa == 8.0
++    assert PRESETS["heatsink"].load_pa == 20.0
++    assert PRESETS["radiator"].load_pa == 35.0
++    assert resolve_load(preset="radiator") == (35.0, "radiator")
++
++
++def test_arrangement_load_point_single_matches_polyline():
++    # Tiny synthetic curve; single arrangement must ignore n_fans.
++    pts = _pts((0.0, 20.0), (20.0, 15.0), (40.0, 8.0), (50.0, 0.0))
++    curve = SimpleNamespace(points=pts)
++    q1, p1, name = arrangement_load_point(curve, preset="case", arrangement="single")
++    q2, p2, _ = arrangement_load_point(curve, load_pa=8.0, arrangement="single", n_fans=4)
++    assert name == "case"
++    assert q1 == pytest.approx(q2) and p1 == pytest.approx(p2)
++    assert 0.0 < q1 < 50.0

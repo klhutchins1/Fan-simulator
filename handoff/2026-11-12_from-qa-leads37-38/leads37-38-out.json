@@ -1,0 +1,161 @@
+{
+  "prereg": "30d244c6155d85f470c3656ddf1f3b8718113f7a",
+  "branch": "prereg/research-leads37-38",
+  "master": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "lead37": {
+    "mack": {
+      "0.1%": 8.148612669557128,
+      "0.55%": 4.057217248184907,
+      "1%": 2.622408446371418,
+      "2%": 0.958855213027551
+    },
+    "mack_all_pass": true,
+    "original_source_mentions_n_crit": false,
+    "table_unchanged": true,
+    "table_free_cfm": 60.4,
+    "table_shut_pa": 38.87,
+    "nf_stock_free_cfm": {
+      "nf_ncrit9_free": 55.8,
+      "nf_ncrit8.1_Tu0.1pct": 55.9,
+      "nf_ncrit5": 59.1,
+      "nf_ncrit2.6_Tu1pct": 60.4,
+      "nf_ncrit2": 60.4,
+      "nf_ncrit9_xtr05": 60.0,
+      "nf_ncrit9_xtr20": 60.3
+    },
+    "nf_stock_swings": {
+      "nf_ncrit9_free": {
+        "d_free_cfm": 0.0,
+        "d_shut_pa": 0.0,
+        "d_cfm_8pa": 0.0,
+        "d_cfm_20pa": 0.0
+      },
+      "nf_ncrit8.1_Tu0.1pct": {
+        "d_free_cfm": 0.10000000000000142,
+        "d_shut_pa": 0.0,
+        "d_cfm_8pa": 0.040702121736600816,
+        "d_cfm_20pa": 0.24306981044844989
+      },
+      "nf_ncrit5": {
+        "d_free_cfm": 3.3000000000000043,
+        "d_shut_pa": 0.020000000000003126,
+        "d_cfm_8pa": 3.955843097551636,
+        "d_cfm_20pa": 2.587057905686546
+      },
+      "nf_ncrit2.6_Tu1pct": {
+        "d_free_cfm": 4.600000000000001,
+        "d_shut_pa": 0.19000000000000483,
+        "d_cfm_8pa": 4.739415460583345,
+        "d_cfm_20pa": 2.2800753049539466
+      },
+      "nf_ncrit2": {
+        "d_free_cfm": 4.600000000000001,
+        "d_shut_pa": 0.21999999999999886,
+        "d_cfm_8pa": 4.674938574938572,
+        "d_cfm_20pa": 2.042254792133434
+      },
+      "nf_ncrit9_xtr05": {
+        "d_free_cfm": 4.200000000000003,
+        "d_shut_pa": 0.20000000000000284,
+        "d_cfm_8pa": 3.810808140155963,
+        "d_cfm_20pa": 1.3685668612325124
+      },
+      "nf_ncrit9_xtr20": {
+        "d_free_cfm": 4.5,
+        "d_shut_pa": 0.03999999999999915,
+        "d_cfm_8pa": 4.305501577619538,
+        "d_cfm_20pa": 2.2007172873496614
+      }
+    },
+    "other_free_cfm": {
+      "nf_ncrit9_free": 75.8,
+      "nf_ncrit2": 81.6,
+      "nf_ncrit9_xtr05": 81.3
+    },
+    "xlarge_ld_20k": [
+      {
+        "label": "n_crit=9 (tunnel default)",
+        "ld": 6.710474343984813,
+        "confidence": 0.9894566443044884
+      },
+      {
+        "label": "n_crit=5",
+        "ld": 12.22374108181706,
+        "confidence": 0.9947207885123799
+      },
+      {
+        "label": "n_crit=2",
+        "ld": 18.64329152543749,
+        "confidence": 0.9930946344407681
+      },
+      {
+        "label": "trip xtr=0.05, n_crit=9",
+        "ld": 18.422220332170138,
+        "confidence": 0.9718236109612609
+      }
+    ],
+    "elapsed_s": 32.08364917200015,
+    "neuralfoil_version": "0.3.3"
+  },
+  "lead38": {
+    "v50_mps": 2.086463824527056,
+    "q50_pa": 2.6119987746360422,
+    "cited_dp50": {
+      "stamped_grille_60pct": 6.094663807484099,
+      "stamped_grille_40pct": 18.610491269281795,
+      "nylon_screen_50pct": 9.92559534361696,
+      "wire_guard_80pct": 0.5171757573779362
+    },
+    "all_50cfm_within_tol": true,
+    "vendor_matches_fluids": true,
+    "stock_free_cfm": 60.4,
+    "stock_shut_pa": 38.87,
+    "intersections": {
+      "grille_60": {
+        "q_op_cfm": 52.31369464427952,
+        "p_op_pa": 6.671761787933679
+      },
+      "grille_40": {
+        "q_op_cfm": 41.930161487563275,
+        "p_op_pa": 13.087928052789563
+      },
+      "screen_50": {
+        "q_op_cfm": 48.56054560399264,
+        "p_op_pa": 9.362324117994252
+      },
+      "guard_80": {
+        "q_op_cfm": 59.55250580139925,
+        "p_op_pa": 0.7336657253692057
+      },
+      "open_grille_60_plus_guard": {
+        "q_op_cfm": 51.78291369374971,
+        "p_op_pa": 7.091780173531357
+      },
+      "grille40_plus_filter": {
+        "q_op_cfm": 36.27613143986378,
+        "p_op_pa": 15.02091330218304
+      },
+      "grille60_plus_filter": {
+        "q_op_cfm": 43.719667955779215,
+        "p_op_pa": 12.248509355912992
+      }
+    },
+    "preset_intersections": {
+      "case": {
+        "q_op_cfm": 50.46021852573156,
+        "p_op_pa": 8.147947691726666
+      },
+      "heatsink": {
+        "q_op_cfm": 41.0819812554117,
+        "p_op_pa": 13.501833470959987
+      },
+      "radiator": {
+        "q_op_cfm": 33.46976925479071,
+        "p_op_pa": 15.683156355565075
+      }
+    },
+    "default_presets_unchanged": true,
+    "elapsed_s": 0.8864791989999503,
+    "fluids_version": "1.3.1"
+  }
+}

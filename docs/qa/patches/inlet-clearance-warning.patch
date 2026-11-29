@@ -1,0 +1,203 @@
+diff --git a/docs/validation/first_print_measure_plan.md b/docs/validation/first_print_measure_plan.md
+index 078f5c1..2e80cf1 100644
+--- a/docs/validation/first_print_measure_plan.md
++++ b/docs/validation/first_print_measure_plan.md
+@@ -93,6 +93,18 @@ point.
+ | B/A < 0.85 | something loses more than predicted | check tip gap and fit first (rubbing, wobble, a binding cup), RPM under load, print warp. Then compare the measured blade against the STL (calipers on chord and tip). Do not tune the sim until the cause is found |
+ | A reads far from 60.1 CFM raw | normal (anemometer bias) | only the ratio matters; keep the pose fixed |
+ 
++## Inlet and probe clearance
++
++The free-air pose still wants ≥1 fan diameter of open space in front of the
++inlet (≥120 mm for a 120 mm fan; see `validation/rig.md`). When a stand, probe,
++grille or other plate has to sit closer, keep at least **0.3 fan radii** of
++axial distance — **18 mm** for a 120 mm-class fan (Washburn and Lauchle, DTIC
++ADA160579 abstract; restated in our own words). The in-tree Stock tip radius
++54.5 mm gives 16.4 mm. Inlet-side anemometer heads and fixture plates should
++respect that floor. A "my case" grille (lead 38) or a pull-mode radiator in
++front of the inlet (lead 41) that is closer than this should be flagged, not
++silently baked into the predicted CFM or dB.
++
+ ## Session checklist (with `validation/rig.md` §First session recipe)
+ 
+ 1. Tach and anemometer on hand (buy list: rig.md §Shopping list, ~$45–60).
+diff --git a/fansim/optimize/inlet_clearance.py b/fansim/optimize/inlet_clearance.py
+new file mode 100644
+index 0000000..a683be9
+--- /dev/null
++++ b/fansim/optimize/inlet_clearance.py
+@@ -0,0 +1,81 @@
++"""Advisory inlet-obstruction clearance (QA lead #47).
++
++Washburn and Lauchle (DTIC ADA160579 abstract, 1985) recommend a
++minimum axial distance of 0.3 fan radii for obstructions in the inlet,
++plus aerodynamic shaping of any obstruction that cannot be moved, and
++avoiding lateral-inflow blockage. Restated in our own words; the 1988
++NCEJ / JASA papers are paywalled and were not copied.
++
++For a 120 mm-class fan that is 0.3 × 60 mm = 18 mm. Using the in-tree
++Stock tip radius 54.5 mm, 0.3 R = 16.4 mm.
++
++Warnings are advisory only: they do not change predicted CFM or dB.
++Lead 38 ("my case" grille loads) and lead 41 (push-pull; a pull-mode
++radiator sitting in front of the inlet) should surface this warning
++when those patches land. This module is the shared helper. Preset
++load values are not changed.
++"""
++from __future__ import annotations
++
++RULE_RADII = 0.3
++DEFAULT_FAN_DIAMETER_MM = 120.0
++
++
++def min_inlet_clearance_mm(
++    fan_diameter_mm: float = DEFAULT_FAN_DIAMETER_MM,
++    fan_radius_mm: float | None = None,
++) -> float:
++    """0.3 × fan radius, in millimetres."""
++    radius = float(fan_radius_mm) if fan_radius_mm is not None else float(fan_diameter_mm) / 2.0
++    return RULE_RADII * radius
++
++
++def inlet_obstruction_warning(
++    clearance_mm: float | None,
++    *,
++    fan_diameter_mm: float = DEFAULT_FAN_DIAMETER_MM,
++    fan_radius_mm: float | None = None,
++    context: str = "",
++) -> str | None:
++    """Return a warning if ``clearance_mm`` is closer than 0.3 fan radii, else None."""
++    if clearance_mm is None:
++        return None
++    need = min_inlet_clearance_mm(fan_diameter_mm, fan_radius_mm)
++    if float(clearance_mm) + 1e-9 >= need:
++        return None
++    ctx = f" ({context})" if context else ""
++    return (
++        f"inlet obstruction at {float(clearance_mm):.1f} mm is closer than "
++        f"0.3 fan radii ({need:.1f} mm){ctx}. Extra blade tones are likely; "
++        "this warning is advisory and does not change predicted CFM or dB."
++    )
++
++
++def grille_inlet_warning(
++    clearance_mm: float | None,
++    *,
++    fan_diameter_mm: float = DEFAULT_FAN_DIAMETER_MM,
++    fan_radius_mm: float | None = None,
++) -> str | None:
++    """Lead 38: a 'my case' grille or filter on the inlet side."""
++    return inlet_obstruction_warning(
++        clearance_mm,
++        fan_diameter_mm=fan_diameter_mm,
++        fan_radius_mm=fan_radius_mm,
++        context="lead 38 my-case grille or filter on the inlet",
++    )
++
++
++def pull_radiator_warning(
++    clearance_mm: float | None,
++    *,
++    fan_diameter_mm: float = DEFAULT_FAN_DIAMETER_MM,
++    fan_radius_mm: float | None = None,
++) -> str | None:
++    """Lead 41: a pull-mode radiator sitting in front of the inlet."""
++    return inlet_obstruction_warning(
++        clearance_mm,
++        fan_diameter_mm=fan_diameter_mm,
++        fan_radius_mm=fan_radius_mm,
++        context="lead 41 pull-mode radiator in front of the inlet",
++    )
+diff --git a/fansim/optimize/presets.py b/fansim/optimize/presets.py
+index 7a8dbb9..3089fcf 100644
+--- a/fansim/optimize/presets.py
++++ b/fansim/optimize/presets.py
+@@ -74,3 +74,30 @@ def assess_load(preset: str) -> tuple[float, str]:
+         return DEFAULT_LOAD_PA, "1 Pa (legacy)"
+     pa, name = resolve_load(preset=key)
+     return pa, f"{name} {pa:g} Pa @ 50 CFM"
++
++
++def preset_inlet_warnings(
++    *,
++    grille_upstream_mm: float | None = None,
++    pull_radiator_upstream_mm: float | None = None,
++    fan_diameter_mm: float = 120.0,
++    fan_radius_mm: float | None = None,
++) -> list[str]:
++    """Advisory inlet-clearance warnings for lead 38 grille loads and lead 41 pull-mode radiators.
++
++    Does not change ``PRESETS`` or predicted CFM/dB. Returns only the warnings that trip.
++    """
++    from fansim.optimize.inlet_clearance import grille_inlet_warning, pull_radiator_warning
++
++    out: list[str] = []
++    w = grille_inlet_warning(
++        grille_upstream_mm, fan_diameter_mm=fan_diameter_mm, fan_radius_mm=fan_radius_mm,
++    )
++    if w:
++        out.append(w)
++    w = pull_radiator_warning(
++        pull_radiator_upstream_mm, fan_diameter_mm=fan_diameter_mm, fan_radius_mm=fan_radius_mm,
++    )
++    if w:
++        out.append(w)
++    return out
+diff --git a/tests/test_inlet_clearance.py b/tests/test_inlet_clearance.py
+new file mode 100644
+index 0000000..b9fe085
+--- /dev/null
++++ b/tests/test_inlet_clearance.py
+@@ -0,0 +1,32 @@
++"""Advisory 0.3-R inlet clearance (lead 47). Does not change preset loads."""
++from fansim.optimize.inlet_clearance import (
++    min_inlet_clearance_mm,
++    inlet_obstruction_warning,
++    grille_inlet_warning,
++    pull_radiator_warning,
++)
++from fansim.optimize.presets import PRESETS, preset_inlet_warnings
++
++
++def test_18mm_for_120mm_fan_and_stock_tip():
++    assert min_inlet_clearance_mm(120.0) == 18.0
++    assert abs(min_inlet_clearance_mm(fan_radius_mm=54.5) - 16.35) < 1e-9
++
++
++def test_warning_trips_only_when_closer_than_rule():
++    assert inlet_obstruction_warning(10.0) is not None
++    assert inlet_obstruction_warning(18.0) is None
++    assert inlet_obstruction_warning(120.0) is None
++    assert grille_inlet_warning(10.0) is not None
++    assert "lead 38" in grille_inlet_warning(10.0)
++    assert pull_radiator_warning(8.0) is not None
++    assert "lead 41" in pull_radiator_warning(8.0)
++    assert pull_radiator_warning(25.0) is None
++
++
++def test_preset_helper_does_not_change_loads():
++    assert PRESETS["case"].load_pa == 8.0
++    assert PRESETS["radiator"].load_pa == 35.0
++    warns = preset_inlet_warnings(grille_upstream_mm=10.0, pull_radiator_upstream_mm=8.0)
++    assert len(warns) == 2
++    assert preset_inlet_warnings(grille_upstream_mm=20.0) == []
+diff --git a/validation/rig.md b/validation/rig.md
+index 6b4a62e..e0995c1 100644
+--- a/validation/rig.md
++++ b/validation/rig.md
+@@ -51,6 +51,15 @@ fixture* identical between stock impeller vs printed designs.
+    Same frame orientation, same table, same inlet clearance (keep ≥1 fan diameter of open
+    space on the inlet side — for 120 mm fan, ≥**120 mm** clear in front). No hand in the
+    stream. Note ambient °C / humidity if easy.
++   That free-air rule is much larger than the **minimum** for when something *must*
++   sit in front of the inlet (a grille, a pull-mode radiator, a probe stand or a
++   fixture plate). Washburn and Lauchle (DTIC ADA160579 abstract, 1985; restated
++   in our own words) recommend at least **0.3 fan radii** of axial clearance —
++   **18 mm** for a 120 mm-class fan (0.3 × 60 mm). Using the in-tree Stock tip
++   radius 54.5 mm, 0.3 R is 16.4 mm. Keep inlet-side probes and fixture plates
++   at or beyond that distance; closer placements add blade tones. This is
++   advisory and does not change predicted CFM or dB. See also lead 38 ("my case"
++   grille) and lead 41 (a pull-mode radiator in front of the inlet).
+ 
+ 4. **Free-air CFM (anemometer)**  
+    Prefer a short outlet duct / cardboard sleeve so the vane sees a known area:  

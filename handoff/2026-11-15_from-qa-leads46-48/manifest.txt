@@ -1,0 +1,14 @@
+94b8d8523bd7db732b0eefbefa35276361902fb3430e1c994d6ba84c34adfeca     10384  ./docs/qa/notes/research-leads46-48-2026-11-15.md
+710f5d06e726741851dd7bfc9bb4806c0f3bbcc76642e0d8a6d730bcb22288bf      9738  ./docs/qa/patches/co-kriging-surrogate.patch
+b614a86b9ac581c4163d794bbaa54d4aeb6b5265bc44c9bf2a47f9661a2088b6      8703  ./docs/qa/patches/inlet-clearance-warning.patch
+1024d149cf17c7760f9e83bfd6ac414a0c6574ae53ec8ef0b3c21776c998738c     13573  ./docs/qa/patches/noctua-tach-pwm-esp32.patch
+7ef7aeed51ec0ff1da605c19debce5bf1a5f8b2e857bfe1ea25cc05ac2c7586c      1772  ./handoff/2026-11-15_from-qa-leads46-48/QA_REVIEW_snippet.md
+92470459fd318b527955675d8474df5e7c7bb4669c387095b22222647c956050      6036  ./handoff/2026-11-15_from-qa-leads46-48/leads46-48-out.json
+076cf517e4db8d87d64174ef625d896327ecc1c759ce360a24e98e2f9f7df0a9       321  ./qa_research_leads46_48/PREREG_COMMIT.txt
+0259618450e4d933636615f79422bc6014679ad45b4717b7a547bc78525f8ae5      8841  ./qa_research_leads46_48/PREREG_LEADS46_48.md
+fd41122b5139be5e4d10430a3fb93462108027d8aac10c7504ac26552bfb328a     33646  ./research/LEADS_TRACKER.md
+3b762e2c7e65342f577ef8a59815ffcf673aebecaa654b75633233371ff75495     11211  ./research/proto/lead46/cokriging_proto.py
+b57e790a505de60d4133624082278e3d66c023cc79e29dfe1b2277f29aa6e0a6      3237  ./research/proto/lead46/out.json
+ea9a86e472e1906de9659c110706ba4113d9613f0ba4b9e71fdec77930a79495      2280  ./research/proto/lead47/clearance_proto.py
+eb05b9b24978ed4028686edb1865e08b80995894fb4d2c258c293ddc6e625f86       932  ./research/proto/lead47/out.json
+2a9c7ae545325053f881436d6cab9477e15a69b848b38fd559c2e23efc3ae287      1322  ./research/proto/lead48/out.json

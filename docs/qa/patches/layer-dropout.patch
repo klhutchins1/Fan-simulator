@@ -1,0 +1,164 @@
+diff --git a/fansim/manufacturability/layer_dropout.py b/fansim/manufacturability/layer_dropout.py
+new file mode 100644
+index 0000000..8bf475e
+--- /dev/null
++++ b/fansim/manufacturability/layer_dropout.py
+@@ -0,0 +1,118 @@
++"""Layer-shrink thin-feature dropout check (QA lead #33 fallback).
++
++Slices a mesh at layer heights, polygonizes the section (trimesh + shapely,
++no networkx, no slicer, no Node) and shrinks by half the line width. Flags a
++layer when the section vanishes, a uniformly thin sliver is narrower than the
++line, or a local taper (trailing edge) is eaten more than a uniform inset rim.
++
++Optional: needs ``shapely`` (BSD-3), already-present ``trimesh``. Not wired
++into export / Assess — call ``layer_dropout_report`` yourself. Default
++behaviour is unchanged.
++"""
++from __future__ import annotations
++
++from typing import Any
++
++import numpy as np
++import trimesh
++
++
++def _shapely():
++    try:
++        from shapely import set_precision
++        from shapely.geometry import LineString, Polygon
++        from shapely.ops import polygonize, unary_union
++    except ImportError as exc:  # pragma: no cover
++        raise ImportError(
++            "layer_dropout_report needs the optional package shapely (BSD-3-Clause)."
++        ) from exc
++    return set_precision, LineString, Polygon, polygonize, unary_union
++
++
++def section_polygons(mesh: trimesh.Trimesh, z: float):
++    """Slice the mesh at z and polygonize (no networkx)."""
++    set_precision, LineString, Polygon, polygonize, unary_union = _shapely()
++    segs = trimesh.intersections.mesh_plane(
++        mesh, plane_normal=np.array([0.0, 0.0, 1.0]), plane_origin=np.array([0.0, 0.0, z])
++    )
++    if segs is None or len(segs) == 0:
++        return []
++    xy = np.asarray(segs, float)[:, :, :2]
++    lines = [set_precision(LineString(s), 1e-6) for s in xy if np.linalg.norm(s[0] - s[1]) > 1e-12]
++    if not lines:
++        return []
++    merged = unary_union(lines)
++    return [p for p in polygonize(merged) if isinstance(p, Polygon) and not p.is_empty and p.area > 1e-8]
++
++
++def layer_dropout_report(
++    mesh: trimesh.Trimesh,
++    *,
++    layer_h: float = 0.2,
++    line_width: float = 0.4,
++    extra_eaten_mm: float = 0.5,
++) -> dict[str, Any]:
++    """Return dropout hits for a mesh whose print axis is +Z.
++
++    A layer is flagged if (a) the shrink empties a region, (b) the section's
++    overall min width is below ``line_width``, or (c) shrink eats more than
++    ``extra_eaten_mm`` of envelope beyond a uniform inset rim (tapered TE).
++    """
++    _, _, _, _, unary_union = _shapely()
++    inset = 0.5 * float(line_width)
++    z0, z1 = float(mesh.bounds[0, 2]), float(mesh.bounds[1, 2])
++    zs = np.arange(z0 + 0.5 * layer_h, z1 - 1e-9, layer_h)
++    hits: list[dict[str, Any]] = []
++    n_checked = 0
++    for z in zs:
++        polys = section_polygons(mesh, float(z))
++        if not polys:
++            continue
++        n_checked += 1
++        before = unary_union(polys)
++        after = before.buffer(-inset, join_style=2)
++        vanished = 0
++        parts = list(before.geoms) if hasattr(before, "geoms") else [before]
++        for p in parts:
++            sh = p.buffer(-inset, join_style=2)
++            if p.area > 1e-6 and (sh.is_empty or sh.area <= 1e-6):
++                vanished += 1
++        lost = before.area > 1e-6 and (after is None or after.is_empty or after.area <= 1e-6)
++        min_w = None
++        try:
++            pts = np.vstack([np.asarray(p.exterior.coords) for p in parts])
++            c = pts.mean(0)
++            _, _, vh = np.linalg.svd(pts - c, full_matrices=False)
++            rot = (pts - c) @ vh[:2].T
++            min_w = float((rot.max(0) - rot.min(0)).min())
++        except Exception:  # noqa: BLE001
++            min_w = None
++        thin = min_w is not None and min_w < line_width - 1e-9
++        extra = 0.0
++        if after is not None and not after.is_empty:
++            bb, ba = before.bounds, after.bounds
++            extra = max(
++                (ba[0] - bb[0]) - inset,
++                (ba[1] - bb[1]) - inset,
++                (bb[2] - ba[2]) - inset,
++                (bb[3] - ba[3]) - inset,
++                0.0,
++            )
++        feature_lost = extra > extra_eaten_mm
++        if lost or vanished or thin or feature_lost:
++            hits.append({
++                "z_mm": round(float(z), 3),
++                "area_before_mm2": round(float(before.area), 3),
++                "area_after_mm2": round(float(0.0 if after is None or after.is_empty else after.area), 3),
++                "vanished_islands": vanished,
++                "min_width_mm": None if min_w is None else round(min_w, 3),
++                "extra_eaten_mm": round(float(extra), 3),
++            })
++    return {
++        "layer_h_mm": layer_h,
++        "line_width_mm": line_width,
++        "inset_mm": inset,
++        "n_layers_checked": n_checked,
++        "n_dropout_layers": len(hits),
++        "hits": hits,
++    }
+diff --git a/tests/test_layer_dropout.py b/tests/test_layer_dropout.py
+new file mode 100644
+index 0000000..116d04c
+--- /dev/null
++++ b/tests/test_layer_dropout.py
+@@ -0,0 +1,34 @@
++"""Layer-shrink dropout fallback (QA lead #33). Skip if shapely is absent."""
++from __future__ import annotations
++
++import numpy as np
++import pytest
++import trimesh
++
++pytest.importorskip("shapely")
++
++from fansim.manufacturability.layer_dropout import layer_dropout_report
++
++
++def _thin_te_wedge(thick=2.0, thin=0.25, span=20.0, chord=15.0) -> trimesh.Trimesh:
++    pts = np.array([
++        [0, 0, 0], [thick, 0, 0], [thin, chord, 0], [0, chord, 0],
++        [0, 0, span], [thick, 0, span], [thin, chord, span], [0, chord, span],
++    ], float)
++    faces = [
++        [0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6],
++        [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2],
++        [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0],
++    ]
++    m = trimesh.Trimesh(vertices=pts, faces=np.array(faces), process=True)
++    trimesh.repair.fix_normals(m)
++    return m
++
++
++def test_dropout_flags_thin_and_sliver_not_thick_block():
++    thin = layer_dropout_report(_thin_te_wedge(), layer_h=0.4, line_width=0.4)
++    thick = layer_dropout_report(trimesh.creation.box(extents=(8.0, 8.0, 10.0)), layer_h=0.4, line_width=0.4)
++    sliver = layer_dropout_report(trimesh.creation.box(extents=(0.2, 8.0, 6.0)), layer_h=0.4, line_width=0.4)
++    assert thin["n_layers_checked"] > 0 and thin["n_dropout_layers"] > 0
++    assert sliver["n_layers_checked"] > 0 and sliver["n_dropout_layers"] > 0
++    assert thick["n_layers_checked"] > 0 and thick["n_dropout_layers"] == 0

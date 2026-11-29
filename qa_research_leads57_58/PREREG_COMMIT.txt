@@ -1,0 +1,5 @@
+965a96730036018015c61f061cb1ad44db89cd81
+branch: prereg/research-leads57-58
+worktree: /workspace/fansim/qa/prereg_wt_leads57-58
+committed: 2026-11-17 09:39:46 -0700 (9:39 AM MST, America/Denver)
+before any demo re-run, Gutin implementation, Zawodny readout, lip prototype, or licence-page numbers

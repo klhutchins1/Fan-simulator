@@ -1,0 +1,54 @@
+{
+  "batch": "leads55-56",
+  "date": "2026-11-16",
+  "zone": "America/Denver",
+  "prereg": "e799383a28f84e6f99d21f6c56069387e52b2e8c",
+  "branch": "prereg/research-leads55-56",
+  "against": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "leads": {
+    "55": {
+      "status": "worth-it/proposed",
+      "patch": "sre-radial-eq.patch",
+      "v2_free_cfm": [
+        58.2,
+        58.0
+      ],
+      "v2_shutoff_intercept_pa": [
+        39.5,
+        42.4
+      ],
+      "v2_30cfm_hub_mid_tip": [
+        0.33,
+        1.06,
+        1.32
+      ],
+      "v3_free_cfm": [
+        60.4,
+        60.0
+      ],
+      "v3_shutoff_pa": [
+        38.87,
+        41.4
+      ],
+      "datasheet_shutoff_pa": 22.9,
+      "hub_starve_threshold": 0.4,
+      "audit4_rank": "n=2 loadable (v1, v2); order unchanged; Spearman not computed; 5 opt designs missing geometry"
+    },
+    "56": {
+      "status": "worth-it/proposed",
+      "patch": "phone-background-noise.patch",
+      "k1_at_10dB": 0.458,
+      "midcase_L_bg_dba": 33.0,
+      "delta_at_1m_db": 0.38,
+      "r_6_m": 0.151,
+      "r_15_m": 0.054,
+      "default_pose_m": 1.0,
+      "links": [
+        21,
+        44
+      ]
+    }
+  },
+  "patches_apply_check": "alone and together on eeb0e2d: ok",
+  "tests_throwaway": "40 passed; clone restored"
+}

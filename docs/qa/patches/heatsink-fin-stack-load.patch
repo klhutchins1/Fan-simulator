@@ -1,0 +1,339 @@
+--- a/fansim/optimize/heatsink_dp.py
++++ b/fansim/optimize/heatsink_dp.py
+@@ -0,0 +1,119 @@
++"""Plate-fin heatsink pressure drop (opt-in "my heatsink" hose).
++
++Restates the parallel-plate / developing-laminar form used by Simons (2003,
++Electronics Cooling Calculation Corner; formulas from Culham & Muzychka 2001)
++with the Shah & London (1978) rectangular-duct fRe series. Written in our
++own words; the articles and book are cited, not copied.
++
++Limits: ignores heat pipes, dimpled/staggered/louvered fins, and flow that
++bypasses an unshrouded stack (Simons & Schmidt 2004). Laminar developing
++flow: intended for channel Re well below ~2300. Result is a low-side
++ballpark for the cooler itself, stored as ΔP = a·Q + b·Q² (Q in CFM).
++"""
++
++from __future__ import annotations
++
++import math
++from dataclasses import dataclass
++
++from fansim.physics.air import MU_AIR, RHO_AMCA
++from fansim.optimize.system_curve import REF_CFM
++from fansim.cfd.metrics import CFM_PER_M3S
++
++# Shah & London 1978 series (0 < α ≤ 1). 24× these coefficients matches
++# Simons 2003 equation (10) to the three decimals printed there.
++_SHAH_LONDON = (1.3553, 1.9467, 1.7012, 0.9564, 0.2537)
++
++
++@dataclass(frozen=True)
++class FinStack:
++    """Five numbers you can read off a cooler: face width, fin count, thickness,
++    stack height (flow area height) and depth (flow length). All lengths in mm."""
++
++    width_mm: float
++    n_fins: int
++    thickness_mm: float
++    height_mm: float
++    depth_mm: float
++
++
++def _f_re_fd(aspect: float) -> float:
++    a = max(float(aspect), 0.0)
++    if a > 1.0:
++        a = 1.0 / a
++    c1, c2, c3, c4, c5 = _SHAH_LONDON
++    return 24.0 * (1.0 - c1 * a + c2 * a**2 - c3 * a**3 + c4 * a**4 - c5 * a**5)
++
++
++def heatsink_dp_pa(
++    flow_cfm: float,
++    stack: FinStack,
++    *,
++    rho: float = RHO_AMCA,
++    mu: float = MU_AIR,
++) -> tuple[float, float]:
++    """Return ``(ΔP_Pa, Re_Dh)`` at ``flow_cfm`` for a parallel-plate stack."""
++    n = int(stack.n_fins)
++    if n < 2:
++        raise ValueError("need at least two fins to form a channel")
++    w = float(stack.width_mm) * 1e-3
++    tf = float(stack.thickness_mm) * 1e-3
++    hf = float(stack.height_mm) * 1e-3
++    length = float(stack.depth_mm) * 1e-3
++    b = (w - n * tf) / (n - 1)
++    if b <= 0.0:
++        raise ValueError("fin stack is solid (gap <= 0)")
++    dh = 2.0 * b
++    sigma = 1.0 - n * tf / w
++    kc = 0.42 * (1.0 - sigma * sigma)
++    ke = (1.0 - sigma * sigma) ** 2
++    g = float(flow_cfm) / CFM_PER_M3S
++    # Simons eq. (6) uses N_fin, not N_fin-1, in the velocity denominator.
++    v = g / (n * b * hf)
++    re = rho * v * dh / mu
++    if re <= 0.0 or g <= 0.0:
++        return 0.0, 0.0
++    lstar = (length / dh) / re
++    f_app = math.sqrt((3.44 / math.sqrt(lstar)) ** 2 + _f_re_fd(b / hf) ** 2) / re
++    dp = (kc + 4.0 * f_app * length / dh + ke) * rho * v * v / 2.0
++    return dp, re
++
++
++def _fit_ab(xs: list[float], ys: list[float]) -> tuple[float, float]:
++    """Least-squares ΔP = a Q + b Q²."""
++    s2 = s3 = s4 = sy1 = sy2 = 0.0
++    for x, y in zip(xs, ys):
++        s2 += x * x
++        s3 += x * x * x
++        s4 += x * x * x * x
++        sy1 += x * y
++        sy2 += x * x * y
++    det = s2 * s4 - s3 * s3
++    if abs(det) < 1e-18:
++        raise ValueError("degenerate fin-stack fit")
++    a = (sy1 * s4 - s3 * sy2) / det
++    b = (s2 * sy2 - s3 * sy1) / det
++    return float(a), float(b)
++
++
++def heatsink_hose_ab(
++    stack: FinStack,
++    *,
++    cfm_lo: float = 5.0,
++    cfm_hi: float = 60.0,
++    n: int = 12,
++) -> tuple[float, float]:
++    """Fit ΔP = a·Q + b·Q² (Q in CFM, ΔP in Pa) over a typical PC-fan range."""
++    if n < 3 or cfm_hi <= cfm_lo:
++        raise ValueError("need a flow range to fit a and b")
++    step = (cfm_hi - cfm_lo) / (n - 1)
++    xs = [cfm_lo + i * step for i in range(n)]
++    ys = [heatsink_dp_pa(x, stack)[0] for x in xs]
++    return _fit_ab(xs, ys)
++
++
++def quadratic_hose_ab(load_pa: float, ref_cfm: float = REF_CFM) -> tuple[float, float]:
++    """The existing preset shape: a = 0, b = load_pa / ref_cfm²."""
++    if ref_cfm <= 0.0:
++        raise ValueError("ref CFM must be positive")
++    return 0.0, float(load_pa) / (float(ref_cfm) ** 2)
+--- a/fansim/optimize/presets.py
++++ b/fansim/optimize/presets.py
+@@ -15,6 +15,13 @@
+ 
+ from dataclasses import dataclass
+ 
++from fansim.optimize.heatsink_dp import (
++    FinStack,
++    heatsink_dp_pa,
++    heatsink_hose_ab,
++    quadratic_hose_ab,
++)
++
+ DEFAULT_LOAD_PA = 1.0  # mild free-air; historical optimizer default
+ 
+ 
+@@ -74,3 +81,35 @@
+         return DEFAULT_LOAD_PA, "1 Pa (legacy)"
+     pa, name = resolve_load(preset=key)
+     return pa, f"{name} {pa:g} Pa @ 50 CFM"
++
++
++
++def my_heatsink_hose(stack: FinStack) -> tuple[float, float, float]:
++    """Opt-in "my heatsink" hose from fin geometry.
++
++    Returns ``(a, b, dp50_pa)`` for ΔP = a·Q + b·Q² (Q in CFM). The named
++    ``heatsink`` preset in :data:`PRESETS` is unchanged (20 Pa at 50 CFM, k·Q²)
++    until a caller passes a :class:`FinStack`.
++    """
++    a, b = heatsink_hose_ab(stack)
++    dp50, _re = heatsink_dp_pa(50.0, stack)
++    return a, b, dp50
++
++
++def hose_ab_for_screen(
++    preset: str | None = None,
++    load_pa: float | None = None,
++    fins: FinStack | None = None,
++) -> tuple[float, float, str]:
++    """Hose coefficients for the BEM quick screen.
++
++    With ``fins is None`` this is the existing k·Q² preset (a = 0). Passing
++    ``fins`` selects the opt-in linear+quadratic stack curve and does not
++    mutate :data:`PRESETS`.
++    """
++    if fins is not None:
++        a, b, _dp50 = my_heatsink_hose(fins)
++        return a, b, "my_heatsink"
++    pa, name = resolve_load(preset=preset, load_pa=load_pa)
++    a, b = quadratic_hose_ab(pa)
++    return a, b, name or "load"
+--- a/fansim/optimize/system_curve.py
++++ b/fansim/optimize/system_curve.py
+@@ -122,6 +122,65 @@
+     k: float
+ 
+ 
++
++def intersect_fan_hose_ab(
++    q_free_cfm: float,
++    q_probe_cfm: float,
++    p_probe_pa: float,
++    a_pa_per_cfm: float,
++    b_pa_per_cfm2: float,
++    *,
++    p_free_pa: float = 0.0,
++) -> tuple[float, float]:
++    """Intersect a 2-point fan line with ΔP = a·Q + b·Q² (Q in CFM).
++
++    ``a = 0`` and ``b = load_pa / REF_CFM²`` recovers :func:`intersect_fan_line`
++    with ``k`` from :func:`k_from_pa`. Raises :class:`SystemCurveError` on a
++    bad hose or no root in ``(0, Q_free)``.
++    """
++    q0 = float(q_free_cfm)
++    q1 = float(q_probe_cfm)
++    p0 = float(p_free_pa)
++    p1 = float(p_probe_pa)
++    a = float(a_pa_per_cfm)
++    b = float(b_pa_per_cfm2)
++    if q0 <= 0.0:
++        raise SystemCurveError("free-delivery CFM must be positive")
++    if q1 <= 0.0:
++        raise SystemCurveError("probe CFM must be positive")
++    if q1 >= q0:
++        raise SystemCurveError("probe CFM must be below free-delivery")
++    if p1 <= p0:
++        raise SystemCurveError("probe Pa must exceed free-endpoint Pa")
++    if b < 0.0 or (b == 0.0 and a <= 0.0):
++        raise SystemCurveError("hose a·Q + b·Q² must rise with flow")
++    if p0 < 0.0:
++        raise SystemCurveError("free-endpoint Pa must be non-negative")
++    s = (p1 - p0) / (q1 - q0)
++    # b Q² + (a - s) Q + (s q0 - p0) = 0
++    aa = b
++    bb = a - s
++    cc = s * q0 - p0
++    if abs(aa) < 1e-18:
++        # Pure linear hose: (a - s) Q = p0 - s q0
++        if abs(bb) < 1e-18:
++            raise SystemCurveError("degenerate fan-line / hose")
++        q_op = -cc / bb
++        if not (0.0 < q_op < q0):
++            raise SystemCurveError("no intersection in (0, Q_free)")
++        return q_op, a * q_op + b * q_op * q_op
++    disc = bb * bb - 4.0 * aa * cc
++    if disc < 0.0:
++        raise SystemCurveError("no real intersection")
++    sqrt_disc = math.sqrt(disc)
++    roots = [(-bb + sqrt_disc) / (2.0 * aa), (-bb - sqrt_disc) / (2.0 * aa)]
++    in_range = [q for q in roots if 0.0 < q < q0]
++    if not in_range:
++        raise SystemCurveError("no intersection in (0, Q_free)")
++    q_op = in_range[0] if len(in_range) == 1 else min(in_range, key=lambda q: abs(q - q1))
++    return q_op, a * q_op + b * q_op * q_op
++
++
+ def score_operating_point(
+     q_free_cfm: float,
+     q_probe_cfm: float,
+@@ -166,20 +225,36 @@
+ 
+ 
+ def bem_screen_cfm(params, rpm: float, load_pa: float, tip_gap_mm: float,
+-                   *, stator: bool = False) -> tuple[float, float]:
+-    """(BEM free-delivery CFM, BEM system-curve operating CFM)."""
++                   *, stator: bool = False,
++                   hose_ab: tuple[float, float] | None = None) -> tuple[float, float]:
++    """(BEM free-delivery CFM, BEM system-curve operating CFM).
++
++    ``hose_ab`` is an opt-in (a, b) for ΔP = a·Q + b·Q² in CFM. When omitted
++    the existing k·Q² hose from ``load_pa`` @ 50 CFM is used unchanged.
++    """
+     from fansim.fan_bem import pq_curve
+ 
+     curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, stator=stator)
+     q0 = float(curve.free_delivery_cfm)
+     if q0 <= 0.0:                     # no pressure rise at all (pq_curve free_status "no_rise")
+         return 0.0, 0.0
+-    if float(load_pa) <= 0.0:
++    if hose_ab is None and float(load_pa) <= 0.0:
++        return q0, q0
++    if hose_ab is None:
++        q1 = probe_flow_cfm(curve, load_pa)
++        if q1 >= q0:
++            q1 = 0.999 * q0
++        q_op, _p_op = intersect_fan_line(q0, q1, float(load_pa), k_from_pa(load_pa))
++        return q0, q_op
++    a, b = float(hose_ab[0]), float(hose_ab[1])
++    # Probe the curve at the hose pressure near mid-range so the 2-point line is honest.
++    p_mid = a * REF_CFM + b * REF_CFM * REF_CFM
++    if p_mid <= 0.0:
+         return q0, q0
+-    q1 = probe_flow_cfm(curve, load_pa)
++    q1 = probe_flow_cfm(curve, min(p_mid, 0.95 * float(curve.shutoff_dp_pa)))
+     if q1 >= q0:
+         q1 = 0.999 * q0
+-    q_op, _p_op = intersect_fan_line(q0, q1, float(load_pa), k_from_pa(load_pa))
++    q_op, _p_op = intersect_fan_hose_ab(q0, q1, p_mid, a, b)
+     return q0, q_op
+ 
+ 
+--- a/tests/test_heatsink_dp.py
++++ b/tests/test_heatsink_dp.py
+@@ -0,0 +1,52 @@
++"""Opt-in plate-fin heatsink hose: default preset unchanged; scout dP targets."""
++
++from __future__ import annotations
++
++import pytest
++
++from fansim.optimize.heatsink_dp import FinStack, heatsink_dp_pa, quadratic_hose_ab
++from fansim.optimize.presets import PRESETS, hose_ab_for_screen, resolve_load
++from fansim.optimize.system_curve import intersect_fan_hose_ab, intersect_fan_line, k_from_pa
++
++
++OPEN = FinStack(120.0, 50, 0.4, 120.0, 40.0)
++TYPICAL = FinStack(120.0, 60, 0.4, 120.0, 50.0)
++DENSE = FinStack(120.0, 75, 0.4, 120.0, 60.0)
++
++
++def test_default_heatsink_preset_is_unchanged():
++    assert PRESETS["heatsink"].load_pa == 20.0
++    pa, name = resolve_load(preset="heatsink")
++    assert pa == 20.0 and name == "heatsink"
++    a, b, label = hose_ab_for_screen(preset="heatsink")
++    assert a == 0.0
++    assert b == pytest.approx(20.0 / 50.0**2)
++    assert label == "heatsink"
++
++
++def test_dp_at_50_cfm_matches_scout_rounding():
++    for stack, target in ((OPEN, 6.2), (TYPICAL, 11.0), (DENSE, 22.4)):
++        dp, re = heatsink_dp_pa(50.0, stack)
++        assert dp == pytest.approx(target, abs=0.15)
++        assert 300.0 < re < 600.0
++
++
++def test_hose_ab_recovers_kq2_intersection():
++    k = k_from_pa(20.0)
++    q0, p0 = intersect_fan_line(80.0, 50.0, 20.0, k)
++    a, b = quadratic_hose_ab(20.0)
++    q1, p1 = intersect_fan_hose_ab(80.0, 50.0, 20.0, a, b)
++    assert q1 == pytest.approx(q0)
++    assert p1 == pytest.approx(p0)
++    assert q1 == pytest.approx(50.0)
++    assert p1 == pytest.approx(20.0)
++
++
++def test_my_heatsink_hose_is_opt_in():
++    a, b, label = hose_ab_for_screen(fins=DENSE)
++    assert label == "my_heatsink"
++    assert a > 0.0 and b > 0.0
++    # Still mostly linear at 50 CFM (~84 % in the scout).
++    assert a * 50.0 / (a * 50.0 + b * 2500.0) == pytest.approx(0.84, abs=0.03)
++    # Default resolve_load is untouched.
++    assert resolve_load(preset="heatsink")[0] == 20.0

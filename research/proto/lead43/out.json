@@ -1,0 +1,217 @@
+{
+  "method": "airflow = bag_volume / fill_time (LBNL-51551; US DOE)",
+  "window_s": [
+    2.0,
+    20.0
+  ],
+  "window_note": "LBNL-51551 does not literally mandate a 2\u201320 s window; it reports fill times of a couple of seconds at ~100 CFM (e.g. 2.2 s) and emphasizes calibrated volume. 2\u201320 s is used here as a practical stopwatch/handling window (too short to time, too long for the bag to sag or leak).",
+  "lbnl_table12": {
+    "bag3_nominal_L": 147,
+    "bag3_calibrated_L": 190,
+    "source": "LBNL-51551 Table 12 (fetched 2026-11-14)"
+  },
+  "lbnl_accuracy": {
+    "rms_pct": [
+      5.4,
+      6.9
+    ],
+    "note": "Table 14 multi-branch: Bag 2 RMS 5.4%, Bag 1 RMS 6.9%; bias <1% / 4%. Repeatability ~3%. Three-way-throw / highly directed jets ~10% (Bags 1 and 2, >50 L/s)."
+  },
+  "table": {
+    "stock_free_bem": {
+      "cfm": 60.4,
+      "L_s": 28.505625979999998,
+      "fills": {
+        "100_L": {
+          "t_s": 3.5080794250988068,
+          "in_2_20s": true
+        },
+        "113_L_nominal_bag4_5": {
+          "t_s": 3.9641297503616517,
+          "in_2_20s": true
+        },
+        "147_L_nominal_bag3": {
+          "t_s": 5.156876754895245,
+          "in_2_20s": true
+        },
+        "170_L_cal_bag1": {
+          "t_s": 5.963735022667971,
+          "in_2_20s": true
+        },
+        "190_L_cal_bag3": {
+          "t_s": 6.665350907687733,
+          "in_2_20s": true
+        },
+        "200_L_approx_55gal": {
+          "t_s": 7.0161588501976135,
+          "in_2_20s": true
+        },
+        "208_L_55gallon": {
+          "t_s": 7.303751201467214,
+          "in_2_20s": true
+        },
+        "300_L": {
+          "t_s": 10.52423827529642,
+          "in_2_20s": true
+        },
+        "306_L_cal_bag2": {
+          "t_s": 10.734723040802349,
+          "in_2_20s": true
+        }
+      }
+    },
+    "noctua_datasheet": {
+      "cfm": 60.1,
+      "L_s": 28.364041745,
+      "fills": {
+        "100_L": {
+          "t_s": 3.525590636871346,
+          "in_2_20s": true
+        },
+        "113_L_nominal_bag4_5": {
+          "t_s": 3.983917419664621,
+          "in_2_20s": true
+        },
+        "147_L_nominal_bag3": {
+          "t_s": 5.182618236200879,
+          "in_2_20s": true
+        },
+        "170_L_cal_bag1": {
+          "t_s": 5.993504082681288,
+          "in_2_20s": true
+        },
+        "190_L_cal_bag3": {
+          "t_s": 6.698622210055557,
+          "in_2_20s": true
+        },
+        "200_L_approx_55gal": {
+          "t_s": 7.051181273742692,
+          "in_2_20s": true
+        },
+        "208_L_55gallon": {
+          "t_s": 7.340209194153405,
+          "in_2_20s": true
+        },
+        "300_L": {
+          "t_s": 10.576771910614038,
+          "in_2_20s": true
+        },
+        "306_L_cal_bag2": {
+          "t_s": 10.788307348826319,
+          "in_2_20s": true
+        }
+      }
+    },
+    "case_hose": {
+      "cfm": 50.46,
+      "L_s": 23.814468327,
+      "fills": {
+        "100_L": {
+          "t_s": 4.199127968211809,
+          "in_2_20s": true
+        },
+        "113_L_nominal_bag4_5": {
+          "t_s": 4.745014604079345,
+          "in_2_20s": true
+        },
+        "147_L_nominal_bag3": {
+          "t_s": 6.17271811327136,
+          "in_2_20s": true
+        },
+        "170_L_cal_bag1": {
+          "t_s": 7.1385175459600765,
+          "in_2_20s": true
+        },
+        "190_L_cal_bag3": {
+          "t_s": 7.978343139602438,
+          "in_2_20s": true
+        },
+        "200_L_approx_55gal": {
+          "t_s": 8.398255936423618,
+          "in_2_20s": true
+        },
+        "208_L_55gallon": {
+          "t_s": 8.742500447257623,
+          "in_2_20s": true
+        },
+        "300_L": {
+          "t_s": 12.597383904635429,
+          "in_2_20s": true
+        },
+        "306_L_cal_bag2": {
+          "t_s": 12.849331582728137,
+          "in_2_20s": true
+        }
+      }
+    },
+    "radiator_hose": {
+      "cfm": 33.47,
+      "L_s": 15.7960811515,
+      "fills": {
+        "100_L": {
+          "t_s": 6.33068411341404,
+          "in_2_20s": true
+        },
+        "113_L_nominal_bag4_5": {
+          "t_s": 7.153673048157865,
+          "in_2_20s": true
+        },
+        "147_L_nominal_bag3": {
+          "t_s": 9.306105646718638,
+          "in_2_20s": true
+        },
+        "170_L_cal_bag1": {
+          "t_s": 10.762162992803868,
+          "in_2_20s": true
+        },
+        "190_L_cal_bag3": {
+          "t_s": 12.028299815486676,
+          "in_2_20s": true
+        },
+        "200_L_approx_55gal": {
+          "t_s": 12.66136822682808,
+          "in_2_20s": true
+        },
+        "208_L_55gallon": {
+          "t_s": 13.180357710445763,
+          "in_2_20s": true
+        },
+        "300_L": {
+          "t_s": 18.992052340242118,
+          "in_2_20s": true
+        },
+        "306_L_cal_bag2": {
+          "t_s": 19.371893387046963,
+          "in_2_20s": true
+        }
+      }
+    }
+  },
+  "recommended_170_300_L": {
+    "stock_free_bem": {
+      "t_170s": 5.963735022667971,
+      "t_200s": 7.0161588501976135,
+      "t_300s": 10.52423827529642,
+      "all_in_window": true
+    },
+    "noctua_datasheet": {
+      "t_170s": 5.993504082681288,
+      "t_200s": 7.051181273742692,
+      "t_300s": 10.576771910614038,
+      "all_in_window": true
+    },
+    "case_hose": {
+      "t_170s": 7.1385175459600765,
+      "t_200s": 8.398255936423618,
+      "t_300s": 12.597383904635429,
+      "all_in_window": true
+    },
+    "radiator_hose": {
+      "t_170s": 10.762162992803868,
+      "t_200s": 12.66136822682808,
+      "t_300s": 18.992052340242118,
+      "all_in_window": true
+    }
+  },
+  "elapsed_s": 3.214400203432888e-05
+}

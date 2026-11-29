@@ -1,0 +1,9 @@
+3627ae28437aeae93798a7713cf6c9b7ace484d2ed4116cfbe08a970c7cf4392      9813  ./docs/qa/notes/research-bioinspired-2026-11-15.md
+b188c9eb4cb18d9974aba875e9e1a3b655b6936d66c1137a29a9fa3fdd56cb1a      7206  ./docs/qa/patches/bioinspired-fdm-printability.patch
+a2c92bb68f30e09d861d777e8489cebbbeb707cb45ceac161aba9b50445fecd3      1934  ./handoff/2026-11-15_from-qa-bioinspired/QA_REVIEW_snippet.md
+fc41266a7e18b6b3db23732928d9ca68ef874304e305aa6aa4460efbe42ee3be      6620  ./handoff/2026-11-15_from-qa-bioinspired/leads-bioinspired-out.json
+ec27fd817b71a5653451de0f6546b09222c80b459e6d35356603366d2ea0e9c7       302  ./qa_research_bioinspired/PREREG_COMMIT.txt
+bda6a54ab68f5e0a175b92c65007250556d8a4645117ca64ff542ebd72783da9      8310  ./qa_research_bioinspired/PREREG_BIOINSPIRED.md
+e44e049feafb0c9e40c964d5336881521239173b085822347c364fbf9f37b19f     38127  ./research/LEADS_TRACKER.md
+548b9c1ae0df522992d6ed18391a791fb2a7bf8c1dfb0a3b7da2f61640954b51      6344  ./research/proto/lead49/bioinspired_scale_proto.py
+ddd38178808dcb29820214703211438c27359826a3b2606f7b81388a13d7f951      4497  ./research/proto/lead49/out.json

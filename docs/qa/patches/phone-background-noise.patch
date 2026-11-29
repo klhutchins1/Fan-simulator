@@ -1,0 +1,489 @@
+--- a/validation/background_noise.py
++++ b/validation/background_noise.py
+@@ -0,0 +1,80 @@
++"""Background-noise validity for phone dB(A) readings.
++
++ISO 3744 is cited only — this module restates the usual background correction in our own
++words and does not copy the standard:
++
++* Let ΔL = L_on − L_off (source on minus background, same pose, A-weighted).
++* If ΔL is under 6 dB, the on reading is an upper bound only; do not treat it as a
++  corrected source level.
++* If ΔL is between 6 and 15 dB inclusive, subtract K1 from L_on, where
++  K1 = −10 log10(1 − 10^(−ΔL/10)). K1 is a positive number of decibels.
++* If ΔL is greater than 15 dB, no correction is required.
++
++Kardous & Shaw 2014 and the NIOSH Sound Level Meter brochure (page opened 2026-11-16)
++report that the best smartphone apps were within ±2 dB(A) of a Type 1 meter, and that a
++calibrated external mic in the 2016 follow-up was within ±1 dB(A). Those studies do not
++establish accuracy at the ~22–35 dB(A) levels of a quiet PC fan plus a quiet room, so a
++phone floor is an assumption, not a measured fact.
++
++Lead 21 (ECMA-74 sound power) and lead 44 (auralization) should consume a *valid*
++corrected level, or else compare A vs B only at a fixed logged distance.
++"""
++
++from __future__ import annotations
++
++import math
++from typing import Any
++
++VALIDITY_UPPER_BOUND = "upper_bound_only"
++VALIDITY_CORRECTED = "corrected"
++VALIDITY_UNCORRECTED = "valid_uncorrected"
++VALIDITY_MISSING = "missing_background"
++
++
++def background_correction(l_on: float, l_off: float) -> dict[str, Any]:
++    """Return ΔL, K1 (dB to subtract from L_on, or None), the corrected level, and a validity flag."""
++    delta = float(l_on) - float(l_off)
++    if delta < 6.0:
++        return {
++            "delta_db": delta,
++            "k1_db": None,
++            "l_corrected": None,
++            "validity": VALIDITY_UPPER_BOUND,
++        }
++    if delta <= 15.0:
++        # 10^(-ΔL/10) is in (0, 1); the argument of the log is positive.
++        k1 = -10.0 * math.log10(1.0 - 10.0 ** (-delta / 10.0))
++        return {
++            "delta_db": delta,
++            "k1_db": k1,
++            "l_corrected": float(l_on) - k1,
++            "validity": VALIDITY_CORRECTED,
++        }
++    return {
++        "delta_db": delta,
++        "k1_db": 0.0,
++        "l_corrected": float(l_on),
++        "validity": VALIDITY_UNCORRECTED,
++    }
++
++
++def combine_dba(*levels: float) -> float:
++    """Energetic sum of A-weighted levels, 10 log10(Σ 10^(L/10))."""
++    return 10.0 * math.log10(sum(10.0 ** (float(L) / 10.0) for L in levels))
++
++
++def mic_distance_m(
++    l_source_at_1m: float,
++    l_background: float,
++    delta_db: float = 6.0,
++    spreading_db: float = 20.0,
++) -> float:
++    """Distance in metres at which a source rated ``l_source_at_1m`` at 1 m exceeds
++    ``l_background`` by ``delta_db``, assuming the level falls ``spreading_db`` per
++    decade of distance (20 dB = spherical spreading from a compact source).
++
++    In a reverberant room the level falls more slowly, so this distance is an
++    *optimistic* (farthest) estimate. Close distances may also sit in the fan's
++    near field and are not a 1 m rating.
++    """
++    return 10.0 ** ((float(l_source_at_1m) - (float(l_background) + float(delta_db))) / float(spreading_db))
+--- a/validation/ingest.py
++++ b/validation/ingest.py
+@@ -25,6 +25,11 @@
+     "tach_rpm",
+     "ambient_c",
+     "humidity_pct",
++    # Lead 56: optional background-noise validity (older CSVs omit these)
++    "background_dba",
++    "mic_distance_m",
++    "noise_correction_db",
++    "noise_validity",
+ )
+ 
+ 
+@@ -43,6 +48,10 @@
+     tach_rpm: float | None = None  # measured tach if distinct from commanded rpm
+     ambient_c: float | None = None
+     humidity_pct: float | None = None
++    background_dba: float | None = None
++    mic_distance_m: float | None = None
++    noise_correction_db: float | None = None  # K1 (dB) subtracted from noise_dba; None if not applicable
++    noise_validity: str = ""  # upper_bound_only / corrected / valid_uncorrected / missing_background / ""
+ 
+ 
+ @dataclass
+@@ -59,7 +68,7 @@
+     """Load measured points from a CSV with columns rpm,cfm,static_pressure_pa,noise_dba[,…].
+ 
+     Optional columns (backward compatible): source, notes, restriction_id, dp_pa, tach_rpm,
+-    ambient_c, humidity_pct.
++    ambient_c, humidity_pct, background_dba, mic_distance_m, noise_correction_db, noise_validity.
+     """
+     out: list[MeasuredPoint] = []
+     with open(path, newline="") as fh:
+@@ -73,7 +82,10 @@
+                 source=row.get("source", "") or "", notes=row.get("notes", "") or "",
+                 restriction_id=row.get("restriction_id", "") or "",
+                 dp_pa=num("dp_pa"), tach_rpm=num("tach_rpm"),
+-                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct")))
++                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct"),
++                background_dba=num("background_dba"), mic_distance_m=num("mic_distance_m"),
++                noise_correction_db=num("noise_correction_db"),
++                noise_validity=row.get("noise_validity", "") or ""))
+     return out
+ 
+ 
+--- a/validation/store.py
++++ b/validation/store.py
+@@ -145,7 +145,10 @@
+                 source=m.get("source", ""), notes=m.get("notes", ""),
+                 restriction_id=m.get("restriction_id", "") or "",
+                 dp_pa=m.get("dp_pa"), tach_rpm=m.get("tach_rpm"),
+-                ambient_c=m.get("ambient_c"), humidity_pct=m.get("humidity_pct")))
++                ambient_c=m.get("ambient_c"), humidity_pct=m.get("humidity_pct"),
++                background_dba=m.get("background_dba"), mic_distance_m=m.get("mic_distance_m"),
++                noise_correction_db=m.get("noise_correction_db"),
++                noise_validity=m.get("noise_validity") or ""))
+             simulated.append({"cfm": rec.sim.get("cfm_free"),
+                               "static_pressure_pa": rec.sim.get("static_pressure_pa"),
+                               "noise_dba": rec.sim.get("noise_dba")})
+--- a/validation/rig.md
++++ b/validation/rig.md
+@@ -61,7 +61,14 @@
+ 
+ 5. **Noise (you already have the app)**  
+    Phone on a stand **1.0 m** on the fan centerline, same height as hub, same room, screens off
+-   / fans elsewhere quiet. Log `noise_dba` — relative only.
++   / fans elsewhere quiet. That 1.0 m figure is the documented default pose — log
++   `mic_distance_m` (do not silently change it). Take a fan-off `background_dba` at the
++   same stand, then `noise_dba` with the fan running. Relative A/B still needs a fixed
++   logged distance. If ΔL = L_on − L_off is under 6 dB, the on reading is an upper bound
++   only (ISO 3744 cited, rule restated; see lead 56). A ~22.6 dB(A) fan will usually need
++   a closer *logged* pose (~0.15 m in a mid-case quiet room) before a correction is valid;
++   keep A and B at that same distance. Leads 21 (ECMA-74) and 44 (auralization) should
++   consume only valid corrected levels as absolutes.
+ 
+ 6. **Weight (you already have scales)**  
+    Weigh the **printed impeller alone** (grams) for the measurement store.
+@@ -80,7 +87,7 @@
+ | Axial depth | ≤ **25 mm** |
+ | Tip gap (radial) | ~**0.5 mm** (matches CFD `--tip-gap`) |
+ | Inlet clearance | ≥ **1× diameter** open (~120 mm+) |
+-| Noise mic | **1.0 m** on axis |
++| Noise mic | **1.0 m** on axis (documented default pose; log `mic_distance_m`) |
+ | Anemometer | Fixed stand; same face / duct every time |
+ | Motor cup (print) | ~**37.25 mm** ID × **13 mm** deep (re-caliper your motor) |
+ 
+@@ -158,7 +165,11 @@
+ | `rpm` | yes | Commanded / setpoint RPM |
+ | `cfm` | no | Measured airflow |
+ | `static_pressure_pa` | no | Processed static (Pa) |
+-| `noise_dba` | no | A-weighted noise |
++| `noise_dba` | no | A-weighted noise (fan on) |
++| `background_dba` | no | A-weighted noise, fan off, same pose |
++| `mic_distance_m` | no | Mic distance in metres (default pose is 1.0; log the actual) |
++| `noise_correction_db` | no | K1 in dB subtracted from `noise_dba` (filled by the logger when both levels are present) |
++| `noise_validity` | no | `upper_bound_only` / `corrected` / `valid_uncorrected` / `missing_background` |
+ | `source` | no | Instrument / rig id |
+ | `notes` | no | Free text |
+ | `restriction_id` | no | Plate / orifice id (e.g. `plate3`) |
+@@ -167,7 +178,7 @@
+ | `ambient_c` | no | Ambient temperature °C |
+ | `humidity_pct` | no | Relative humidity % |
+ 
+-Older CSVs with only `rpm,cfm,static_pressure_pa,noise_dba[,source,notes]` still load.
++Older CSVs with only `rpm,cfm,static_pressure_pa,noise_dba[,source,notes]` still load. New background columns are optional.
+ 
+ ### Logger CLI
+ ```text
+@@ -183,10 +194,13 @@
+ ```
+ 
+ Accepted line aliases: `dp`→`dp_pa`, `noise`→`noise_dba`, `restriction`→`restriction_id`,
+-`tach`→`tach_rpm`, `ambient`→`ambient_c`, `humidity`→`humidity_pct`, `static`→`static_pressure_pa`.
++`tach`→`tach_rpm`, `ambient`→`ambient_c`, `humidity`→`humidity_pct`, `static`→`static_pressure_pa`,
++`background`/`bg`→`background_dba`, `mic_distance`/`mic_m`→`mic_distance_m`.
+ 
+ Cockpit: Fan → Library → **Record measurement** → **Show store calibration** prints aggregate
+-cfm / static / noise factors from `validation/measurements/` into the status text.
++cfm / static / noise factors from `validation/measurements/` into the status text. The Record
++panel also accepts optional `background_dba` and `mic_distance_m` and shows the validity flag
++(lead 56). Empty fields keep older sessions working; the documented default mic pose remains 1.0 m.
+ 
+ ## Ingest
+ `validation/ingest.py`:
+--- a/scripts/rig_logger.py
++++ b/scripts/rig_logger.py
+@@ -48,6 +48,13 @@
+     "ambient_c": "ambient_c",
+     "humidity": "humidity_pct",
+     "humidity_pct": "humidity_pct",
++    "background": "background_dba",
++    "background_dba": "background_dba",
++    "bg": "background_dba",
++    "mic_distance": "mic_distance_m",
++    "mic_distance_m": "mic_distance_m",
++    "mic_m": "mic_distance_m",
++    "dist_m": "mic_distance_m",
+ }
+ 
+ def parse_line(line: str, *, default_source: str = "") -> dict[str, str] | None:
+@@ -80,6 +87,22 @@
+ 
+     if not fields["rpm"]:
+         raise ValueError("rpm is required")
++    # Lead 56: if both on and off levels are present, fill K1 + validity (ISO 3744 restated).
++    if fields.get("noise_dba") and fields.get("background_dba"):
++        try:
++            from validation.background_noise import background_correction
++            corr = background_correction(float(fields["noise_dba"]), float(fields["background_dba"]))
++            if not fields.get("noise_correction_db"):
++                fields["noise_correction_db"] = (
++                    "" if corr["k1_db"] is None else f"{corr['k1_db']:.3f}"
++                )
++            if not fields.get("noise_validity"):
++                fields["noise_validity"] = corr["validity"]
++        except (ValueError, TypeError):
++            pass
++    elif fields.get("noise_dba") and not fields.get("background_dba"):
++        if not fields.get("noise_validity"):
++            fields["noise_validity"] = "missing_background"
+     return fields
+ 
+ 
+--- a/docs/validation/first_print_measure_plan.md
++++ b/docs/validation/first_print_measure_plan.md
+@@ -97,11 +97,29 @@
+ 
+ 1. Tach and anemometer on hand (buy list: rig.md §Shopping list, ~$45–60).
+ 2. A on the donor frame → set 2000 rpm by tach → 3 × 10 s anemometer readings → noise at 1 m
+-   (relative only).
++   (relative only). The **default first-print pose stays 1.0 m** — do not silently move the
++   phone closer. Log `mic_distance_m` (1.0 if you used this pose) and a fan-off
++   `background_dba` at the same stand before the fan starts.
+ 3. Swap to B on the **same** frame, pose, sleeve and room → same 2000 rpm → 3 × 10 s → noise →
+    weight.
+-4. Record both in the cockpit (**Record measurement**: `rpm`, `tach_rpm`, `cfm`, `noise_dba`) or
+-   with `scripts/rig_logger.py`. Stamp the export stem / print-id.
++4. Record both in the cockpit (**Record measurement**: `rpm`, `tach_rpm`, `cfm`, `noise_dba`,
++   plus optional `background_dba` and `mic_distance_m`) or with `scripts/rig_logger.py`. Stamp
++   the export stem / print-id.
++
++**Background validity (lead 56; ISO 3744 cited only, rule restated in our words).** Let
++ΔL = L_on − L_off at the same pose. Under 6 dB the on reading is an *upper bound only*.
++Between 6 and 15 dB inclusive, subtract K1 = −10 log10(1 − 10^(−ΔL/10)) from L_on. Above
++15 dB, no correction. A ~22.6 dB(A) fan (Noctua NF-A12x25 rating, treated here as a 1 m
++figure) in a typical quiet room plus a phone floor will usually fail the 6 dB test at 1 m
++(ΔL well under 1 dB if the combined background is ~33 dB(A)). To get a corrected reading
++under spherical-spreading, a mid-case estimate is about **0.15 m** for 6 dB clearance
++(room 30 dB(A) + phone floor 30 dB(A); see the lead-56 note for the assumption table).
++That closer pose is a *logged* change and is starting to enter the near field of a 120 mm
++fan — use it for A/B at a fixed logged distance, not as a 1 m rating. Phone-app accuracy
++(Kardous & Shaw 2014; NIOSH SLM brochure) was shown vs a Type 1 meter at occupational
++levels; it is unproven at these quiet levels. Later consumers: lead 21 (ECMA-74 sound
++power) and lead 44 (auralization) should only treat a row as an absolute level when
++`noise_validity` is `corrected` or `valid_uncorrected`.
+ 5. Compute k, corrected B and B/A. Then fill in the results section below.
+ 
+ ## Results (to fill in)
+@@ -112,3 +130,5 @@
+ | B printed Stock v3 | | | | | | |
+ 
+ B/A = ____ (prediction 0.91, band 0.85–0.97) → PASS / FAIL.
++
++Also log `background_dba`, `mic_distance_m`, and the validity flag (`upper_bound_only` / `corrected` / `valid_uncorrected`) next to noise dB(A).
+--- a/fansim/cockpit/fan_core.py
++++ b/fansim/cockpit/fan_core.py
+@@ -191,6 +191,8 @@
+     state.meas_cfm = None
+     state.meas_static = None
+     state.meas_noise = None
++    state.meas_background = None
++    state.meas_mic_distance = None
+     state.meas_rpm = None
+     state.meas_material = ""
+     state.meas_print_type = ""
+--- a/fansim/cockpit/fan_tab_ui.py
++++ b/fansim/cockpit/fan_tab_ui.py
+@@ -422,6 +422,27 @@
+                                                 classes="mb-2",
+                                             )
+                                     with v3.VRow(no_gutters=True):
++                                        with v3.VCol(cols=6, classes="pr-1"):
++                                            v3.VTextField(
++                                                label="Background dB(A)",
++                                                v_model=("meas_background",),
++                                                type="number",
++                                                density="compact",
++                                                variant="outlined",
++                                                hide_details=True,
++                                                classes="mb-2",
++                                            )
++                                        with v3.VCol(cols=6, classes="pl-1"):
++                                            v3.VTextField(
++                                                label="Mic distance m",
++                                                v_model=("meas_mic_distance",),
++                                                type="number",
++                                                density="compact",
++                                                variant="outlined",
++                                                hide_details=True,
++                                                classes="mb-2",
++                                            )
++                                    with v3.VRow(no_gutters=True):
+                                         with v3.VCol(cols=5, classes="pr-1"):
+                                             v3.VTextField(
+                                                 label="Material (printed)",
+--- a/fansim/cockpit/fan_trials.py
++++ b/fansim/cockpit/fan_trials.py
+@@ -159,12 +159,27 @@
+             "actual_rpm": d.extra.get("actual_rpm"),
+         }
+         rpm = _mf(state.meas_rpm) or d.extra.get("actual_rpm") or session.active_spec().rpm
++        noise = _mf(state.meas_noise)
++        background = _mf(state.meas_background)
++        mic_d = _mf(state.meas_mic_distance)
++        k1 = None
++        validity = ""
++        if noise is not None and background is not None:
++            corr = background_correction(noise, background)
++            k1 = corr["k1_db"]
++            validity = corr["validity"]
++        elif noise is not None and background is None:
++            validity = "missing_background"
+         pt = MeasuredPoint(
+             rpm=float(rpm),
+             cfm=_mf(state.meas_cfm),
+             static_pressure_pa=_mf(state.meas_static),
+-            noise_dba=_mf(state.meas_noise),
++            noise_dba=noise,
+             source=state.meas_instrument or "",
++            background_dba=background,
++            mic_distance_m=mic_d,
++            noise_correction_db=k1,
++            noise_validity=validity,
+         )
+         rec = record_measurement(
+             design_id,
+@@ -191,6 +206,15 @@
+                 f"noise {last['noise_dba']['measured']:.1f} dBA "
+                 f"(Δ{last['noise_dba']['delta_db']:+.1f} vs sim)"
+             )
++        if validity:
++            if validity == "upper_bound_only":
++                parts.append("noise is an upper bound only (ΔL vs background < 6 dB)")
++            elif validity == "corrected" and k1 is not None:
++                parts.append(f"noise corrected by K1={k1:.2f} dB (validity=corrected)")
++            elif validity == "valid_uncorrected":
++                parts.append("noise valid uncorrected (ΔL vs background > 15 dB)")
++            elif validity == "missing_background":
++                parts.append("log background_dba at the same pose to judge noise validity")
+         state.meas_msg = (
+             f"✓ Saved to validation/measurements/ for {design_id} "
+             f"({len(rec.measured)} point(s)). "
+--- a/tests/test_background_noise.py
++++ b/tests/test_background_noise.py
+@@ -0,0 +1,47 @@
++"""ISO 3744-style background correction, restated (no text copied from the standard)."""
++
++import math
++
++from validation.background_noise import (
++    background_correction,
++    combine_dba,
++    mic_distance_m,
++    VALIDITY_CORRECTED,
++    VALIDITY_UNCORRECTED,
++    VALIDITY_UPPER_BOUND,
++)
++
++
++def test_under_6_db_is_upper_bound_only():
++    out = background_correction(33.0, 30.0)
++    assert out["validity"] == VALIDITY_UPPER_BOUND
++    assert out["k1_db"] is None and out["l_corrected"] is None
++    assert abs(out["delta_db"] - 3.0) < 1e-12
++
++
++def test_mid_band_is_corrected():
++    out = background_correction(40.0, 30.0)  # ΔL = 10 dB
++    assert out["validity"] == VALIDITY_CORRECTED
++    expected = -10.0 * math.log10(1.0 - 10.0 ** (-1.0))
++    assert abs(out["k1_db"] - expected) < 1e-9
++    assert abs(out["k1_db"] - 0.4575749) < 1e-5
++    assert abs(out["l_corrected"] - (40.0 - out["k1_db"])) < 1e-12
++
++
++def test_bounds_of_correction_band():
++    lo = background_correction(36.0, 30.0)  # exactly 6 dB
++    hi = background_correction(45.0, 30.0)  # exactly 15 dB
++    assert lo["validity"] == hi["validity"] == VALIDITY_CORRECTED
++    assert lo["k1_db"] > hi["k1_db"] > 0.0
++    above = background_correction(46.0, 30.0)  # 16 dB
++    assert above["validity"] == VALIDITY_UNCORRECTED
++    assert above["k1_db"] == 0.0 and above["l_corrected"] == 46.0
++
++
++def test_mic_distance_spherical():
++    # 22.6 dB(A) at 1 m, 33.0 dB(A) background, 6 dB clearance -> ~0.151 m
++    r = mic_distance_m(22.6, 33.0, delta_db=6.0)
++    assert abs(r - 10 ** ((22.6 - 39.0) / 20.0)) < 1e-12
++    assert 0.14 < r < 0.16
++    # energetic sum of two 30 dB(A) sources is 33.0
++    assert abs(combine_dba(30.0, 30.0) - 33.0103) < 1e-3
+--- a/tests/test_validation_ingest.py
++++ b/tests/test_validation_ingest.py
+@@ -46,3 +46,26 @@
+     cal = calibrate(measured, [{"noise_dba": 47.0}])
+     assert cal.cfm is None and cal.static_pressure is None
+     assert cal.noise_dba_offset == -22.0
++
++
++def test_load_measurements_background_optional(tmp_path):
++    csv = tmp_path / "bg.csv"
++    csv.write_text(
++        "rpm,cfm,static_pressure_pa,noise_dba,source,notes,"
++        "restriction_id,dp_pa,tach_rpm,ambient_c,humidity_pct,"
++        "background_dba,mic_distance_m,noise_correction_db,noise_validity\n"
++        "2000,45.0,12.0,38.0,phone,,plate3,12.3,1998,22.5,40,"
++        "30.0,0.15,0.458,corrected\n"
++    )
++    pts = load_measurements(csv)
++    assert len(pts) == 1
++    p = pts[0]
++    assert p.background_dba == 30.0 and p.mic_distance_m == 0.15
++    assert p.noise_correction_db == 0.458 and p.noise_validity == "corrected"
++    # Older CSVs still default the new fields
++    csv2 = tmp_path / "old.csv"
++    csv2.write_text("rpm,cfm,static_pressure_pa,noise_dba,source,notes\n"
++                    "2000,54.0,20.0,25.0,anemometer,run1\n")
++    old = load_measurements(csv2)[0]
++    assert old.background_dba is None and old.mic_distance_m is None
++    assert old.noise_correction_db is None and old.noise_validity == ""
+--- a/tests/test_rig_logger.py
++++ b/tests/test_rig_logger.py
+@@ -49,3 +49,31 @@
+     assert len(pts) == 1
+     assert pts[0].dp_pa == 12.3 and pts[0].restriction_id == "plate3"
+     assert pts[0].tach_rpm == 1998.0 and pts[0].source == "sdp810"
++
++
++
++def test_parse_line_background_auto_k1():
++    row = parse_line("rpm=2000,noise=40,background=30,mic_distance=0.15")
++    assert row is not None
++    assert row["background_dba"] == "30"
++    assert row["mic_distance_m"] == "0.15"
++    assert row["noise_validity"] == "corrected"
++    # ΔL = 10 dB -> K1 ≈ 0.458 dB
++    assert abs(float(row["noise_correction_db"]) - 0.458) < 0.01
++
++
++def test_parse_line_background_upper_bound():
++    row = parse_line("rpm=2000,noise=33,bg=30")
++    assert row is not None
++    assert row["noise_validity"] == "upper_bound_only"
++    assert row["noise_correction_db"] == ""
++
++
++def test_old_csv_header_still_loads(tmp_path):
++    # A file written with the *new* header must still load via load_measurements;
++    # a line with only the old aliases must still parse.
++    row = parse_line("rpm=2000,dp=12.3,cfm=45,noise=38,restriction=plate3")
++    assert row is not None
++    append_row(tmp_path / "rig.csv", row)
++    pts = load_measurements(tmp_path / "rig.csv")
++    assert pts[0].cfm == 45.0 and pts[0].background_dba is None

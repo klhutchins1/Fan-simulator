@@ -1,0 +1,483 @@
+diff --git a/fansim/fan_bem.py b/fansim/fan_bem.py
+index 7cee660..7ff6fda 100644
+--- a/fansim/fan_bem.py
++++ b/fansim/fan_bem.py
+@@ -148,19 +148,27 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
+                     n_elem: int = 20, rho: float = RHO_AIR,
+                     tip_gap_mm: float | None = None, *, stator: bool = False,
+                     geom: _GeomFns | None = None,
+-                    pressure_model: str = "euler") -> FanPoint:
++                    pressure_model: str = "euler",
++                    nu: float | None = None) -> FanPoint:
+     """Blade-element + Euler performance at one flow rate. Angles are measured from the TANGENTIAL
+     (rotation) plane, matching the geometry's stagger convention (chord axial component = sin(stagger)).
+ 
+     ``stator=True`` recovers exit swirl into static pressure (ideal OGV); default loses it as KE.
+     ``pressure_model="axial_force"`` (opt-in) takes the static rise from the blades' axial force with
+     a post-stall polar; ``stator`` does not apply there. The default ``"euler"`` is unchanged.
++    ``nu`` is kinematic viscosity for the local blade Re. Omitted, it scales as
++    ``NU_AIR * RHO_AMCA / rho`` so the default ``rho`` path keeps ``NU_AIR`` exactly
++    (QA lead #39). Pass ``nu`` explicitly to override.
+     """
+     if pressure_model not in PRESSURE_MODELS:
+         raise ValueError(f"pressure_model must be one of {PRESSURE_MODELS}, got {pressure_model!r}")
+     axial = pressure_model == "axial_force"
+     polar = _cl_cd_post_stall if axial else _table_polar
+     tip_gap_mm = _effective_tip_gap_mm(params, tip_gap_mm)
++    # ν ∝ 1/ρ at fixed μ (20 °C); rho=RHO_AIR → nu=NU_AIR (default path unchanged).
++    nu_eff = float(NU_AIR) if nu is None else float(nu)
++    if nu is None and rho != RHO_AIR:
++        nu_eff = float(NU_AIR) * float(RHO_AIR) / float(rho)
+     hub_r = params.hub_radius / 1000.0
+     tip_r = params.tip_radius / 1000.0
+     B = int(params.n_blades)
+@@ -192,7 +200,7 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
+             vth_m = 0.5 * vth                             # mean swirl through the row
+             phi = math.atan2(Vx, max(U - vth_m, 0.05))    # mean relative flow angle from tangential
+             W = math.hypot(Vx, U - vth_m)
+-            re = W * c / NU_AIR                           # local blade Reynolds number
++            re = W * c / nu_eff                           # local blade Reynolds number
+             alpha = beta - phi                            # incidence
+             cl, cd = polar(alpha, camb, re)               # Re-aware low-Re polar (§7.2)
+             # tangential (rotation-direction) blade force per unit span, all blades (prop-BEMT decomposition)
+@@ -221,7 +229,7 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
+         if axial and B > 0:
+             phi1 = math.atan2(Vx, U)                      # inlet relative flow angle (no swirl yet)
+             w1 = math.hypot(Vx, U)
+-            cl1, cd1 = polar(beta - phi1, camb, w1 * c / NU_AIR)
++            cl1, cd1 = polar(beta - phi1, camb, w1 * c / nu_eff)
+             f_x = 0.5 * rho * w1 * w1 * c * B * (cl1 * math.cos(phi1) - cd1 * math.sin(phi1))
+             ax_force += AX_SLIP * leak * f_x * dr         # deviation + gap leakage, as for the swirl
+         mass += dm
+@@ -249,7 +257,8 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
+ 
+ def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int = 20,
+              rho: float = RHO_AIR, tip_gap_mm: float | None = None, *,
+-             stator: bool = False, pressure_model: str = "euler") -> FanCurve:
++             stator: bool = False, pressure_model: str = "euler",
++             nu: float | None = None) -> FanCurve:
+     """Sweep flow from near-shutoff to past free-delivery -> the fan's P-Q curve + key points."""
+     tip_gap_mm = _effective_tip_gap_mm(params, tip_gap_mm)
+     tip_r = params.tip_radius / 1000.0
+@@ -264,7 +273,7 @@ def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int =
+     geom = _interp_geometry(params)
+     pts = [operating_point(params, rpm, float(q), n_elem=n_elem, rho=rho,
+                            tip_gap_mm=tip_gap_mm, stator=stator, geom=geom,
+-                           pressure_model=pressure_model)
++                           pressure_model=pressure_model, nu=nu)
+            for q in flows]
+ 
+     # free delivery: interpolate where static rise crosses 0 (high-flow end)
+diff --git a/fansim/physics/air.py b/fansim/physics/air.py
+index fe5cc6f..93f6409 100644
+--- a/fansim/physics/air.py
++++ b/fansim/physics/air.py
+@@ -5,10 +5,15 @@ Two densities are deliberate. Fans and ducted CFD use AMCA 210 standard air (1.2
+ they are compared against. Import from here; do not redefine locally
+ (``tests/audit/test_air_properties.py`` fails on new copies).
+ The guard catches module-level literal assignments (plain, annotated, and tuple); it does not catch computed values or other names.
++
++Opt-in altitude / humidity density is a *function* (``air_density``; QA lead #39),
++so it does not add a new module-level density literal. ``RHO_AMCA`` stays the default.
+ """
+ 
+ from __future__ import annotations
+ 
++import math
++
+ P0_PA = 101325.0      # sea-level static pressure, Pa
+ T_ROOM_K = 293.15     # 20 °C
+ R_AIR = 287.05        # specific gas constant of dry air, J/(kg·K)
+@@ -19,3 +24,114 @@ RHO_ISA = 1.225       # kg/m³ — ISA sea level (props, turbines, UIUC comparis
+ MU_AIR = 1.81e-5      # dynamic viscosity at 20 °C, Pa·s (Sutherland)
+ NU_AIR = 1.5e-5       # kinematic viscosity, m²/s (MU_AIR / RHO_AMCA ≈ 1.51e-5)
+ C0_AIR = 343.0        # speed of sound at 20 °C, m/s
++
++
++# --- altitude + humidity (QA lead #39); functions only, no new density literals ---
++# Pressure: U.S. Standard Atmosphere 1976 troposphere, as in fluids 1.3.1 (MIT).
++# Moist density: ASHRAE Handbook — Fundamentals (2017) ch. 1, as in psychrolib (MIT).
++_R0_M = 6356766.0
++_G0 = 9.80665
++_M0 = 28.9644
++_R_UNIV = 8314.32
++_T0_K = 288.15
++_LAPSE = -0.0065
++_TROPOPAUSE_M = 11000.0
++_R_DA = 287.042
++_EPS = 0.621945
++_VOL_FACTOR = 1.607858
++_MIN_W = 1e-7
++
++
++def standard_pressure_pa(elevation_m: float) -> float:
++    """U.S. Standard Atmosphere 1976 static pressure [Pa] (troposphere, 0–11 km)."""
++    z = float(elevation_m)
++    if z < -500.0 or z > _TROPOPAUSE_M:
++        raise ValueError("elevation_m must be in [-500, 11000] m (troposphere)")
++    h = _R0_M * z / (_R0_M + z)
++    temp = _T0_K + _LAPSE * h
++    return P0_PA * (_T0_K / temp) ** (_G0 * _M0 / (_R_UNIV * _LAPSE))
++
++
++def air_density(
++    t_c: float,
++    rh: float,
++    *,
++    pressure_pa: float | None = None,
++    elevation_m: float | None = None,
++) -> float:
++    """Moist-air density [kg/m³] at dry-bulb ``t_c`` °C and RH ``rh`` (fraction).
++
++    Pass ``pressure_pa`` or ``elevation_m`` (USSA 1976). Both omitted → sea-level
++    101325 Pa. Indoor T is *not* the ISA lapse temperature.
++    """
++    if rh < 0.0 or rh > 1.0:
++        raise ValueError("rh must be a fraction in [0, 1]")
++    if pressure_pa is not None and elevation_m is not None:
++        raise ValueError("pass pressure_pa or elevation_m, not both")
++    if pressure_pa is None:
++        pressure_pa = P0_PA if elevation_m is None else standard_pressure_pa(elevation_m)
++    p = float(pressure_pa)
++    if p <= 0.0:
++        raise ValueError("pressure_pa must be positive")
++    if t_c <= 0.01 or t_c > 200.0:
++        raise ValueError("t_c must be in (0.01, 200] °C")
++    t_k = float(t_c) + 273.15
++    ln_pws = (
++        -5.8002206e03 / t_k + 1.3914993 - 4.8640239e-02 * t_k
++        + 4.1764768e-05 * t_k * t_k - 1.4452093e-08 * t_k**3
++        + 6.5459673 * math.log(t_k)
++    )
++    p_w = float(rh) * math.exp(ln_pws)
++    if p_w >= p:
++        raise ValueError("vapor pressure exceeds total pressure")
++    w = max(_EPS * p_w / (p - p_w), _MIN_W)
++    vol = _R_DA * t_k * (1.0 + _VOL_FACTOR * w) / p
++    return (1.0 + w) / vol
++
++
++def density_ratio(
++    t_c: float,
++    rh: float,
++    *,
++    pressure_pa: float | None = None,
++    elevation_m: float | None = None,
++    rho_std: float | None = None,
++) -> float:
++    """ρ / ρ_std. ``rho_std`` defaults to ``RHO_AMCA``."""
++    std = float(RHO_AMCA if rho_std is None else rho_std)
++    return air_density(t_c, rh, pressure_pa=pressure_pa, elevation_m=elevation_m) / std
++
++
++def to_standard_air_pa(
++    measured_pa: float,
++    t_c: float,
++    rh: float,
++    *,
++    pressure_pa: float | None = None,
++    elevation_m: float | None = None,
++    rho_std: float | None = None,
++) -> float:
++    """P_std = P_meas · (ρ_std / ρ_local). Volume flow is unchanged (AMCA / ISO fan law)."""
++    r = density_ratio(
++        t_c, rh, pressure_pa=pressure_pa, elevation_m=elevation_m, rho_std=rho_std,
++    )
++    if r <= 0.0:
++        raise ValueError("density ratio must be positive")
++    return float(measured_pa) / r
++
++
++
++def kinematic_viscosity(rho: float, *, mu: float | None = None) -> float:
++    """ν = μ/ρ. Default μ is ``MU_AIR`` (20 °C). At ``rho=RHO_AMCA`` this is exactly ``NU_AIR``.
++
++    For other densities we scale as ``NU_AIR * RHO_AMCA / rho`` so the default
++    BEM path stays bit-identical when ``rho`` is the AMCA default (the published
++    ``NU_AIR`` is a 1.5e-5 rounded value, not ``MU_AIR/RHO_AMCA`` to the last digit).
++    """
++    if mu is not None:
++        if float(rho) <= 0.0 or float(mu) <= 0.0:
++            raise ValueError("rho and mu must be positive")
++        return float(mu) / float(rho)
++    if float(rho) <= 0.0:
++        raise ValueError("rho must be positive")
++    return float(NU_AIR) * float(RHO_AMCA) / float(rho)
+diff --git a/scripts/calibrate_from_store.py b/scripts/calibrate_from_store.py
+index 379fb30..27a1d9d 100644
+--- a/scripts/calibrate_from_store.py
++++ b/scripts/calibrate_from_store.py
+@@ -27,9 +27,66 @@ def main() -> int:
+         description="Aggregate measurement store into sim→reality calibration JSON")
+     ap.add_argument("--store", type=Path, default=STORE_DIR,
+                     help=f"measurement store dir (default: {STORE_DIR})")
++    ap.add_argument("--to-standard-air", action="store_true",
++                    help="convert measured static pressure to AMCA standard air before calibrating "
++                         "(opt-in; QA lead #39). Needs ambient + elevation or barometer.")
++    ap.add_argument("--elevation-m", type=float, default=None,
++                    help="site elevation [m] when a point does not record one")
++    ap.add_argument("--pressure-pa", type=float, default=None,
++                    help="site barometric pressure [Pa] (overrides elevation when both given)")
++    ap.add_argument("--ambient-c", type=float, default=None,
++                    help="fallback dry-bulb [°C] when a point omits ambient_c")
++    ap.add_argument("--humidity-pct", type=float, default=None,
++                    help="fallback RH [%%] when a point omits humidity_pct")
+     args = ap.parse_args()
+ 
+     cal = calibration_from_store(args.store)
++    if args.to_standard_air:
++        from validation.ingest import MeasuredPoint, calibrate
++        from validation.store import load_store
++        from fansim.physics.air import to_standard_air_pa
++
++        if args.pressure_pa is not None and args.elevation_m is not None:
++            raise SystemExit("pass --pressure-pa or --elevation-m, not both")
++        measured = []
++        simulated = []
++        skipped = 0
++        for rec in load_store(args.store):
++            for m in rec.measured:
++                pt = MeasuredPoint(
++                    rpm=m.get("rpm", 0.0), cfm=m.get("cfm"),
++                    static_pressure_pa=m.get("static_pressure_pa"),
++                    noise_dba=m.get("noise_dba"),
++                    source=m.get("source", ""), notes=m.get("notes", ""),
++                    restriction_id=m.get("restriction_id", "") or "",
++                    dp_pa=m.get("dp_pa"), tach_rpm=m.get("tach_rpm"),
++                    ambient_c=m.get("ambient_c"), humidity_pct=m.get("humidity_pct"),
++                    elevation_m=m.get("elevation_m"), barometer_pa=m.get("barometer_pa"),
++                    static_pressure_std_pa=m.get("static_pressure_std_pa"),
++                )
++                t_c = pt.ambient_c if pt.ambient_c is not None else args.ambient_c
++                rh_pct = pt.humidity_pct if pt.humidity_pct is not None else args.humidity_pct
++                baro = pt.barometer_pa if pt.barometer_pa is not None else args.pressure_pa
++                elev = pt.elevation_m if pt.elevation_m is not None else args.elevation_m
++                meas = pt.static_pressure_pa if pt.static_pressure_pa is not None else pt.dp_pa
++                if (pt.static_pressure_std_pa is None and meas is not None
++                        and t_c is not None and rh_pct is not None
++                        and (baro is not None or elev is not None)):
++                    kw = {"pressure_pa": baro} if baro is not None else {"elevation_m": elev}
++                    pt.static_pressure_std_pa = to_standard_air_pa(
++                        meas, float(t_c), float(rh_pct) / 100.0, **kw)
++                if pt.static_pressure_std_pa is not None:
++                    pt.static_pressure_pa = pt.static_pressure_std_pa
++                elif meas is not None and args.to_standard_air:
++                    skipped += 1
++                measured.append(pt)
++                simulated.append({"cfm": rec.sim.get("cfm_free"),
++                                  "static_pressure_pa": rec.sim.get("static_pressure_pa"),
++                                  "noise_dba": rec.sim.get("noise_dba")})
++        cal = calibrate(measured, simulated)
++        if skipped:
++            print(f"# warning: {skipped} point(s) lacked ambient/elevation; left unconverted",
++                  file=sys.stderr)
+     payload = asdict(cal)
+     # details can be large; keep a compact summary by default
+     print(json.dumps({
+diff --git a/scripts/rig_logger.py b/scripts/rig_logger.py
+index 17ed659..48ad266 100644
+--- a/scripts/rig_logger.py
++++ b/scripts/rig_logger.py
+@@ -48,8 +48,48 @@ _ALIASES = {
+     "ambient_c": "ambient_c",
+     "humidity": "humidity_pct",
+     "humidity_pct": "humidity_pct",
++    "elevation": "elevation_m",
++    "elevation_m": "elevation_m",
++    "elev": "elevation_m",
++    "barometer": "barometer_pa",
++    "barometer_pa": "barometer_pa",
++    "pressure_pa": "barometer_pa",
++    "static_std": "static_pressure_std_pa",
++    "static_pressure_std_pa": "static_pressure_std_pa",
+ }
+ 
++
++def maybe_fill_standard_air(row: dict[str, str]) -> None:
++    """If ambient + elevation/barometer + a measured Pa are present, fill std-air Pa.
++
++    Opt-in: does nothing when any required field is missing. Volume flow is left as-is.
++    """
++    if row.get("static_pressure_std_pa"):
++        return
++    try:
++        t_c = float(row["ambient_c"]) if row.get("ambient_c") else None
++        rh_pct = float(row["humidity_pct"]) if row.get("humidity_pct") else None
++        elev = float(row["elevation_m"]) if row.get("elevation_m") else None
++        baro = float(row["barometer_pa"]) if row.get("barometer_pa") else None
++        meas = row.get("static_pressure_pa") or row.get("dp_pa") or ""
++        meas_pa = float(meas) if meas else None
++    except ValueError:
++        return
++    if t_c is None or rh_pct is None or meas_pa is None:
++        return
++    if elev is None and baro is None:
++        return
++    from fansim.physics.air import to_standard_air_pa
++    kw = {}
++    if baro is not None:
++        kw["pressure_pa"] = baro
++    else:
++        kw["elevation_m"] = elev
++    try:
++        row["static_pressure_std_pa"] = f"{to_standard_air_pa(meas_pa, t_c, rh_pct / 100.0, **kw):.4f}"
++    except (ValueError, ZeroDivisionError):
++        return
++
+ def parse_line(line: str, *, default_source: str = "") -> dict[str, str] | None:
+     """Parse ``rpm=2000,dp=12.3,cfm=45`` (or space-separated) into CSV field strings.
+ 
+@@ -80,6 +120,7 @@ def parse_line(line: str, *, default_source: str = "") -> dict[str, str] | None:
+ 
+     if not fields["rpm"]:
+         raise ValueError("rpm is required")
++    maybe_fill_standard_air(fields)
+     return fields
+ 
+ 
+diff --git a/tests/test_air_density.py b/tests/test_air_density.py
+new file mode 100644
+index 0000000..aa5fe89
+--- /dev/null
++++ b/tests/test_air_density.py
+@@ -0,0 +1,46 @@
++"""Opt-in altitude / humidity density (QA lead #39). Default AMCA literals stay put."""
++
++from __future__ import annotations
++
++import pytest
++
++from fansim.physics import air
++from fansim.physics.air import (
++    RHO_AMCA, NU_AIR, air_density, density_ratio, kinematic_viscosity,
++    standard_pressure_pa, to_standard_air_pa,
++)
++
++
++def test_scout_home_density():
++    rho = air_density(20.0, 0.30, elevation_m=1985.0)
++    assert rho == pytest.approx(0.943, abs=0.01)
++    assert rho == pytest.approx(0.94340678, rel=1e-6)
++
++
++def test_sea_level_near_amca():
++    rho = air_density(20.0, 0.30)
++    assert rho == pytest.approx(1.201, abs=0.01)
++    assert standard_pressure_pa(0.0) == pytest.approx(101325.0)
++
++
++def test_density_ratio_and_fan_law():
++    r = density_ratio(20.0, 0.30, elevation_m=1985.0)
++    assert r == pytest.approx(0.94340678 / RHO_AMCA, rel=1e-9)
++    p_std = to_standard_air_pa(30.6, 20.0, 0.30, elevation_m=1985.0)
++    assert p_std == pytest.approx(30.6 / r, rel=1e-9)
++    assert p_std == pytest.approx(38.92, abs=0.05)
++
++
++def test_kinematic_viscosity_default_unchanged():
++    assert kinematic_viscosity(RHO_AMCA) == NU_AIR
++    nu_alt = kinematic_viscosity(0.94340678)
++    assert nu_alt == pytest.approx(NU_AIR * RHO_AMCA / 0.94340678)
++
++
++def test_rejects_bad_inputs():
++    with pytest.raises(ValueError):
++        air_density(20.0, 1.5)
++    with pytest.raises(ValueError):
++        standard_pressure_pa(20000.0)
++    with pytest.raises(ValueError):
++        air_density(20.0, 0.3, pressure_pa=101325.0, elevation_m=0.0)
+diff --git a/tests/test_rig_logger.py b/tests/test_rig_logger.py
+index d18149f..fb2aed9 100644
+--- a/tests/test_rig_logger.py
++++ b/tests/test_rig_logger.py
+@@ -49,3 +49,30 @@ def test_append_and_reload(tmp_path):
+     assert len(pts) == 1
+     assert pts[0].dp_pa == 12.3 and pts[0].restriction_id == "plate3"
+     assert pts[0].tach_rpm == 1998.0 and pts[0].source == "sdp810"
++
++
++
++def test_elevation_alias_fills_standard_air(tmp_path):
++    # 1985 m, 20 °C, 30 % RH, measured shut-off 30.6 Pa → ~38.9 Pa std air.
++    row = parse_line(
++        "rpm=2000,dp=30.6,ambient=20,humidity=30,elevation=1985",
++        default_source="sdp810",
++    )
++    assert row is not None
++    assert row["elevation_m"] == "1985"
++    assert float(row["static_pressure_std_pa"]) == pytest.approx(38.92276, rel=1e-4)
++    path = tmp_path / "rig.csv"
++    append_row(path, row)
++    with path.open(newline="", encoding="utf-8") as fh:
++        header = next(csv.reader(fh))
++    assert header == list(CSV_COLUMNS)
++    assert "elevation_m" in header and "static_pressure_std_pa" in header
++    pts = load_measurements(path)
++    assert pts[0].elevation_m == 1985.0
++    assert pts[0].static_pressure_std_pa == pytest.approx(38.92276, rel=1e-4)
++
++
++def test_missing_ambient_skips_standard_air():
++    row = parse_line("rpm=2000,dp=30.6,elevation=1985")
++    assert row is not None
++    assert row["static_pressure_std_pa"] == ""
+diff --git a/validation/ingest.py b/validation/ingest.py
+index 8df550e..b10d41b 100644
+--- a/validation/ingest.py
++++ b/validation/ingest.py
+@@ -25,6 +25,9 @@ CSV_COLUMNS = (
+     "tach_rpm",
+     "ambient_c",
+     "humidity_pct",
++    "elevation_m",
++    "barometer_pa",
++    "static_pressure_std_pa",
+ )
+ 
+ 
+@@ -43,6 +46,9 @@ class MeasuredPoint:
+     tach_rpm: float | None = None  # measured tach if distinct from commanded rpm
+     ambient_c: float | None = None
+     humidity_pct: float | None = None
++    elevation_m: float | None = None
++    barometer_pa: float | None = None
++    static_pressure_std_pa: float | None = None
+ 
+ 
+ @dataclass
+@@ -59,7 +65,7 @@ def load_measurements(path: str | Path) -> list[MeasuredPoint]:
+     """Load measured points from a CSV with columns rpm,cfm,static_pressure_pa,noise_dba[,…].
+ 
+     Optional columns (backward compatible): source, notes, restriction_id, dp_pa, tach_rpm,
+-    ambient_c, humidity_pct.
++    ambient_c, humidity_pct, elevation_m, barometer_pa, static_pressure_std_pa.
+     """
+     out: list[MeasuredPoint] = []
+     with open(path, newline="") as fh:
+@@ -73,7 +79,9 @@ def load_measurements(path: str | Path) -> list[MeasuredPoint]:
+                 source=row.get("source", "") or "", notes=row.get("notes", "") or "",
+                 restriction_id=row.get("restriction_id", "") or "",
+                 dp_pa=num("dp_pa"), tach_rpm=num("tach_rpm"),
+-                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct")))
++                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct"),
++                elevation_m=num("elevation_m"), barometer_pa=num("barometer_pa"),
++                static_pressure_std_pa=num("static_pressure_std_pa")))
+     return out
+ 
+ 
+diff --git a/validation/store.py b/validation/store.py
+index 1507532..2e1b80c 100644
+--- a/validation/store.py
++++ b/validation/store.py
+@@ -145,7 +145,9 @@ def calibration_from_store(store_dir: Path | str = STORE_DIR) -> Calibration:
+                 source=m.get("source", ""), notes=m.get("notes", ""),
+                 restriction_id=m.get("restriction_id", "") or "",
+                 dp_pa=m.get("dp_pa"), tach_rpm=m.get("tach_rpm"),
+-                ambient_c=m.get("ambient_c"), humidity_pct=m.get("humidity_pct")))
++                ambient_c=m.get("ambient_c"), humidity_pct=m.get("humidity_pct"),
++                elevation_m=m.get("elevation_m"), barometer_pa=m.get("barometer_pa"),
++                static_pressure_std_pa=m.get("static_pressure_std_pa")))
+             simulated.append({"cfm": rec.sim.get("cfm_free"),
+                               "static_pressure_pa": rec.sim.get("static_pressure_pa"),
+                               "noise_dba": rec.sim.get("noise_dba")})

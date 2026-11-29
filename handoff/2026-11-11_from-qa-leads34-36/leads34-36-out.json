@@ -1,0 +1,57 @@
+{
+  "prereg": "c73d84e5f3e454968ce09aa9ab71582b7feceea6",
+  "branch": "prereg/research-leads34-36",
+  "master": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "lead34": {
+    "eq4_example": 0.16620696572034682,
+    "eq4_report": 0.1663,
+    "eq4_rel_err": 0.0005594364380828704,
+    "stock_cd": 0.05021307303783915,
+    "solidity": 0.9407646471046855,
+    "tone_db_gap_0.5_to_8_mm": [
+      0.0,
+      -1.6917,
+      -4.2769,
+      -6.2183,
+      -7.7654,
+      -10.1345,
+      -11.9088
+    ],
+    "db_per_mm": -1.5878428076157824,
+    "cfd_compare": "no boxed spanwise wake traces"
+  },
+  "lead35": {
+    "baseline_free_cfm": 60.4,
+    "n128_ST": {
+      "stagger_tip_deg": 0.31,
+      "stagger_mid_deg": 0.227,
+      "tip_gap_mm": 0.209,
+      "max_camber": 0.191,
+      "chord_mid_mm": 0.031,
+      "chord_tip_mm": 0.028,
+      "lean_tip_deg": 0.0
+    },
+    "print_p05_p95_cfm": [
+      59.1,
+      61.7
+    ],
+    "angle_pm1_delta_cfm": 1.4,
+    "n_eval_total": 1991,
+    "runtime_s": 23.6
+  },
+  "lead36": {
+    "unit": "millimeter",
+    "parts": [
+      "impeller",
+      "frame",
+      "fit_coupon"
+    ],
+    "volumes_mm3": {
+      "impeller": 31175.3,
+      "frame": 5013.09,
+      "fit_coupon": 12682.31
+    },
+    "scale_rel_err": 0.0,
+    "volume_rel_err": 0.0
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "scipy_version": "1.18.1",
+  "scipy_license": "BSD-3-Clause (METADATA); already a fansim dependency",
+  "response": "pq_curve free_delivery_cfm, n_points=22, n_elem=20, Stock a12x25",
+  "baseline_free_cfm": 60.4,
+  "knobs": [
+    {
+      "name": "stagger_mid_deg",
+      "lo": 26.0,
+      "hi": 44.0
+    },
+    {
+      "name": "stagger_tip_deg",
+      "lo": 18.0,
+      "hi": 38.0
+    },
+    {
+      "name": "chord_mid_mm",
+      "lo": 20.0,
+      "hi": 36.0
+    },
+    {
+      "name": "chord_tip_mm",
+      "lo": 26.0,
+      "hi": 40.0
+    },
+    {
+      "name": "max_camber",
+      "lo": 0.02,
+      "hi": 0.06
+    },
+    {
+      "name": "lean_tip_deg",
+      "lo": 0.0,
+      "hi": 45.0
+    },
+    {
+      "name": "tip_gap_mm",
+      "lo": 0.2,
+      "hi": 1.2
+    }
+  ],
+  "sobol": {
+    "n=64": {
+      "n": 64,
+      "n_eval": 576,
+      "runtime_s": 7.023777592999977,
+      "indices": [
+        {
+          "name": "stagger_mid_deg",
+          "S1": 0.24790212523645105,
+          "ST": 0.2397920924008402
+        },
+        {
+          "name": "stagger_tip_deg",
+          "S1": 0.2587662455562032,
+          "ST": 0.3196010061743381
+        },
+        {
+          "name": "chord_mid_mm",
+          "S1": 0.035820897415791045,
+          "ST": 0.029065708169798903
+        },
+        {
+          "name": "chord_tip_mm",
+          "S1": 0.03155022237417006,
+          "ST": 0.028984519040832917
+        },
+        {
+          "name": "max_camber",
+          "S1": 0.22922164838351977,
+          "ST": 0.1905102911185278
+        },
+        {
+          "name": "lean_tip_deg",
+          "S1": 0.0,
+          "ST": 0.0
+        },
+        {
+          "name": "tip_gap_mm",
+          "S1": 0.2109382371144368,
+          "ST": 0.20950854729655266
+        }
+      ],
+      "sum_S1": 1.0141993760805719,
+      "sum_ST": 1.0174621642008905
+    },
+    "n=128": {
+      "n": 128,
+      "n_eval": 1152,
+      "runtime_s": 13.616942697000923,
+      "indices": [
+        {
+          "name": "stagger_mid_deg",
+          "S1": 0.23895852752982027,
+          "ST": 0.22748589936013872
+        },
+        {
+          "name": "stagger_tip_deg",
+          "S1": 0.30150280432893545,
+          "ST": 0.30996445216841745
+        },
+        {
+          "name": "chord_mid_mm",
+          "S1": 0.040131447981673,
+          "ST": 0.03081949601074346
+        },
+        {
+          "name": "chord_tip_mm",
+          "S1": 0.0325150485820365,
+          "ST": 0.02817031361086981
+        },
+        {
+          "name": "max_camber",
+          "S1": 0.21270463701714196,
+          "ST": 0.19127703610079788
+        },
+        {
+          "name": "lean_tip_deg",
+          "S1": 0.0,
+          "ST": 0.0
+        },
+        {
+          "name": "tip_gap_mm",
+          "S1": 0.20561276562129682,
+          "ST": 0.2092348526739869
+        }
+      ],
+      "sum_S1": 1.0314252310609038,
+      "sum_ST": 0.9969520499249542
+    }
+  },
+  "print_tolerance": {
+    "n_mc": 256,
+    "baseline_free_cfm": 60.4,
+    "mean_cfm": 60.47890625,
+    "std_cfm": 0.8530593013200357,
+    "p05_cfm": 59.1,
+    "p95_cfm": 61.7,
+    "min_cfm": 58.9,
+    "max_cfm": 62.0,
+    "half_range_p05_p95": 1.3000000000000007,
+    "one_factor_delta_cfm": {
+      "angle+1": 1.3999999999999986,
+      "angle-1": -1.3999999999999986,
+      "thick+0.05": 0.0,
+      "thick-0.05": 0.0,
+      "gap+0.1": -0.29999999999999716,
+      "gap-0.1": 0.30000000000000426
+    },
+    "errors": "stagger \u00b11\u00b0 (all stations, common offset); thickness \u00b10.05 mm (independent per station); tip gap 0.5\u00b10.1 mm",
+    "runtime_s": 2.943321182996442,
+    "n_eval": 263
+  },
+  "checks": {
+    "S1_nonnegative": true,
+    "ST_nonnegative": true,
+    "sum_S1_le_1p15": true,
+    "some_knob_dominates_smallest": true,
+    "lean_tip_ST_small": 0.0,
+    "rank_ST_n64": [
+      "stagger_tip_deg",
+      "stagger_mid_deg",
+      "tip_gap_mm",
+      "max_camber",
+      "chord_mid_mm",
+      "chord_tip_mm",
+      "lean_tip_deg"
+    ],
+    "rank_ST_n128": [
+      "stagger_tip_deg",
+      "stagger_mid_deg",
+      "tip_gap_mm",
+      "max_camber",
+      "chord_mid_mm",
+      "chord_tip_mm",
+      "lean_tip_deg"
+    ],
+    "top2_stable": true
+  },
+  "n_eval_total": 1991,
+  "runtime_s": 23.602701953001088
+}

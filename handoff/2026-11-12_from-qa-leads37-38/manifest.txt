@@ -1,0 +1,14 @@
+b38c2fc4343cd17e286c3ea7c9c3d9ac364c6a2c8dc24f696e166f186cf9379d     10491  ./docs/qa/notes/research-leads37-38-2026-11-12.md
+4fa0dbdb98d945c2624a6f0c02d0cc657227f1d91c7de0758ef0a8586f0a73b1     11640  ./docs/qa/patches/neuralfoil-ncrit.patch
+2203abb202f3cfb9b2d54d6f8d01a840cb9425d890a18231af2d186984bb9fe5     10362  ./docs/qa/patches/grille-system-curve.patch
+52174a35004959ce9ce3d5bbcfeb22c66268a3a161f4a89a78fe877789cac3b0      1341  ./handoff/2026-11-12_from-qa-leads37-38/QA_REVIEW_snippet.md
+d7a97e8a24d863057d181994231b46b288e530bb36e09b6048648667ba8a24e2      4495  ./handoff/2026-11-12_from-qa-leads37-38/leads37-38-out.json
+a18d90c78ccf902e505eed1adb646eca859727c32d2627433f854469d46221ed       285  ./qa_research_leads37_38/PREREG_COMMIT.txt
+4dbf31af37f0e7afe19913ee1edccd6681d5785730d64ef181d2f854e662386c      6665  ./qa_research_leads37_38/PREREG_LEADS37_38.md
+e3f8acb2ae295a5f98f522321e67a3f9f9cd52469aa89dae22486b3998734a15     24533  ./research/LEADS_TRACKER.md
+582fdce630d52d52d64b4466756f1f206cb6fd3c98315202652871ff78f4a95e     16808  ./research/proto/lead37/ncrit_proto.py
+1b878bb1052daa279d7447ab7b7b3a4b5749dceb43a59ab3ad8fde8c515adbd4     40099  ./research/proto/lead37/out.json
+c43f513dcd1210bf4619fdf7dabf34b7606f9364ba7aa4233828e7b16271c839       898  ./research/proto/lead38/FORMULAS.txt
+cfebdc6c6bd9463cbcb2d6599354582d72c5e63552c01722b25776ecdc52e7c4      5637  ./research/proto/lead38/filter_losses.py
+eae51b458ff610ce33e63253fa59c2335ca804e9c4e1852ca8e4a6bc3bb6103b     10976  ./research/proto/lead38/grille_proto.py
+9e26f400326beffb4ebd96f822860170cbb2a001df52c060cf4f48b0a09f4c3a     12005  ./research/proto/lead38/out.json

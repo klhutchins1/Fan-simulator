@@ -1,0 +1,25 @@
+research_leads59-60_out
+date: 2026-11-18
+zone: America/Denver (MST, UTC-7)
+against: eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2
+prereg: 505bf300f50d916c1277e2c3d458f52c3f951513  prereg/research-leads59-60
+patches: heatsink-fin-stack-load.patch, mrf-method-floor-caveat.patch
+git apply --check: alone and together OK
+throwaway tests: 33 passed (test_heatsink_dp, test_mrf_margin, test_presets, test_system_curve, test_score_caption); clone restored
+no CFD/Docker/OpenFOAM on the box; not sent for placement; earlier zips not modified
+
+sha256  bytes  path
+22b53b20d1dc733390462e9d593b5f9c93707f62df06f9024f7eb0441d9a21dc      9315  docs/qa/notes/research-leads59-60-2026-11-18.md
+5a88276a4c058da8c769aea3720454f8843e85b7caf6b01708f847d3555bee9e     12032  docs/qa/patches/heatsink-fin-stack-load.patch
+6baabbde1e7936c3447a92b5ac5714d4d9023de1a36a5549c39bbee89542572d     10196  docs/qa/patches/mrf-method-floor-caveat.patch
+f372c4547e71aa20420584e31587458ef2195059d7c9d22056a272058d99e220      1535  handoff/2026-11-18_from-qa-leads59-60/QA_REVIEW_snippet.md
+28692ef536ba89c8964f37daad0f2b6d3a64626cfab25c9693ae6da615592ef7      1451  handoff/2026-11-18_from-qa-leads59-60/leads59-60-out.json
+470b9999c422c82b82a49c7626b33725d42ae015f0783af1378d999fd1ac5d32       331  qa_research_leads59_60/PREREG_COMMIT.txt
+6dd57e346a7835b598d0849b1fe9ebad651cb46360bf5a3ba061c8594eef9a68     10324  qa_research_leads59_60/PREREG_LEADS59_60.md
+fb81c6c3931316bfad7ac2360e9322d7d043206ad5825f82dbe5c010ea041963     44346  research/LEADS_TRACKER.md
+62f90074022c6c8b4fc9800aa5be68237b6b28bc64c6738e4fdf7dbe9b895148      5639  research/proto/lead59/verify_heatsink.py
+2eaa350aaf1688a145296a3b7ba4452c12dce0a0c3970ea74dfe591abc093811      2503  research/proto/lead59/heatsink_verify.json
+63eea4268722548e7740ee4ec8c5629c4961aeddd8b03266cbc04ab8e51d875e       192  research/proto/lead59/README.md
+b08c5df70c7224b1834e4860a758b328340d2239103455454b40ee378bd4414b      3493  research/proto/lead60/SWEEP_SPEC.md
+9528e02560bf7ab41100680aad868ab8aae23083cf4f002695df112c1dbb1aa0       987  research/proto/lead60/print_rig.py
+5a560a0027aa844bbf66fa448a4f0d811def1918943a5809e0b0129568f8fe63       147  research/proto/lead60/README.md

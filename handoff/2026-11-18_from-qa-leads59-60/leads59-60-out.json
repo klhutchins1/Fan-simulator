@@ -1,0 +1,44 @@
+{
+  "batch": "leads59-60",
+  "date": "2026-11-18",
+  "zone": "America/Denver",
+  "prereg": "505bf300f50d916c1277e2c3d458f52c3f951513",
+  "branch": "prereg/research-leads59-60",
+  "against": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "leads": {
+    "59": {
+      "status": "worth-it/proposed",
+      "patch": "heatsink-fin-stack-load.patch",
+      "dp50_pa": {
+        "open": 6.2,
+        "typical": 11.0,
+        "dense": 22.4
+      },
+      "dense_op_cfm_scout_recipe": 35.3,
+      "dense_kq2_cfm_scout_recipe": 38.8,
+      "published_dp_table": "skipped"
+    },
+    "60": {
+      "status": "proposed/blocked-on-CFD",
+      "patch": "mrf-method-floor-caveat.patch",
+      "franzke_licence": "CC BY 4.0 (Crossref)",
+      "manaserh_fe_flow_error_pct": -8.1,
+      "manaserh_fe_pressure_error_pct": 15.5,
+      "default_mrf_margin_mm": 2.0,
+      "strut_after_mrf_mm": 0.5,
+      "close_ref_z_mm": [
+        -8.35,
+        8.35
+      ],
+      "default_change": "free-air CFM move > 2% vs 2 mm upstream",
+      "cfd_run_on_box": false
+    }
+  },
+  "missing_files": {
+    "src/memory/cockpit-trame-gotchas.md": "absent from box copy and eeb0e2d",
+    "src/docs/validation/rig.md": "wrong path; file is validation/rig.md in both",
+    "src/docs/validation/hardware_bom.csv": "wrong path; file is validation/hardware_bom.csv in both"
+  },
+  "patches_apply_check": "alone and together on eeb0e2d: ok",
+  "tests_throwaway": "33 passed; clone restored"
+}

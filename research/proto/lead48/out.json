@@ -1,0 +1,37 @@
+{
+  "lead": 48,
+  "sources_opened": [
+    "https://noctua.at/pub/media/wysiwyg/Noctua_PWM_specifications_white_paper.pdf",
+    "https://www.noctua.at/en/support/faqs/microcontroller-guide-pwm-setup-and-rpm-monitoring"
+  ],
+  "verified": {
+    "pulses_per_revolution": 2,
+    "rpm_formula": "frequency_Hz * 60 / 2",
+    "example": "80 Hz -> 2400 rpm",
+    "pwm_target_khz": 25,
+    "pwm_acceptable_khz": [21, 28],
+    "duty_below_20_percent": "undefined (most fans still run; some stay at minimum speed at 0%)",
+    "no_pwm_signal": "full speed",
+    "tach_output": "open collector",
+    "pwm_input": "open collector / CMOS inverter; fan has internal pull-up to 3.3 or 5 V",
+    "logic_high": "3.3 V or 5 V",
+    "logic_low_max_V": 0.8,
+    "pwm_imax_mA": 5,
+    "pwm_vmax_V": 5.25,
+    "do_not_put_12V_on_pwm": true,
+    "faq_optional_tach_pullup": "about 1 kOhm",
+    "faq_optional_decoupling": "1 uF non-polarised, RPM to Ground",
+    "wire_colours_typical": {
+      "black": "Ground",
+      "yellow": "Power (5/12/24 V depending on model)",
+      "green": "RPM / tach",
+      "blue": "PWM"
+    }
+  },
+  "rig_logger": {
+    "accepts": ["tach", "tach_rpm"],
+    "maps_to": "tach_rpm",
+    "flag": "--serial"
+  },
+  "cross_check": "one-time vs lead 27 phone-mic rpm (docs/qa/notes/lead-27-bpf_rpm_sketch.py on eeb0e2d)"
+}

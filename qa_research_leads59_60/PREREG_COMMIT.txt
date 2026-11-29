@@ -1,0 +1,6 @@
+505bf300f50d916c1277e2c3d458f52c3f951513
+branch: prereg/research-leads59-60
+worktree: /workspace/fansim/qa/prereg_wt_leads59-60
+committed: 2026-11-18 09:43:21 -0700 (9:43 AM MST, America/Denver)
+before any demo re-run, formula implementation, licence-page numbers,
+domain inspection, sweep-spec drafting, or the missing-file check

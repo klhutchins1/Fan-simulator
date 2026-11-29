@@ -1,0 +1,5 @@
+branch: prereg/research-bioinspired
+commit: 74b94f0ef95e472dda1f72e81028c91ab1c1951a
+worktree: /workspace/fansim/qa/prereg_wt_bioinspired (separate from prereg_r6 working tree)
+parent repo: /workspace/fansim/qa/prereg_r6
+written: 2026-11-15 18:18:30 America/Denver, before any paper fetch or prototype

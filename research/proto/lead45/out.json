@@ -1,0 +1,590 @@
+{
+  "sources": {
+    "geometry": "fansim/cfd/frame.py STRUT_THICK_MM=2.4, STRUT_DEPTH_MM=8.0",
+    "U": "docs/validation/audits/2026-10-10-flow-report-checks.md mean exit Uz +2.475 m/s (Stock, case hose, no new CFD); swirl 62% of exit KE, same audit",
+    "St": "NACA TN 3038 Delany & Sorensen 1953 (NTRS 19930083675), Public Use Permitted; rectangular St close to 0.2 at subcritical Re. Roshko NACA TN 3169 (NTRS 19930083869) Public Use Permitted supplies the f=St U/t framework (circular / wedge / flat plate, not a 3:1 rectangle)."
+  },
+  "aspect_ratio_streamwise": 3.3333333333333335,
+  "speeds": [
+    {
+      "label": "case_hose_mean_exit_Uz",
+      "U_mps": 2.475,
+      "Re_t": 396.0,
+      "f_st0.20_hz": 206.25000000000003,
+      "f_st0.16_hz": 165.00000000000003,
+      "f_st0.24_hz": 247.5
+    },
+    {
+      "label": "case_hose_|U|_62pct_swirl_KE",
+      "U_mps": 4.014980172986373,
+      "Re_t": 642.3968276778196,
+      "f_st0.20_hz": 334.5816810821978,
+      "f_st0.16_hz": 267.66534486575824,
+      "f_st0.24_hz": 401.4980172986373
+    },
+    {
+      "label": "free_air_Uz_scaled_by_CFM",
+      "U_mps": 2.9625445897740788,
+      "Re_t": 474.0071343638526,
+      "f_st0.20_hz": 246.8787158145066,
+      "f_st0.16_hz": 197.50297265160526,
+      "f_st0.24_hz": 296.25445897740786
+    },
+    {
+      "label": "free_air_|U|_62pct_swirl_KE",
+      "U_mps": 4.805881935164029,
+      "Re_t": 768.9411096262446,
+      "f_st0.20_hz": 400.4901612636691,
+      "f_st0.16_hz": 320.3921290109353,
+      "f_st0.24_hz": 480.58819351640295
+    }
+  ],
+  "st_used": 0.2,
+  "cases": [
+    {
+      "speed": "case_hose_mean_exit_Uz",
+      "U": 2.475,
+      "f_shed_hz": 206.25000000000003,
+      "fan": "stock_9x2000",
+      "bpf_hz": 300.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 300.0,
+          "rel_err": -0.3124999999999999,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 600.0,
+          "rel_err": -0.65625,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 900.0,
+          "rel_err": -0.7708333333333334,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1200.0,
+          "rel_err": -0.828125,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "case_hose_mean_exit_Uz",
+      "U": 2.475,
+      "f_shed_hz": 206.25000000000003,
+      "fan": "stock_9x1500",
+      "bpf_hz": 225.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 225.0,
+          "rel_err": -0.0833333333333332,
+          "within_10pct": true
+        },
+        {
+          "k": 2,
+          "f_hz": 450.0,
+          "rel_err": -0.5416666666666666,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 675.0,
+          "rel_err": -0.6944444444444444,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 900.0,
+          "rel_err": -0.7708333333333334,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": true
+    },
+    {
+      "speed": "case_hose_mean_exit_Uz",
+      "U": 2.475,
+      "f_shed_hz": 206.25000000000003,
+      "fan": "uneven_style_7x2000",
+      "bpf_hz": 233.33333333333334,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 233.33333333333334,
+          "rel_err": -0.11607142857142849,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 466.6666666666667,
+          "rel_err": -0.5580357142857142,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 700.0,
+          "rel_err": -0.7053571428571429,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 933.3333333333334,
+          "rel_err": -0.7790178571428572,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "case_hose_mean_exit_Uz",
+      "U": 2.475,
+      "f_shed_hz": 206.25000000000003,
+      "fan": "stock_9x1800",
+      "bpf_hz": 270.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 270.0,
+          "rel_err": -0.236111111111111,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 540.0,
+          "rel_err": -0.6180555555555556,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 810.0,
+          "rel_err": -0.7453703703703703,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1080.0,
+          "rel_err": -0.8090277777777778,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "case_hose_|U|_62pct_swirl_KE",
+      "U": 4.014980172986373,
+      "f_shed_hz": 334.5816810821978,
+      "fan": "stock_9x2000",
+      "bpf_hz": 300.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 300.0,
+          "rel_err": 0.11527227027399269,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 600.0,
+          "rel_err": -0.44236386486300366,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 900.0,
+          "rel_err": -0.6282425765753359,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1200.0,
+          "rel_err": -0.7211819324315019,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "case_hose_|U|_62pct_swirl_KE",
+      "U": 4.014980172986373,
+      "f_shed_hz": 334.5816810821978,
+      "fan": "stock_9x1500",
+      "bpf_hz": 225.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 225.0,
+          "rel_err": 0.4870296936986569,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 450.0,
+          "rel_err": -0.25648515315067155,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 675.0,
+          "rel_err": -0.504323435433781,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 900.0,
+          "rel_err": -0.6282425765753359,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "case_hose_|U|_62pct_swirl_KE",
+      "U": 4.014980172986373,
+      "f_shed_hz": 334.5816810821978,
+      "fan": "uneven_style_7x2000",
+      "bpf_hz": 233.33333333333334,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 233.33333333333334,
+          "rel_err": 0.43392149035227623,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 466.6666666666667,
+          "rel_err": -0.2830392548238619,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 700.0,
+          "rel_err": -0.5220261698825746,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 933.3333333333334,
+          "rel_err": -0.6415196274119309,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "case_hose_|U|_62pct_swirl_KE",
+      "U": 4.014980172986373,
+      "f_shed_hz": 334.5816810821978,
+      "fan": "stock_9x1800",
+      "bpf_hz": 270.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 270.0,
+          "rel_err": 0.23919141141554742,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 540.0,
+          "rel_err": -0.3804042942922263,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 810.0,
+          "rel_err": -0.5869361961948175,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1080.0,
+          "rel_err": -0.6902021471461132,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "free_air_Uz_scaled_by_CFM",
+      "U": 2.9625445897740788,
+      "f_shed_hz": 246.8787158145066,
+      "fan": "stock_9x2000",
+      "bpf_hz": 300.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 300.0,
+          "rel_err": -0.17707094728497802,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 600.0,
+          "rel_err": -0.588535473642489,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 900.0,
+          "rel_err": -0.7256903157616593,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1200.0,
+          "rel_err": -0.7942677368212445,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "free_air_Uz_scaled_by_CFM",
+      "U": 2.9625445897740788,
+      "f_shed_hz": 246.8787158145066,
+      "fan": "stock_9x1500",
+      "bpf_hz": 225.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 225.0,
+          "rel_err": 0.09723873695336263,
+          "within_10pct": true
+        },
+        {
+          "k": 2,
+          "f_hz": 450.0,
+          "rel_err": -0.4513806315233187,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 675.0,
+          "rel_err": -0.6342537543488792,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 900.0,
+          "rel_err": -0.7256903157616593,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": true
+    },
+    {
+      "speed": "free_air_Uz_scaled_by_CFM",
+      "U": 2.9625445897740788,
+      "f_shed_hz": 246.8787158145066,
+      "fan": "uneven_style_7x2000",
+      "bpf_hz": 233.33333333333334,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 233.33333333333334,
+          "rel_err": 0.058051639205028205,
+          "within_10pct": true
+        },
+        {
+          "k": 2,
+          "f_hz": 466.6666666666667,
+          "rel_err": -0.4709741803974859,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 700.0,
+          "rel_err": -0.6473161202649906,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 933.3333333333334,
+          "rel_err": -0.735487090198743,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": true
+    },
+    {
+      "speed": "free_air_Uz_scaled_by_CFM",
+      "U": 2.9625445897740788,
+      "f_shed_hz": 246.8787158145066,
+      "fan": "stock_9x1800",
+      "bpf_hz": 270.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 270.0,
+          "rel_err": -0.08563438587219781,
+          "within_10pct": true
+        },
+        {
+          "k": 2,
+          "f_hz": 540.0,
+          "rel_err": -0.542817192936099,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 810.0,
+          "rel_err": -0.6952114619573994,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1080.0,
+          "rel_err": -0.7714085964680495,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": true
+    },
+    {
+      "speed": "free_air_|U|_62pct_swirl_KE",
+      "U": 4.805881935164029,
+      "f_shed_hz": 400.4901612636691,
+      "fan": "stock_9x2000",
+      "bpf_hz": 300.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 300.0,
+          "rel_err": 0.33496720421223036,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 600.0,
+          "rel_err": -0.3325163978938848,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 900.0,
+          "rel_err": -0.5550109319292565,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1200.0,
+          "rel_err": -0.6662581989469425,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "free_air_|U|_62pct_swirl_KE",
+      "U": 4.805881935164029,
+      "f_shed_hz": 400.4901612636691,
+      "fan": "stock_9x1500",
+      "bpf_hz": 225.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 225.0,
+          "rel_err": 0.7799562722829738,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 450.0,
+          "rel_err": -0.11002186385851309,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 675.0,
+          "rel_err": -0.40668124257234206,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 900.0,
+          "rel_err": -0.5550109319292565,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "free_air_|U|_62pct_swirl_KE",
+      "U": 4.805881935164029,
+      "f_shed_hz": 400.4901612636691,
+      "fan": "uneven_style_7x2000",
+      "bpf_hz": 233.33333333333334,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 233.33333333333334,
+          "rel_err": 0.7163864054157246,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 466.6666666666667,
+          "rel_err": -0.14180679729213766,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 700.0,
+          "rel_err": -0.42787119819475844,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 933.3333333333334,
+          "rel_err": -0.5709033986460688,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    },
+    {
+      "speed": "free_air_|U|_62pct_swirl_KE",
+      "U": 4.805881935164029,
+      "f_shed_hz": 400.4901612636691,
+      "fan": "stock_9x1800",
+      "bpf_hz": 270.0,
+      "harmonics": [
+        {
+          "k": 1,
+          "f_hz": 270.0,
+          "rel_err": 0.48329689356914485,
+          "within_10pct": false
+        },
+        {
+          "k": 2,
+          "f_hz": 540.0,
+          "rel_err": -0.2583515532154276,
+          "within_10pct": false
+        },
+        {
+          "k": 3,
+          "f_hz": 810.0,
+          "rel_err": -0.5055677021436183,
+          "within_10pct": false
+        },
+        {
+          "k": 4,
+          "f_hz": 1080.0,
+          "rel_err": -0.6291757766077138,
+          "within_10pct": false
+        }
+      ],
+      "any_hit": false
+    }
+  ],
+  "elapsed_s": 7.327600178541616e-05
+}

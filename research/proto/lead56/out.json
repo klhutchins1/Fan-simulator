@@ -1,0 +1,64 @@
+{
+  "l_source_at_1m_dba": 22.6,
+  "assumptions": {
+    "rating": "Noctua NF-A12x25 published 22.6 dB(A), treated as a 1 m SPL figure, not a phone measurement",
+    "phone_floor": "assumed 30 or 35 dB(A); not measured; NIOSH brochure opened does not report a floor",
+    "spreading": "spherical 20 dB/decade from 1 m; reverberant rooms fall slower so r is optimistic (farthest)",
+    "iso_3744": "cited only; rule restated"
+  },
+  "k1_examples_db": {
+    "dL_6": 1.258925,
+    "dL_10": 0.457575,
+    "dL_15": 0.139544,
+    "dL_16": 0.0
+  },
+  "cases": [
+    {
+      "room": 30,
+      "floor": 30,
+      "L_bg": 33.0103,
+      "dL_1m": 0.38,
+      "validity_1m": "upper_bound_only",
+      "r_6_m": 0.151,
+      "r_15_m": 0.054
+    },
+    {
+      "room": 30,
+      "floor": 35,
+      "L_bg": 36.1934,
+      "dL_1m": 0.19,
+      "validity_1m": "upper_bound_only",
+      "r_6_m": 0.105,
+      "r_15_m": 0.037
+    },
+    {
+      "room": 25,
+      "floor": 30,
+      "L_bg": 31.1934,
+      "dL_1m": 0.56,
+      "validity_1m": "upper_bound_only",
+      "r_6_m": 0.186,
+      "r_15_m": 0.066
+    },
+    {
+      "room": 35,
+      "floor": 35,
+      "L_bg": 38.0103,
+      "dL_1m": 0.12,
+      "validity_1m": "upper_bound_only",
+      "r_6_m": 0.085,
+      "r_15_m": 0.03
+    },
+    {
+      "room": 30,
+      "floor": null,
+      "L_bg": 30.0,
+      "dL_1m": 0.73,
+      "validity_1m": "upper_bound_only",
+      "r_6_m": 0.214,
+      "r_15_m": 0.076
+    }
+  ],
+  "headline_r_6_m": 0.151,
+  "niosh_opened": "CDC NIOSH SLM brochure: 2014 best apps \u00b12 dB(A) vs Type 1; 2016 external mic \u00b11 dB(A)"
+}

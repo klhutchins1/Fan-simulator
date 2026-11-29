@@ -1,0 +1,21 @@
+research_leads55-56_out.zip manifest
+against: eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2
+prereg: e799383a28f84e6f99d21f6c56069387e52b2e8c
+built: 2026-11-16 America/Denver
+
+sha256                                                               bytes  path
+----------------------------------------------------------------------------------------------------
+ba2e03eb344ab310dc1cb9f664325bca4cd8d32ab9084b56c5ba222e363b23c7     11175  docs/qa/notes/research-leads55-56-2026-11-16.md
+ebdb8ebee8308612dc16ef6b892504b1d01c8b30d0a89a4c8be618553e9a83fd     12650  docs/qa/patches/sre-radial-eq.patch
+093f03ff4925aa86cd1b56d01ce73c430d4231a70435a4bf18c2312db7e7eeae     22681  docs/qa/patches/phone-background-noise.patch
+dc593527c4b2cefdd2fc51246767b1a14eecb2bb78f3ecc9b82166d1abf1748f      1893  handoff/2026-11-16_from-qa-leads55-56/QA_REVIEW_snippet.md
+55cb8897414d8c4c8c7b88da77aa6446e5b78cca1f31d79c961f1e446c2562e3      1293  handoff/2026-11-16_from-qa-leads55-56/leads55-56-out.json
+8c91ee3ff9c56f94062f83b91ca81d16ba291841fa9b7d2efea12a7e90ad77f9       265  qa_research_leads55_56/PREREG_COMMIT.txt
+8496073e64e1f5f46d6417f34ea9f3ec0c324ba6d81b25a848e063ebf7a2370c      7637  qa_research_leads55_56/PREREG_LEADS55_56.md
+2760fa710b5b211cca88ed2072b32526e8669bfdef55476016c14f4a17f7e83d     40148  research/LEADS_TRACKER.md
+8b16caf490f5abb842359d8bde533a68fe001944a4203dd409dd6e79df9bc513     10250  research/proto/lead55/verify_sre.py
+34b7b9e9381b4a657f700f5563bbd43bf8c245221722c27c9fdcafd57cf282c4      8023  research/proto/lead55/sre_verify.json
+85fb6b0a50e3f4f6187f9365bed52ec9ab667fafaae75e3428181148ab6e2e83      8176  research/proto/lead55/lda_summary.json
+2ac1e146a310c154f13d99412d40d79f6e131216455156e6fff8f90a20372836       247  research/proto/lead55/README.md
+6ab15e6a5e1d0c2de34a2b8630c9a04438eb143d808ba038136a285f539aced5      3158  research/proto/lead56/background_distance.py
+a5a6407cd13cca6efb2d11bbf7e3adcf6705eb8f80479d2c230f77973ec9376a      1594  research/proto/lead56/out.json

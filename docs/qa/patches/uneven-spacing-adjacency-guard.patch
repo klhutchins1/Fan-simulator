@@ -1,0 +1,267 @@
+diff --git a/fansim/geometry/blade.py b/fansim/geometry/blade.py
+index 32f3e0d..5053e69 100644
+--- a/fansim/geometry/blade.py
++++ b/fansim/geometry/blade.py
+@@ -676,7 +676,8 @@ def build_blade_solid(params: BladeParams, *, _chord_realized: bool = False,
+ 
+ 
+ def set_uneven_spacing(params: BladeParams, spread: float = 0.3, rng=None,
+-                       min_gap_deg: float = 20.0, max_tries: int = 60) -> BladeParams:
++                       min_gap_deg: float = 20.0, max_tries: int = 60, *,
++                       avoid_min_max_adjacent: bool = True) -> BladeParams:
+     """Set an uneven-but-balanced circumferential blade pattern on ``params`` (mutates + returns).
+ 
+     Delegates to fansim.structural.balance.balanced_uneven_spacing (balanced by construction) and
+@@ -684,8 +685,14 @@ def set_uneven_spacing(params: BladeParams, spread: float = 0.3, rng=None,
+     high-solidity blades don't collide); if none qualifies, falls back to equal spacing
+     (blade_angles_deg=None). spread<=0 leaves equal spacing. See fansim.acoustics.tonal for the
+     compute-free peak-tone score of a pattern.
++
++    ``avoid_min_max_adjacent`` (default True) also rejects patterns whose smallest gap sits next
++    to the largest gap — a conservative design-around *check* (US10648486B2; not legal advice).
++    Pass False to keep the historical un-guarded search.
+     """
+-    from fansim.structural.balance import balanced_uneven_spacing  # local import avoids a cycle
++    from fansim.structural.balance import (  # local import avoids a cycle
++        balanced_uneven_spacing, min_max_gaps_adjacent,
++    )
+ 
+     if spread <= 0.0:
+         params.blade_angles_deg = None
+@@ -695,6 +702,8 @@ def set_uneven_spacing(params: BladeParams, spread: float = 0.3, rng=None,
+         ang = balanced_uneven_spacing(params.n_blades, spread=spread, rng=rng)
+         gaps = np.diff(np.concatenate([ang, [ang[0] + 2 * np.pi]]))
+         if np.degrees(gaps.min()) >= min_gap_deg:
++            if avoid_min_max_adjacent and min_max_gaps_adjacent(ang):
++                continue
+             params.blade_angles_deg = [float(a) for a in np.degrees(ang)]
+             return params
+     params.blade_angles_deg = None  # couldn't place without collision -> equal spacing
+diff --git a/fansim/structural/__init__.py b/fansim/structural/__init__.py
+index 88cbb41..e227b87 100644
+--- a/fansim/structural/__init__.py
++++ b/fansim/structural/__init__.py
+@@ -3,6 +3,7 @@
+ from fansim.structural.balance import (
+     Unbalance,
+     balanced_uneven_spacing,
++    min_max_gaps_adjacent,
+     couple_unbalance,
+     equal_spacing,
+     is_balanced,
+@@ -43,4 +44,5 @@ __all__ = [
+     "residual_force",
+     "couple_unbalance",
+     "balanced_uneven_spacing",
++    "min_max_gaps_adjacent",
+ ]
+diff --git a/fansim/structural/balance.py b/fansim/structural/balance.py
+index a325a4c..94c9dfe 100644
+--- a/fansim/structural/balance.py
++++ b/fansim/structural/balance.py
+@@ -22,6 +22,33 @@ import numpy as np
+ TWO_PI = 2.0 * math.pi
+ 
+ 
++def min_max_gaps_adjacent(angles) -> bool:
++    """True if a smallest gap is neighbour to a largest gap (circular).
++
++    Equal spacing (all gaps the same size) is False. This is a conservative
++    design-around *check* against one reading of US10648486B2 claim 1 (min/max
++    *pitch*). The patent specification defines "smallest/largest angle"
++    differently (blades adjacent to a reference axis). Not legal advice;
++    family and continuations were not checked.
++    """
++    ang = np.sort(np.asarray(angles, float) % TWO_PI)
++    if len(ang) < 3:
++        return False
++    gaps = np.diff(np.concatenate([ang, [ang[0] + TWO_PI]]))
++    gmin, gmax = float(gaps.min()), float(gaps.max())
++    if np.isclose(gmin, gmax):
++        return False
++    mins = np.flatnonzero(np.isclose(gaps, gmin))
++    maxs = np.flatnonzero(np.isclose(gaps, gmax))
++    n = len(gaps)
++    for a in mins:
++        for b in maxs:
++            if min(abs(int(a) - int(b)), n - abs(int(a) - int(b))) == 1:
++                return True
++    return False
++
++
++
+ @dataclass
+ class Unbalance:
+     magnitude: float   # |U| in kg*m (or dimensionless if m=r=1); 0 = balanced
+@@ -97,20 +124,9 @@ def couple_unbalance(angles, z_positions, masses=None, radii=None) -> float:
+     return math.hypot(cx, cy)
+ 
+ 
+-def balanced_uneven_spacing(n_blades: int, spread: float = 0.3, rng=None,
+-                            masses=None, radii=None) -> np.ndarray:
+-    """Generate an UNEVEN but statically balanced set of blade angles [rad].
+ 
+-    ``spread`` in [0,1) scales how far blades wander from equal spacing (0 = equal, tone concentrated;
+-    larger = more tonal spreading). Even blade counts use diametrically-opposite pairing (balanced by
+-    construction); odd counts perturb equal spacing then project the residual to zero via a few
+-    minimal-norm Newton steps. Guarantees is_balanced(result) for the given masses/radii; with masses/radii the
+-    angles are returned in BLADE ORDER (angle k belongs to masses[k]), otherwise sorted.
+-    """
+-    if n_blades < 2:
+-        raise ValueError("need >= 2 blades")
+-    rng = np.random.default_rng() if rng is None else rng
+-    step = TWO_PI / n_blades
++def _uneven_candidate(n_blades, spread, rng, masses, radii, step) -> np.ndarray:
++    """One balanced uneven draw; no adjacency guard."""
+ 
+     if n_blades % 2 == 0 and masses is None and radii is None:
+         # pair method: N/2 base angles in [0, pi); blade at base and base+pi -> each pair self-cancels
+@@ -134,3 +150,27 @@ def balanced_uneven_spacing(n_blades: int, spread: float = 0.3, rng=None,
+     # Sorting reorders blades; with per-blade masses/radii that would break the mass<->angle pairing
+     # the balance was solved for (Audit #5), so keep blade order in that case.
+     return np.sort(ang) if (masses is None and radii is None) else ang
++
++def balanced_uneven_spacing(n_blades: int, spread: float = 0.3, rng=None,
++                            masses=None, radii=None, *,
++                            avoid_min_max_adjacent: bool = False,
++                            max_tries: int = 40) -> np.ndarray:
++    """Generate an UNEVEN but statically balanced set of blade angles [rad].
++
++    ``spread`` in [0,1) scales how far blades wander from equal spacing (0 = equal, tone concentrated;
++    larger = more tonal spreading). Even blade counts use diametrically-opposite pairing (balanced by
++    construction); odd counts perturb equal spacing then project the residual to zero via a few
++    minimal-norm Newton steps. Guarantees is_balanced(result) for the given masses/radii; with masses/radii the
++    angles are returned in BLADE ORDER (angle k belongs to masses[k]), otherwise sorted.
++    """
++    if n_blades < 2:
++        raise ValueError("need >= 2 blades")
++    rng = np.random.default_rng() if rng is None else rng
++    step = TWO_PI / n_blades
++    tries = int(max_tries) if avoid_min_max_adjacent else 1
++    last = None
++    for _try in range(max(tries, 1)):
++        last = _uneven_candidate(n_blades, spread, rng, masses, radii, step)
++        if not avoid_min_max_adjacent or not min_max_gaps_adjacent(last):
++            return last
++    return last  # last resort; caller may reject
+diff --git a/scripts/design_uneven_spacing.py b/scripts/design_uneven_spacing.py
+index 5e7795a..d964c93 100644
+--- a/scripts/design_uneven_spacing.py
++++ b/scripts/design_uneven_spacing.py
+@@ -19,7 +19,9 @@ from fansim.acoustics.tonal import (
+     peak_tone_reduction_db,
+     tonal_peak_ratio,
+ )
+-from fansim.structural.balance import balanced_uneven_spacing, equal_spacing, static_unbalance
++from fansim.structural.balance import (
++    balanced_uneven_spacing, equal_spacing, min_max_gaps_adjacent, static_unbalance,
++)
+ 
+ 
+ def _min_gap_deg(ang):
+@@ -27,8 +29,13 @@ def _min_gap_deg(ang):
+     return float(gaps.min())
+ 
+ 
+-def search(n_blades, samples, spreads, seed=0, min_gap_deg=25.0):
+-    """Lowest peak-tone ratio among balanced patterns whose smallest gap >= min_gap_deg (no collisions)."""
++def search(n_blades, samples, spreads, seed=0, min_gap_deg=25.0,
++           avoid_min_max_adjacent: bool = True):
++    """Lowest peak-tone ratio among balanced patterns whose smallest gap >= min_gap_deg (no collisions).
++
++    ``avoid_min_max_adjacent`` (default True) skips patterns whose smallest gap is
++    next to the largest gap (conservative US10648486B2 check; not legal advice).
++    """
+     rng = np.random.default_rng(seed)
+     best = None
+     for _ in range(samples):
+@@ -36,6 +43,8 @@ def search(n_blades, samples, spreads, seed=0, min_gap_deg=25.0):
+         ang = balanced_uneven_spacing(n_blades, spread=spread, rng=rng)
+         if _min_gap_deg(ang) < min_gap_deg:
+             continue  # blades too close -> would collide at high solidity
++        if avoid_min_max_adjacent and min_max_gaps_adjacent(ang):
++            continue
+         ratio = tonal_peak_ratio(ang)
+         if best is None or ratio < best["ratio"]:
+             best = {"angles": ang, "ratio": ratio, "spread": spread}
+@@ -52,10 +61,14 @@ def main():
+     ap.add_argument("--build-stl", action="store_true", help="also build the best pattern's impeller STL")
+     ap.add_argument("--min-gap", type=float, default=25.0,
+                     help="minimum angular gap [deg] between adjacent blades (avoid collisions)")
++    ap.add_argument("--allow-min-max-adjacent", action="store_true",
++                    help="do not reject patterns whose smallest gap sits next to the largest "
++                         "(default is to reject; conservative US10648486B2 check, not legal advice)")
+     a = ap.parse_args()
+ 
+     spreads = np.linspace(0.15, 0.9, 16)
+-    best = search(a.n_blades, a.samples, spreads, a.seed, min_gap_deg=a.min_gap)
++    best = search(a.n_blades, a.samples, spreads, a.seed, min_gap_deg=a.min_gap,
++                  avoid_min_max_adjacent=not a.allow_min_max_adjacent)
+     ang = best["angles"]
+     gaps = np.degrees(np.diff(np.concatenate([ang, [ang[0] + 2 * np.pi]])))
+     red = peak_tone_reduction_db(ang)
+diff --git a/tests/test_spacing_adjacency_guard.py b/tests/test_spacing_adjacency_guard.py
+new file mode 100644
+index 0000000..fe67d36
+--- /dev/null
++++ b/tests/test_spacing_adjacency_guard.py
+@@ -0,0 +1,59 @@
++"""Conservative min/max-gap adjacency guard (US10648486B2 design-around check; not legal advice)."""
++
++from __future__ import annotations
++
++import sys
++from pathlib import Path
++
++import numpy as np
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
++import pytest
++
++from fansim.acoustics.tonal import peak_tone_reduction_db
++from fansim.structural.balance import (
++    balanced_uneven_spacing,
++    equal_spacing,
++    is_balanced,
++    min_max_gaps_adjacent,
++    static_unbalance,
++)
++
++
++def test_equal_spacing_is_not_adjacent():
++    assert min_max_gaps_adjacent(equal_spacing(7)) is False
++    assert min_max_gaps_adjacent(equal_spacing(9)) is False
++
++
++def test_documented_7blade_result_is_adjacent():
++    # Reproduced from scripts/design_uneven_spacing.py --n-blades 7 --samples 400 --seed 0 --min-gap 30
++    # (historical un-guarded search). Gaps 30.8° next to 77.4°.
++    from scripts.design_uneven_spacing import search
++    spreads = np.linspace(0.15, 0.9, 16)
++    best = search(7, 400, spreads, seed=0, min_gap_deg=30.0, avoid_min_max_adjacent=False)
++    assert min_max_gaps_adjacent(best["angles"]) is True
++
++
++def test_guarded_search_rejects_neighbours_and_stays_balanced():
++    from scripts.design_uneven_spacing import search
++    spreads = np.linspace(0.15, 0.9, 16)
++    best = search(7, 400, spreads, seed=0, min_gap_deg=30.0, avoid_min_max_adjacent=True)
++    ang = best["angles"]
++    assert min_max_gaps_adjacent(ang) is False
++    assert is_balanced(ang)
++    assert static_unbalance(ang).normalized < 1e-9
++    # still a real tone reduction, just a bit less than the unguarded -4.7 dB
++    red = peak_tone_reduction_db(ang)
++    assert red < -3.0
++
++
++def test_balanced_uneven_flag_default_unchanged():
++    # default False: same first draw as before for a given rng
++    a = balanced_uneven_spacing(7, spread=0.3, rng=np.random.default_rng(0))
++    b = balanced_uneven_spacing(7, spread=0.3, rng=np.random.default_rng(0),
++                                avoid_min_max_adjacent=False)
++    assert np.allclose(a, b)
++    c = balanced_uneven_spacing(7, spread=0.3, rng=np.random.default_rng(0),
++                                avoid_min_max_adjacent=True)
++    assert is_balanced(c)
++    assert min_max_gaps_adjacent(c) is False

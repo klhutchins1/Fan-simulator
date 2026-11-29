@@ -1,0 +1,7 @@
+UIUC Low-Speed Airfoil Tests (LSATs) polar excerpts
+====================================================
+Data produced under the UIUC Low-Speed Airfoil Test program
+(https://m-selig.ae.illinois.edu/pd.html). Free for commercial use with
+attribution; redistribution of the source data must include the UIUC
+copyright notice, their data GPL, and the Manifesto, and must not add
+restrictions. See the pd.html "GPL'd Data" section.

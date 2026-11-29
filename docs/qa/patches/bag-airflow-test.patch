@@ -1,0 +1,235 @@
+diff --git a/docs/validation/first_print_measure_plan.md b/docs/validation/first_print_measure_plan.md
+index 078f5c1..8717de2 100644
+--- a/docs/validation/first_print_measure_plan.md
++++ b/docs/validation/first_print_measure_plan.md
+@@ -104,6 +104,38 @@ point.
+    with `scripts/rig_logger.py`. Stamp the export stem / print-id.
+ 5. Compute k, corrected B and B/A. Then fill in the results section below.
+ 
++
++## Zero-hardware bag airflow (optional step 0)
++
++A calibrated trash bag and a phone stopwatch measure **all** the air the fan moves
++(airflow = bag volume ÷ fill time), so this can stand in for the anemometer on the
++first print. Method: Walker, Wray, Guillot & Masson (2003), LBNL-51551 (US DOE;
++we use the V/t method only, no figures copied). Pair it with lead 27's phone-mic
++rpm (`scripts/analyze_fan_recording.py`) or a tach so every fill is scaled to
++2000 rpm by `2000 / tach_rpm`. Already sketched in
++[`audits/2026-11-09-first-print-tach-phone-prereg.md`](audits/2026-11-09-first-print-tach-phone-prereg.md)
++(T6); this section adds the LBNL caveats and the logger fields.
++
++**Calibrate the bag volume.** Nominal box volumes are unreliable: LBNL Table 12,
++Bag 3, a "147 L" bag held **190 L**. Fill the bag with a known volume, or use the
++genuine Noctua at a known rpm as the volume standard (datasheet 60.1 CFM at
++2000 rpm: a 200 L bag should fill in about 7.1 s). Keep the same bag for A and B.
++
++**Fill window.** Aim for roughly 2–20 s (stopwatch precision vs sag/leak). A
++120 mm fan at 60.4 CFM free fills a 170–300 L bag in **6.0–10.5 s**; on the
++radiator hose (~33.5 CFM) the same bags take **10.8–19.0 s**. A 100 L bag is
++still in the window at free air (~3.5 s).
++
++**Accuracy (LBNL, calibrated bags).** About **5–7 % RMS** on uniform-flow
++registers (Table 14: 5.4 % and 6.9 %; repeatability ~3 %). Highly directed jets
++were worse, about 10 %. The bag adds a little back-pressure, so treat the result
++as a **B/A ratio and a rough CFM**, not a datasheet-grade number. Hold the bag
++so it does not "fly" off the outlet.
++
++**Logging.** `scripts/rig_logger.py` accepts `restriction=bag`, `bag_l=190`,
++`fill_s=6.7` and will fill `cfm` from V/t when `cfm` is omitted. Use the same
++fields in `calibrate_from_store.py --bag-ratio` to print B/A.
++
+ ## Results (to fill in)
+ 
+ | article | tach rpm | raw CFM (mean of 3) | CFM @ 2000 rpm | corrected (÷k) | noise dB(A) | weight |
+diff --git a/scripts/calibrate_from_store.py b/scripts/calibrate_from_store.py
+index 379fb30..fa88c2c 100644
+--- a/scripts/calibrate_from_store.py
++++ b/scripts/calibrate_from_store.py
+@@ -27,9 +27,39 @@ def main() -> int:
+         description="Aggregate measurement store into sim→reality calibration JSON")
+     ap.add_argument("--store", type=Path, default=STORE_DIR,
+                     help=f"measurement store dir (default: {STORE_DIR})")
++    ap.add_argument("--bag-ratio", action="store_true",
++                    help="print printed/genuine CFM ratio from restriction_id=bag points "
++                         "(opt-in; QA lead #43). Default calibrate path is unchanged.")
+     args = ap.parse_args()
+ 
+     cal = calibration_from_store(args.store)
++    if args.bag_ratio:
++        from validation.store import load_store
++        genuine, printed = [], []
++        for rec in load_store(args.store):
++            for m in rec.measured:
++                if (m.get("restriction_id") or "") != "bag":
++                    continue
++                cfm = m.get("cfm")
++                if cfm is None and m.get("bag_volume_l") and m.get("bag_fill_s"):
++                    from validation.ingest import bag_flow_cfm
++                    cfm = bag_flow_cfm(m["bag_volume_l"], m["bag_fill_s"])
++                if cfm is None:
++                    continue
++                note = (m.get("notes") or rec.notes or rec.design_id or "").lower()
++                if any(w in note for w in ("genuine", "noctua", "datasheet", "stock_a")):
++                    genuine.append(float(cfm))
++                else:
++                    printed.append(float(cfm))
++        def _mean(xs):
++            return sum(xs) / len(xs) if xs else None
++        g, pmean = _mean(genuine), _mean(printed)
++        ratio = (pmean / g) if (g and pmean) else None
++        print(json.dumps({
++            "bag_genuine_mean_cfm": g, "bag_printed_mean_cfm": pmean,
++            "bag_ratio_printed_over_genuine": ratio,
++            "n_genuine": len(genuine), "n_printed": len(printed),
++        }, indent=2), file=sys.stderr)
+     payload = asdict(cal)
+     # details can be large; keep a compact summary by default
+     print(json.dumps({
+diff --git a/scripts/rig_logger.py b/scripts/rig_logger.py
+index 17ed659..ecc1737 100644
+--- a/scripts/rig_logger.py
++++ b/scripts/rig_logger.py
+@@ -48,8 +48,36 @@ _ALIASES = {
+     "ambient_c": "ambient_c",
+     "humidity": "humidity_pct",
+     "humidity_pct": "humidity_pct",
++    "bag_l": "bag_volume_l",
++    "bag_volume_l": "bag_volume_l",
++    "volume_l": "bag_volume_l",
++    "fill_s": "bag_fill_s",
++    "bag_fill_s": "bag_fill_s",
+ }
+ 
++
++def maybe_fill_bag_cfm(row: dict[str, str]) -> None:
++    """If bag volume + fill time are present and cfm is empty, set cfm from V/t.
++
++    Also stamps restriction_id=bag when those fields are used and restriction is empty.
++    """
++    if row.get("cfm"):
++        return
++    try:
++        vol = float(row["bag_volume_l"]) if row.get("bag_volume_l") else None
++        fill = float(row["bag_fill_s"]) if row.get("bag_fill_s") else None
++    except ValueError:
++        return
++    if vol is None or fill is None:
++        return
++    from validation.ingest import bag_flow_cfm
++    try:
++        row["cfm"] = f"{bag_flow_cfm(vol, fill):.3f}"
++    except ValueError:
++        return
++    if not row.get("restriction_id"):
++        row["restriction_id"] = "bag"
++
+ def parse_line(line: str, *, default_source: str = "") -> dict[str, str] | None:
+     """Parse ``rpm=2000,dp=12.3,cfm=45`` (or space-separated) into CSV field strings.
+ 
+@@ -80,6 +108,7 @@ def parse_line(line: str, *, default_source: str = "") -> dict[str, str] | None:
+ 
+     if not fields["rpm"]:
+         raise ValueError("rpm is required")
++    maybe_fill_bag_cfm(fields)
+     return fields
+ 
+ 
+diff --git a/tests/test_rig_logger.py b/tests/test_rig_logger.py
+index d18149f..468742b 100644
+--- a/tests/test_rig_logger.py
++++ b/tests/test_rig_logger.py
+@@ -49,3 +49,17 @@ def test_append_and_reload(tmp_path):
+     assert len(pts) == 1
+     assert pts[0].dp_pa == 12.3 and pts[0].restriction_id == "plate3"
+     assert pts[0].tach_rpm == 1998.0 and pts[0].source == "sdp810"
++
++
++
++def test_bag_fill_sets_cfm(tmp_path):
++    # 190 L in 6.665 s is 60.4 CFM (Stock free, calibrated Bag 3 volume).
++    row = parse_line("rpm=2000,bag_l=190,fill_s=6.66535", default_source="bag")
++    assert row is not None
++    assert row["restriction_id"] == "bag"
++    assert float(row["cfm"]) == pytest.approx(60.4, rel=1e-3)
++    path = tmp_path / "rig.csv"
++    append_row(path, row)
++    pts = load_measurements(path)
++    assert pts[0].bag_volume_l == 190.0
++    assert pts[0].cfm == pytest.approx(60.4, rel=1e-3)
+diff --git a/validation/ingest.py b/validation/ingest.py
+index 8df550e..940b7a6 100644
+--- a/validation/ingest.py
++++ b/validation/ingest.py
+@@ -25,6 +25,8 @@ CSV_COLUMNS = (
+     "tach_rpm",
+     "ambient_c",
+     "humidity_pct",
++    "bag_volume_l",
++    "bag_fill_s",
+ )
+ 
+ 
+@@ -43,6 +45,8 @@ class MeasuredPoint:
+     tach_rpm: float | None = None  # measured tach if distinct from commanded rpm
+     ambient_c: float | None = None
+     humidity_pct: float | None = None
++    bag_volume_l: float | None = None
++    bag_fill_s: float | None = None
+ 
+ 
+ @dataclass
+@@ -59,7 +63,7 @@ def load_measurements(path: str | Path) -> list[MeasuredPoint]:
+     """Load measured points from a CSV with columns rpm,cfm,static_pressure_pa,noise_dba[,…].
+ 
+     Optional columns (backward compatible): source, notes, restriction_id, dp_pa, tach_rpm,
+-    ambient_c, humidity_pct.
++    ambient_c, humidity_pct, bag_volume_l, bag_fill_s.
+     """
+     out: list[MeasuredPoint] = []
+     with open(path, newline="") as fh:
+@@ -73,7 +77,8 @@ def load_measurements(path: str | Path) -> list[MeasuredPoint]:
+                 source=row.get("source", "") or "", notes=row.get("notes", "") or "",
+                 restriction_id=row.get("restriction_id", "") or "",
+                 dp_pa=num("dp_pa"), tach_rpm=num("tach_rpm"),
+-                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct")))
++                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct"),
++                bag_volume_l=num("bag_volume_l"), bag_fill_s=num("bag_fill_s")))
+     return out
+ 
+ 
+@@ -99,3 +104,11 @@ def calibrate(measured: list[MeasuredPoint], simulated: list[dict]) -> Calibrati
+     cal.static_pressure = mean(ratios["static_pressure"])
+     cal.noise_dba_offset = mean(ratios["noise"])
+     return cal
++
++
++def bag_flow_cfm(volume_l: float, fill_s: float) -> float:
++    """Airflow in CFM from bag volume [L] and fill time [s]. 1 L/s ≈ 2.11888 CFM."""
++    if float(fill_s) <= 0.0 or float(volume_l) <= 0.0:
++        raise ValueError("bag volume and fill time must be positive")
++    # 1000 L = 1 m³; CFM_PER_M3S is 2118.88 in fansim.cfd.metrics
++    return (float(volume_l) / 1000.0) / float(fill_s) * 2118.88
+diff --git a/validation/rig.md b/validation/rig.md
+index 6b4a62e..7d1df18 100644
+--- a/validation/rig.md
++++ b/validation/rig.md
+@@ -98,6 +98,19 @@ fixture* identical between stock impeller vs printed designs.
+ | Cardboard/PETG sleeve or foam-core box | Known area / later P–Q |
+ | Calipers | Mount fit vs MotorMount |
+ 
++
++### Step 0 — no-hardware bag test (optional, before buying an anemometer)
++
++A large trash bag, a cardboard collar and a phone stopwatch give airflow =
++volume ÷ fill time (LBNL-51551, Walker/Wray 2003, US DOE; method only).
++Calibrate the bag once — a "147 L" nominal bag in that report held 190 L —
++and keep fills in about 2–20 s. A 200 L bag at ~60 CFM fills in about 7 s;
++see `docs/validation/first_print_measure_plan.md` (Zero-hardware bag airflow).
++Log `restriction=bag`, `bag_l=…`, `fill_s=…` with `scripts/rig_logger.py`.
++Read rpm with a tach or the lead-27 phone-mic tool and scale to 2000 rpm.
++This is for the printed/genuine **ratio** and a rough CFM, not datasheet-grade
++numbers.
++
+ ### First session recipe (one honest point)
+ 
+ 1. Mount **stock** impeller → 2000 RPM → CFM + noise + note orientation.  

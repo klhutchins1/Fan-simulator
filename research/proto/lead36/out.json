@@ -1,0 +1,98 @@
+{
+  "trimesh_version": "5.2.0",
+  "lxml_version": "6.1.3",
+  "networkx_version": "3.7",
+  "licenses": "trimesh MIT; lxml BSD and networkx BSD are optional extras required by trimesh.export_3MF in 5.x (not added as fansim required deps). No lib3mf.",
+  "impeller_source": "validation/reference/a12x25_impeller.stl (in-repo golden; format test, no 27s fuse)",
+  "3mf_path": "/workspace/fansim/research/proto/lead36/print_kit.3mf",
+  "unit": "millimeter",
+  "named_parts": [
+    "impeller",
+    "frame",
+    "fit_coupon"
+  ],
+  "roundtrip": {
+    "parts": {
+      "impeller": {
+        "found_as": "impeller",
+        "stl_extents_mm": [
+          110.49687194824219,
+          110.48165130615234,
+          16.69999885559082
+        ],
+        "3mf_extents_mm": [
+          110.49687194824219,
+          110.48165130615234,
+          16.69999885559082
+        ],
+        "scale_rel_err": 0.0,
+        "stl_volume_mm3": 31175.30408662498,
+        "3mf_volume_mm3": 31175.304086624983,
+        "volume_rel_err": 1.1669425250778872e-16,
+        "stl_watertight": true,
+        "3mf_watertight": true
+      },
+      "frame": {
+        "found_as": "frame",
+        "stl_extents_mm": [
+          109.80000305175781,
+          109.80000305175781,
+          7.999999523162842
+        ],
+        "3mf_extents_mm": [
+          109.8000030517578,
+          109.80000305175781,
+          7.999999523162842
+        ],
+        "scale_rel_err": 1.294249027343219e-16,
+        "stl_volume_mm3": 5013.093580941927,
+        "3mf_volume_mm3": 5013.093580941925,
+        "volume_rel_err": 3.6284768560096986e-16,
+        "stl_watertight": true,
+        "3mf_watertight": true
+      },
+      "fit_coupon": {
+        "found_as": "fit_coupon",
+        "stl_extents_mm": [
+          143.97264862060547,
+          43.986324310302734,
+          8.0
+        ],
+        "3mf_extents_mm": [
+          143.97264862060547,
+          43.986324310302734,
+          8.0
+        ],
+        "scale_rel_err": 0.0,
+        "stl_volume_mm3": 12682.310162217977,
+        "3mf_volume_mm3": 12682.310162217977,
+        "volume_rel_err": 0.0,
+        "stl_watertight": true,
+        "3mf_watertight": true
+      }
+    },
+    "unit_attr": "millimeter",
+    "xml_object_names": [
+      "impeller",
+      "frame",
+      "fit_coupon"
+    ],
+    "loaded_geometry_names": [
+      "impeller",
+      "frame",
+      "fit_coupon"
+    ],
+    "loader_metadata": {
+      "units": "millimeter"
+    }
+  },
+  "checks": {
+    "three_named_parts": true,
+    "unit_is_millimeter": true,
+    "scale_within_0p1pct": true,
+    "volume_within_1pct": true,
+    "names_survived": true
+  },
+  "slicer_check": "Kimball's \u2014 not done here; required before making 3MF the default.",
+  "runtime_s": 0.4213097079991712
+}

@@ -1,0 +1,11 @@
+{
+  "method": "manifold3d native union then difference",
+  "t_manifold_printid_s": 0.21981470200262265,
+  "watertight": false,
+  "is_volume": false,
+  "volume_mm3": 42949.158628670826,
+  "n_faces": 88628,
+  "n_strokes": 20,
+  "delta_vol_vs_uncut_mm3": 10.321642894894467,
+  "occt_uncut_volume_mm3": 42959.48027156572
+}

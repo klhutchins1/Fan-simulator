@@ -1,0 +1,346 @@
+[
+  {
+    "name": "stock_v3_eeb0e2d",
+    "path": "/workspace/fansim/repo-leads3941/config/problems/a12x25_reference.yaml",
+    "in_tree": {
+      "free_cfm": 60.4,
+      "shutoff_pa": 38.87,
+      "peak_eta": 0.542,
+      "n_points": 22
+    },
+    "sre_off": {
+      "free_cfm": 60.4,
+      "shutoff_pa": 38.81,
+      "peak_eta": 0.5417539337819975,
+      "max_abs_dp_err_vs_tree": 0.0042346873443861455
+    },
+    "sre_on": {
+      "free_cfm": 60.0,
+      "shutoff_pa": 41.4,
+      "peak_eta": 0.5372485523044452
+    },
+    "loaded": {
+      "15.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.21895507980558432,
+            "0.5": 0.9039887839967856,
+            "1.0": 1.5646690021497733
+          },
+          "hub_ratio": 0.21895507980558432,
+          "hub_starved": true,
+          "dp_static_pa": 22.093311644615568
+        },
+        "sre_off_dp": 19.084817779489924
+      },
+      "30.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.3303639796548301,
+            "0.5": 0.9696046934178721,
+            "1.0": 1.40609026840992
+          },
+          "hub_ratio": 0.3303639796548301,
+          "hub_starved": true,
+          "dp_static_pa": 18.748241869810208
+        },
+        "sre_off_dp": 16.329551936545812
+      }
+    },
+    "tilts": [
+      {
+        "dtip": -6,
+        "flat_free": 58.7,
+        "flat_so": 38.86,
+        "sre_free": 58.5,
+        "sre_so": 41.5
+      },
+      {
+        "dtip": -3,
+        "flat_free": 59.6,
+        "flat_so": 38.83,
+        "sre_free": 59.2,
+        "sre_so": 41.45
+      },
+      {
+        "dtip": 0,
+        "flat_free": 60.4,
+        "flat_so": 38.81,
+        "sre_free": 60.0,
+        "sre_so": 41.4
+      },
+      {
+        "dtip": 3,
+        "flat_free": 61.2,
+        "flat_so": 38.8,
+        "sre_free": 60.8,
+        "sre_so": 41.36
+      },
+      {
+        "dtip": 6,
+        "flat_free": 62.0,
+        "flat_so": 38.79,
+        "sre_free": 61.6,
+        "sre_so": 41.32
+      }
+    ]
+  },
+  {
+    "name": "stock_v2_planar",
+    "path": "/workspace/fansim/repo-leads3941/config/problems/a12x25_reference_planar.yaml",
+    "in_tree": {
+      "free_cfm": 58.2,
+      "shutoff_pa": 38.87,
+      "peak_eta": 0.536,
+      "n_points": 22
+    },
+    "sre_off": {
+      "free_cfm": 58.2,
+      "shutoff_pa": 38.8,
+      "peak_eta": 0.5359777457168666,
+      "max_abs_dp_err_vs_tree": 0.004997796285871381
+    },
+    "sre_on": {
+      "free_cfm": 58.0,
+      "shutoff_pa": 41.52,
+      "peak_eta": 0.5313426179280624
+    },
+    "loaded": {
+      "15.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.20973764374477924,
+            "0.5": 0.8981501206647524,
+            "1.0": 1.5523443346712613
+          },
+          "hub_ratio": 0.20973764374477924,
+          "hub_starved": true,
+          "dp_static_pa": 23.25946999009384
+        },
+        "sre_off_dp": 20.121475428654982
+      },
+      "30.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.3314385561395598,
+            "0.5": 1.0195438713161966,
+            "1.0": 1.3210153867516243
+          },
+          "hub_ratio": 0.3314385561395598,
+          "hub_starved": true,
+          "dp_static_pa": 17.633238638485423
+        },
+        "sre_off_dp": 16.748040303554994
+      }
+    },
+    "tilts": [
+      {
+        "dtip": -6,
+        "flat_free": 56.3,
+        "flat_so": 38.86,
+        "sre_free": 56.6,
+        "sre_so": 41.69
+      },
+      {
+        "dtip": -3,
+        "flat_free": 57.3,
+        "flat_so": 38.83,
+        "sre_free": 57.3,
+        "sre_so": 41.58
+      },
+      {
+        "dtip": 0,
+        "flat_free": 58.2,
+        "flat_so": 38.8,
+        "sre_free": 58.0,
+        "sre_so": 41.52
+      },
+      {
+        "dtip": 3,
+        "flat_free": 59.1,
+        "flat_so": 38.78,
+        "sre_free": 58.7,
+        "sre_so": 41.46
+      },
+      {
+        "dtip": 6,
+        "flat_free": 59.9,
+        "flat_so": 38.75,
+        "sre_free": 59.5,
+        "sre_so": 41.4
+      }
+    ]
+  },
+  {
+    "name": "stock_v1",
+    "path": "/workspace/fansim/repo-leads3941/config/problems/a12x25_reference_v1.yaml",
+    "in_tree": {
+      "free_cfm": 61.9,
+      "shutoff_pa": 35.76,
+      "peak_eta": 0.542,
+      "n_points": 22
+    },
+    "sre_off": {
+      "free_cfm": 61.9,
+      "shutoff_pa": 35.7,
+      "peak_eta": 0.5415010017817966,
+      "max_abs_dp_err_vs_tree": 0.004920034229893844
+    },
+    "sre_on": {
+      "free_cfm": 63.6,
+      "shutoff_pa": 38.13,
+      "peak_eta": 0.5388182656953425
+    },
+    "loaded": {
+      "15.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.23377187580789277,
+            "0.5": 0.9448385573476915,
+            "1.0": 1.6261320711886038
+          },
+          "hub_ratio": 0.23377187580789277,
+          "hub_starved": true,
+          "dp_static_pa": 15.927456555004943
+        },
+        "sre_off_dp": 13.963183916318973
+      },
+      "30.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.35487140337964374,
+            "0.5": 0.9257186134304289,
+            "1.0": 1.5380948132710537
+          },
+          "hub_ratio": 0.35487140337964374,
+          "hub_starved": true,
+          "dp_static_pa": 11.924203836446196
+        },
+        "sre_off_dp": 9.597644915575637
+      }
+    },
+    "tilts": [
+      {
+        "dtip": -6,
+        "flat_free": 61.6,
+        "flat_so": 35.7,
+        "sre_free": 62.3,
+        "sre_so": 38.12
+      },
+      {
+        "dtip": -3,
+        "flat_free": 61.8,
+        "flat_so": 35.69,
+        "sre_free": 63.0,
+        "sre_so": 38.11
+      },
+      {
+        "dtip": 0,
+        "flat_free": 61.9,
+        "flat_so": 35.7,
+        "sre_free": 63.6,
+        "sre_so": 38.13
+      },
+      {
+        "dtip": 3,
+        "flat_free": 61.6,
+        "flat_so": 35.7,
+        "sre_free": 64.1,
+        "sre_so": 38.14
+      },
+      {
+        "dtip": 6,
+        "flat_free": 61.2,
+        "flat_so": 35.72,
+        "sre_free": 64.6,
+        "sre_so": 38.18
+      }
+    ]
+  },
+  {
+    "name": "stock_v2_src_scout_path",
+    "path": "/workspace/fansim/src/config/problems/a12x25_reference.yaml",
+    "in_tree": {
+      "free_cfm": 58.2,
+      "shutoff_pa": 38.87,
+      "peak_eta": 0.536,
+      "n_points": 22
+    },
+    "sre_off": {
+      "free_cfm": 58.2,
+      "shutoff_pa": 38.8,
+      "peak_eta": 0.5359777457168666,
+      "max_abs_dp_err_vs_tree": 0.004997796285871381
+    },
+    "sre_on": {
+      "free_cfm": 58.0,
+      "shutoff_pa": 41.52,
+      "peak_eta": 0.5313426179280624
+    },
+    "loaded": {
+      "15.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.20973764374477924,
+            "0.5": 0.8981501206647524,
+            "1.0": 1.5523443346712613
+          },
+          "hub_ratio": 0.20973764374477924,
+          "hub_starved": true,
+          "dp_static_pa": 23.25946999009384
+        },
+        "sre_off_dp": 20.121475428654982
+      },
+      "30.0": {
+        "sre_on": {
+          "hub_mid_tip": {
+            "0.0": 0.3314385561395598,
+            "0.5": 1.0195438713161966,
+            "1.0": 1.3210153867516243
+          },
+          "hub_ratio": 0.3314385561395598,
+          "hub_starved": true,
+          "dp_static_pa": 17.633238638485423
+        },
+        "sre_off_dp": 16.748040303554994
+      }
+    },
+    "tilts": [
+      {
+        "dtip": -6,
+        "flat_free": 56.3,
+        "flat_so": 38.86,
+        "sre_free": 56.6,
+        "sre_so": 41.69
+      },
+      {
+        "dtip": -3,
+        "flat_free": 57.3,
+        "flat_so": 38.83,
+        "sre_free": 57.3,
+        "sre_so": 41.58
+      },
+      {
+        "dtip": 0,
+        "flat_free": 58.2,
+        "flat_so": 38.8,
+        "sre_free": 58.0,
+        "sre_so": 41.52
+      },
+      {
+        "dtip": 3,
+        "flat_free": 59.1,
+        "flat_so": 38.78,
+        "sre_free": 58.7,
+        "sre_so": 41.46
+      },
+      {
+        "dtip": 6,
+        "flat_free": 59.9,
+        "flat_so": 38.75,
+        "sre_free": 59.5,
+        "sre_so": 41.4
+      }
+    ]
+  }
+]

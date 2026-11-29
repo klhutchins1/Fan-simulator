@@ -1,0 +1,90 @@
+{
+  "fRe_check": {
+    "aspect": 0.016666666666666666,
+    "shah_london_24x": 23.470670741058644,
+    "simons10_poly": 23.470674129052213,
+    "abs_delta": 3.3879935692482377e-06
+  },
+  "stock_bem": {
+    "free_cfm": 60.4,
+    "shutoff_pa": 40.2,
+    "preset_20pa_op_cfm": 41.14806975103316,
+    "preset_20pa_op_pa": 13.562052212478582
+  },
+  "sinks": {
+    "open": {
+      "dp50_pa": 6.2479,
+      "re50": 521.49,
+      "a_pa_per_cfm": 0.0824794021651058,
+      "b_pa_per_cfm2": 0.0008460441250436553,
+      "linear_share_at_50": 0.6609900546343513,
+      "op_cfm": 52.395759094691755,
+      "op_pa": 6.650201533102289,
+      "kq2_op_cfm": 52.18844969916457,
+      "kq2_op_pa": 6.811759889616576
+    },
+    "typical": {
+      "dp50_pa": 10.9547,
+      "re50": 434.57,
+      "a_pa_per_cfm": 0.16522545566538993,
+      "b_pa_per_cfm2": 0.00107429678873729,
+      "linear_share_at_50": 0.7546598746851173,
+      "op_cfm": 47.37565555768805,
+      "op_pa": 10.25098145464449,
+      "kq2_op_cfm": 47.77673004875542,
+      "kq2_op_pa": 10.007570729031194
+    },
+    "dense": {
+      "dp50_pa": 22.3885,
+      "re50": 347.66,
+      "a_pa_per_cfm": 0.3767518155096739,
+      "b_pa_per_cfm2": 0.0014180643468906255,
+      "linear_share_at_50": 0.8416119285145546,
+      "op_cfm": 35.72877833801256,
+      "op_pa": 15.280101406997183,
+      "kq2_op_cfm": 39.767468295392426,
+      "kq2_op_pa": 14.166660436155732
+    }
+  },
+  "vs_scout_dp50": {
+    "open": {
+      "ours": 6.2479,
+      "scout": 6.2,
+      "agree_0p1": true
+    },
+    "typical": {
+      "ours": 10.9547,
+      "scout": 11.0,
+      "agree_0p1": true
+    },
+    "dense": {
+      "ours": 22.3885,
+      "scout": 22.4,
+      "agree_0p1": true
+    }
+  },
+  "dense_ops": {
+    "ours_full": 35.72877833801256,
+    "ours_kq2": 39.767468295392426,
+    "scout_full": 35.3,
+    "scout_kq2": 38.8
+  },
+  "scout_demo_rerun": {
+    "via": "src/.venv python proto/scout1118/heatsink_dp_demo.py (read-only, no uv)",
+    "stock_free_cfm": 58.2,
+    "preset_op": "40.0 CFM @ 12.8 Pa",
+    "dp50_pa": {
+      "open": 6.2,
+      "typical": 11.0,
+      "dense": 22.4
+    },
+    "re50": {
+      "open": 521,
+      "typical": 435,
+      "dense": 348
+    },
+    "dense_op_cfm": 35.3,
+    "dense_kq2_op_cfm": 38.8,
+    "note": "Scout used the box-copy recipe (src/config/.../a12x25_reference.yaml, free 58.2 CFM). eeb0e2d master recipe is a later fit (free 60.4 CFM, has section_wrap). The dP formula itself matched on both; operating CFM follows the fan curve."
+  }
+}

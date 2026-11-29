@@ -1,0 +1,156 @@
+--- a/fansim/propeller/gutin.py
++++ b/fansim/propeller/gutin.py
+@@ -0,0 +1,73 @@
++"""Gutin (1936) rotor loading-tone, restated from NACA TM 1195 (1948).
++
++NTRS 20030068996: Work of the US Gov. Public Use Permitted (page opened 2026-11-17).
++This module restates the compact-source far-field form in our own words and does not
++copy the memorandum. Thickness noise (Deming, NACA TN 679, NTRS 19930081438, also
++Public Use Permitted) is cited only and is not implemented here.
++
++Far-field RMS sound pressure of harmonic m at distance r and angle theta from the
++thrust axis, with the usual effective radius Re = 0.8 R:
++
++    p_m = (m B Ω) / (2 √2 π c0 r)
++          * | -T cos(θ) + Q c0 / (Ω Re²) |
++          * J_{mB}(m B Ω Re sin(θ) / c0)
++
++SPL = 20 log10(p_m / 20e-6) dB (re 20 µPa). This is the steady loading tone only.
++It does not include broadband self-noise or motor noise (Zawodny, Boyd & Burley
++2016, NTRS 20160009054, Public Use Permitted).
++"""
++
++from __future__ import annotations
++
++import math
++from typing import Any
++
++from scipy.special import jv
++
++from fansim.physics.air import C0_AIR
++
++PREF_PA = 20e-6
++RE_FRAC = 0.8  # effective radius as a fraction of tip radius (usual compact-source lump)
++
++FAN_ROTOR_ALONE_NOTE = (
++    "A 120 mm-class 9-blade fan at 2000 rpm has a Gutin rotor-alone loading tone "
++    "around −180 dB at 1 m — inaudible. Fan tones come from blades hitting strut "
++    "wakes or uneven inflow, not from the spinning rotor by itself."
++)
++
++
++def gutin_tone_spl(
++    n_blades: int,
++    rpm: float,
++    tip_radius_m: float,
++    thrust_n: float,
++    torque_nm: float,
++    *,
++    distance_m: float = 1.0,
++    theta_deg: float = 90.0,
++    harmonic: int = 1,
++    c0: float = C0_AIR,
++    re_frac: float = RE_FRAC,
++) -> dict[str, Any]:
++    """Return SPL (dB), BPF (Hz) and the Bessel argument for one loading-tone harmonic."""
++    B = int(n_blades)
++    m = int(harmonic)
++    if B < 1 or m < 1 or tip_radius_m <= 0.0 or distance_m <= 0.0:
++        raise ValueError("n_blades, harmonic, tip radius and distance must be positive")
++    omega = float(rpm) * 2.0 * math.pi / 60.0
++    Re = float(re_frac) * float(tip_radius_m)
++    th = math.radians(float(theta_deg))
++    arg = m * B * omega * Re * math.sin(th) / float(c0)
++    amp = (m * B * omega) / (2.0 * math.sqrt(2.0) * math.pi * float(c0) * float(distance_m))
++    amp *= abs(-float(thrust_n) * math.cos(th) + float(torque_nm) * float(c0) / (omega * Re * Re))
++    amp *= float(jv(m * B, arg))
++    spl = 20.0 * math.log10(max(abs(amp), 1e-30) / PREF_PA)
++    bpf = m * B * float(rpm) / 60.0
++    return {
++        "spl_db": float(spl),
++        "bpf_hz": float(bpf),
++        "bessel_arg": float(arg),
++        "harmonic": m,
++        "distance_m": float(distance_m),
++        "theta_deg": float(theta_deg),
++    }
+--- a/fansim/propeller/noise.py
++++ b/fansim/propeller/noise.py
+@@ -18,10 +18,16 @@
+ from fansim.physics.air import C0_AIR as C_SOUND
+ 
+ 
+-def estimate_prop_noise(params, rpm: float, perf, c_sound: float = C_SOUND) -> dict:
++def estimate_prop_noise(params, rpm: float, perf, c_sound: float = C_SOUND,
++                       *, include_gutin: bool = False,
++                       gutin_distance_m: float = 1.0,
++                       gutin_theta_deg: float = 90.0) -> dict:
+     """Relative propeller noise proxy for RANKING. Returns rel_dba (relative, not calibrated), the tip
+     Mach, blade-pass frequency, and tip speed. Drivers: tip speed (dominant), compressible tip rise
+-    past ~M0.4, and thrust-per-blade loading (more blades = quieter tonal)."""
++    past ~M0.4, and thrust-per-blade loading (more blades = quieter tonal).
++    ``include_gutin=True`` adds a Gutin loading-tone SPL (dB at 1 m, 90° by default)
++    without changing ``rel_dba``. The hand-tuned score remains the default ranking axis.
++    """
+     R = params.tip_radius / 1000.0                     # m
+     omega = rpm * 2.0 * math.pi / 60.0                 # rad/s
+     tip_speed = omega * R                              # m/s
+@@ -34,12 +40,22 @@
+     compress = 45.0 * max(0.0, mach - 0.40) ** 1.3              # compressible tip rise past M0.4
+     rel_dba = broadband + loading + compress
+ 
+-    return {
++    out = {
+         "rel_dba": round(rel_dba, 1),                  # RELATIVE ranking score, not calibrated dB(A)
+         "tip_mach": round(mach, 3),
+         "tip_speed_ms": round(tip_speed, 1),
+         "bpf_hz": round(int(params.n_blades) * rpm / 60.0, 0),
+     }
++    # Opt-in Gutin loading-tone (NACA TM 1195, restated). Default off: rel_dba unchanged.
++    if include_gutin:
++        from fansim.propeller.gutin import gutin_tone_spl
++        tone = gutin_tone_spl(
++            int(params.n_blades), rpm, R, thrust_n, float(getattr(perf, "torque_nm", 0.0) or 0.0),
++            distance_m=gutin_distance_m, theta_deg=gutin_theta_deg)
++        out["gutin_spl_db"] = round(tone["spl_db"], 1)
++        out["gutin_theta_deg"] = gutin_theta_deg
++        out["gutin_distance_m"] = gutin_distance_m
++    return out
+ 
+ 
+ # --- RECONSTRUCTED 2026-09-12 (never captured in any transcript; from test contract; VERIFY) ---
+--- a/tests/test_gutin_tone.py
++++ b/tests/test_gutin_tone.py
+@@ -0,0 +1,32 @@
++"""Gutin loading-tone (NACA TM 1195 restated): default score unchanged; opt-in SPL."""
++
++from fansim.prop_spec import get_prop_spec
++from fansim.propeller import prop_blade_params
++from fansim.propeller.bemt import analyze
++from fansim.propeller.gutin import gutin_tone_spl
++from fansim.propeller.noise import estimate_prop_noise
++
++
++def test_scout_example_prop_and_fan_levels():
++    # 9x6 in, 2-blade, 6000 rpm, example T/Q from the 2026-11-17 scout demo
++    two = gutin_tone_spl(2, 6000, 0.1143, 5.0, 0.09, theta_deg=90.0)
++    assert abs(two["bpf_hz"] - 200.0) < 1e-9
++    assert 64.0 < two["spl_db"] < 65.0
++    three = gutin_tone_spl(3, 6000, 0.1143, 5.0, 0.09, theta_deg=90.0)
++    assert 53.0 < three["spl_db"] < 54.0
++    # 120 mm 9-blade fan, scout example inputs — rotor-alone tone is inaudible
++    fan = gutin_tone_spl(9, 2000, 0.06, 0.03, 0.004, theta_deg=90.0)
++    assert fan["spl_db"] < -160.0
++    assert abs(fan["spl_db"] - (-170.7)) < 0.2
++
++
++def test_estimate_prop_noise_default_unchanged():
++    p = prop_blade_params(get_prop_spec("fpv_5inch"))
++    perf = analyze(p, rpm=20000)
++    a = estimate_prop_noise(p, 20000, perf)
++    b = estimate_prop_noise(p, 20000, perf, include_gutin=False)
++    assert a == b
++    assert "gutin_spl_db" not in a
++    c = estimate_prop_noise(p, 20000, perf, include_gutin=True)
++    assert c["rel_dba"] == a["rel_dba"]
++    assert "gutin_spl_db" in c

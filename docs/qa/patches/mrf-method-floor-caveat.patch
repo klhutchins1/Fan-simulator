@@ -1,0 +1,205 @@
+--- a/fansim/cfd/domain.py
++++ b/fansim/cfd/domain.py
+@@ -123,6 +123,26 @@
+         return self.omega_rad_s * (self.duct_radius - self.tip_gap)
+ 
+ 
++
++def mrf_axial_bounds(
++    z_lo: float,
++    z_hi: float,
++    mrf_margin_mm: float = 2.0,
++    mrf_upstream_mm: float | None = None,
++    mrf_downstream_mm: float | None = None,
++) -> tuple[float, float]:
++    """Return ``(mrf_z_min, mrf_z_max)`` in metres.
++
++    Intake is −Z, exhaust is +Z. Defaults keep the historic symmetric
++    ``mrf_margin_mm`` (2 mm) on both ends. Pass ``mrf_upstream_mm`` to grow
++    only the inlet side; leave downstream at 2 mm so exhaust struts that sit
++    ``STRUT_AFTER_MRF_MM`` past ``mrf_z_max`` do not move.
++    """
++    up = float(mrf_margin_mm if mrf_upstream_mm is None else mrf_upstream_mm)
++    dn = float(mrf_margin_mm if mrf_downstream_mm is None else mrf_downstream_mm)
++    return z_lo - up * MM_TO_M, z_hi + dn * MM_TO_M
++
++
+ def rig_for_impeller(
+     params: BladeParams,
+     tip_gap_mm: float = 1.0,
+@@ -132,6 +152,8 @@
+     mrf_margin_mm: float = 2.0,
+     inlet_velocity: float = 2.0,
+     casing_id_mm: float | None = None,
++    mrf_upstream_mm: float | None = None,
++    mrf_downstream_mm: float | None = None,
+ ) -> TestRig:
+     """Build a TestRig sized to an impeller.
+ 
+@@ -142,7 +164,8 @@
+         inlet_diameters / outlet_diameters: Duct lengths as multiples of duct diameter.
+         axial_margin_mm: Assumed blade half-extent margin about z=0 when the STL axial span
+             is not yet known (refined later from the actual mesh bounds).
+-        mrf_margin_mm: Axial padding of the MRF zone beyond the impeller extent.
++        mrf_margin_mm: Axial padding of the MRF zone beyond the impeller extent (used on both ends unless an upstream/downstream override is given).
++        mrf_upstream_mm / mrf_downstream_mm: Optional one-sided padding in mm. ``None`` means use ``mrf_margin_mm``.
+         inlet_velocity: Uniform inlet |axial| speed (m/s); BC uses +Z.
+     """
+     tip_gap_m = tip_gap_mm * MM_TO_M
+@@ -160,6 +183,9 @@
+     z_hi = (max(sweeps) + params.hub_axial_margin + axial_margin_mm) * MM_TO_M
+ 
+     diameter = 2.0 * duct_r
++    mrf_lo, mrf_hi = mrf_axial_bounds(
++        z_lo, z_hi, mrf_margin_mm, mrf_upstream_mm, mrf_downstream_mm
++    )
+     return TestRig(
+         duct_radius=duct_r,
+         tip_gap=tip_gap_m,
+@@ -167,8 +193,8 @@
+         outlet_length=outlet_diameters * diameter,
+         impeller_z_min=z_lo,
+         impeller_z_max=z_hi,
+-        mrf_z_min=z_lo - mrf_margin_mm * MM_TO_M,
+-        mrf_z_max=z_hi + mrf_margin_mm * MM_TO_M,
++        mrf_z_min=mrf_lo,
++        mrf_z_max=mrf_hi,
+         rpm=params.rpm,
+         inlet_velocity=inlet_velocity,
+         hub_radius=float(params.hub_radius) * MM_TO_M,
+--- a/fansim/cfd/mrf_caveat.py
++++ b/fansim/cfd/mrf_caveat.py
+@@ -0,0 +1,19 @@
++"""MRF method-floor caveat for Results / validation (lead #60).
++
++Manaserh et al. 2021 numbers are cited only (Elsevier; accepted manuscript on
++NSF PAR has no CC licence). Franzke et al. 2019 is CC BY 4.0 (Crossref).
++This is an order-of-magnitude floor, not a correction factor.
++"""
++
++MRF_METHOD_FLOOR_NOTE = (
++    "CFD free-air in this app is a frozen-rotor (MRF) solve. On one small "
++    "electronics fan in a free environment, a careful MRF run read free-delivery "
++    "flow 8.1 % low and max static 15.5 % high versus chamber measurements "
++    "(Manaserh et al. 2021, Int. J. Heat Mass Transfer 174:121291; numbers only). "
++    "Treat a leftover ~8–15 % free-air gap as a possible method floor, not a "
++    "geometry knob, until the MRF-zone-size A/B is run. Not a correction factor. "
++    "Franzke et al. 2019 (Energies 12(15):2934, CC BY 4.0) note that MRF commonly "
++    "under-predicts the fan curve at low-to-medium flow and that a larger, axially "
++    "sufficient zone has been shown to agree better with experiment; the zone must "
++    "not contain stationary struts."
++)
+--- a/fansim/validation/reference_stl.py
++++ b/fansim/validation/reference_stl.py
+@@ -14,7 +14,7 @@
+ from scipy import ndimage
+ from scipy.signal import find_peaks
+ 
+-from fansim.cfd.domain import MM_TO_M, TestRig
++from fansim.cfd.domain import MM_TO_M, TestRig, mrf_axial_bounds
+ from fansim.geometry.blade import BladeParams
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+@@ -94,6 +94,8 @@
+     mrf_margin_mm: float = 2.0,
+     inlet_velocity: float = 2.0,
+     params: BladeParams | None = None,
++    mrf_upstream_mm: float | None = None,
++    mrf_downstream_mm: float | None = None,
+ ) -> TestRig:
+     """Size the duct / MRF from the actual STL tip radius and Z bounds.
+ 
+@@ -109,6 +111,9 @@
+     z_lo = float(mesh.bounds[0, 2]) * MM_TO_M
+     z_hi = float(mesh.bounds[1, 2]) * MM_TO_M
+     diameter = 2.0 * duct_r
++    mrf_lo, mrf_hi = mrf_axial_bounds(
++        z_lo, z_hi, mrf_margin_mm, mrf_upstream_mm, mrf_downstream_mm
++    )
+     return TestRig(
+         duct_radius=duct_r,
+         tip_gap=tip_gap_m,
+@@ -116,8 +121,8 @@
+         outlet_length=outlet_diameters * diameter,
+         impeller_z_min=z_lo,
+         impeller_z_max=z_hi,
+-        mrf_z_min=z_lo - mrf_margin_mm * MM_TO_M,
+-        mrf_z_max=z_hi + mrf_margin_mm * MM_TO_M,
++        mrf_z_min=mrf_lo,
++        mrf_z_max=mrf_hi,
+         rpm=float(rpm),
+         inlet_velocity=inlet_velocity,
+         hub_radius=float(np.percentile(np.sqrt(v[:, 0] ** 2 + v[:, 1] ** 2), 5.0)) * MM_TO_M,
+--- a/fansim/cockpit/fan_tab_ui.py
++++ b/fansim/cockpit/fan_tab_ui.py
+@@ -156,6 +156,13 @@
+                             v_show="ui_mode === 'expert'",
+                         )
+                         html.Div(
++                            "CFD scores are frozen-rotor (MRF). A leftover free-air gap "
++                            "of order ~8–15 % can be a method floor, not a geometry error, "
++                            "until the zone-size A/B is run. Not a correction factor.",
++                            classes="text-caption text-medium-emphasis ml-2 mb-2",
++                            v_show="ui_mode === 'expert'",
++                        )
++                        html.Div(
+                             "Glossary — CFM: airflow volume. Pa: pressure. "
+                             "Free = open delivery; load = against the hose ΔP. "
+                             "Hub = motor barrel the blades sit on. "
+--- a/docs/validation/a12x25_pq_report.md
++++ b/docs/validation/a12x25_pq_report.md
+@@ -220,7 +220,7 @@
+ | **Geometry error** | Envelope vs OEM | Silhouette **pass** on close-reference STL; parametric Stock still approximate |
+ | **Mesh error** | Discretization | **Ruled out as primary free-air driver** — asymptotic ladder, GCI_fine ≪ 1% (parametric) |
+ | **Tip-gap idealization** | Clearance | **Partial:** 1.0→0.5 mm explains ~4 of ~19 CFM shortfall (parametric) |
+-| **Model / B.C. error** | Open duct, no frame/struts, MRF, wall_ks | Frame + wall_ks only cost **~1 CFM** (§7). |
++| **Model / B.C. error** | Open duct, no frame/struts, MRF, wall_ks | Frame + wall_ks only cost **~1 CFM** (§7). MRF *zone size* (axial padding, default 2 mm; FAN-01 uses 5 mm) is **untested** on this fan. Franzke et al. 2019 (CC BY 4.0) summarise earlier work: a larger, axially sufficient MRF zone agrees better with measured fan curves; the zone must stay rotationally symmetric and must not contain stationary struts (`STRUT_AFTER_MRF_MM = 0.5` past `mrf_z_max`, so downstream padding cannot grow without moving the frame). Manaserh et al. 2021 (cite numbers only): on one small electronics fan in free environment, careful MRF was **8.1 % low** on free flow and **15.5 % high** on max static — an order-of-magnitude **method floor**, not a correction factor to apply here. A 2 / 5 / 10 mm upstream A/B is specified in the #60 sweep spec; default changes only if free-air CFM moves by **more than 2 %** vs the 2 mm padding. |
+ | **Parametric recipe vs close STL** | Station stagger/camber/chord vs real planform | Mid/tip stagger raise: BEM **+13 CFM**, CFD only **+0.6 CFM** (§8). Close-reference STL recovers **~+5 CFM** vs parametric (§10). |
+ 
+ | Geometry envelope | CFD interim (free-air) | Interpretation |
+--- a/docs/how-scores-are-computed.md
++++ b/docs/how-scores-are-computed.md
+@@ -20,6 +20,8 @@
+ η = air power ÷ shaft power. Near free delivery there is little pressure rise, so η is small there
+ (Stock free solve: 6.9 %); it peaks toward the probe point.
+ 
++These solves use a frozen-rotor (MRF) zone padded 2 mm past the blades by default. A leftover free-air gap of order **~8–15 %** can be a method floor rather than a geometry error (Manaserh et al. 2021 numbers only: 8.1 % low on free flow, 15.5 % high on max static, for one small electronics fan). That figure is **not** a correction factor. See `docs/validation/a12x25_pq_report.md` §5 and the lead #60 sweep spec.
++
+ ## 2. Motor power limit (derate)
+ 
+ A real fan motor can only deliver so much shaft power. The budget is
+--- a/tests/test_mrf_margin.py
++++ b/tests/test_mrf_margin.py
+@@ -0,0 +1,32 @@
++"""MRF padding helper: default 2 mm both sides; upstream-only growth leaves exhaust put."""
++
++from __future__ import annotations
++
++import pytest
++
++from fansim.cfd.domain import MM_TO_M, mrf_axial_bounds
++from fansim.cfd.mrf_caveat import MRF_METHOD_FLOOR_NOTE
++
++
++def test_default_margin_is_two_mm_each_side():
++    z_lo, z_hi = -0.00835, 0.00835
++    lo, hi = mrf_axial_bounds(z_lo, z_hi)
++    assert lo == pytest.approx(z_lo - 2.0 * MM_TO_M)
++    assert hi == pytest.approx(z_hi + 2.0 * MM_TO_M)
++
++
++def test_upstream_only_keeps_downstream_at_two_mm():
++    z_lo, z_hi = -0.00835, 0.00835
++    base_lo, base_hi = mrf_axial_bounds(z_lo, z_hi)
++    lo, hi = mrf_axial_bounds(z_lo, z_hi, mrf_upstream_mm=10.0)
++    assert hi == pytest.approx(base_hi)
++    assert lo == pytest.approx(z_lo - 10.0 * MM_TO_M)
++    # Strut LE at mrf_z_max + 0.5 mm is unchanged.
++    assert (hi / MM_TO_M + 0.5) == pytest.approx(base_hi / MM_TO_M + 0.5)
++
++
++def test_method_floor_note_is_not_a_correction():
++    note = MRF_METHOD_FLOOR_NOTE
++    assert "8.1" in note and "15.5" in note
++    assert "not a correction" in note.lower()
++    assert "Franzke" in note and "Manaserh" in note

@@ -1,0 +1,167 @@
+diff --git a/fansim/acoustics/auralize.py b/fansim/acoustics/auralize.py
+new file mode 100644
+index 0000000..ad8b5f7
+--- /dev/null
++++ b/fansim/acoustics/auralize.py
+@@ -0,0 +1,126 @@
++"""Relative A/B fan-noise WAV synthesis (QA lead #44).
++
++Method (not code) from Aumann, Rizzi et al., *The NASA Auralization Framework and
++Plugin Architecture*, INTER-NOISE 2015, NTRS 20160006430, "Public Use Permitted".
++Tones are sines at shaft-harmonic frequencies with amplitudes from
++:func:`fansim.acoustics.tonal.blade_passing_modes` (BPF, harmonics, uneven
++sidebands). Broadband is 1/3-octave-filtered noise with a simple falling
++envelope. **Relative A/B listening only — not calibrated loudness.**
++
++NASA's NAF C++ code is **not** vendored (its release terms were not cleared
++for bundling). numpy + scipy only.
++
++A cockpit "Listen" button can call :func:`write_ab_wavs` and play the two
++paths in an HTML audio element; this module does not wire that button itself,
++and Assess numeric results are unchanged.
++"""
++from __future__ import annotations
++
++import math
++from pathlib import Path
++
++import numpy as np
++
++from fansim.acoustics.tonal import blade_passing_modes
++from fansim.structural.balance import equal_spacing
++
++SR_DEFAULT = 44100
++TONE_GAIN = 0.18
++NOISE_GAIN = 0.08
++
++
++def _third_octave_centers(fmin=80.0, fmax=8000.0):
++    k0 = int(math.floor(3 * math.log2(fmin / 1000.0)))
++    k1 = int(math.ceil(3 * math.log2(fmax / 1000.0)))
++    return [1000.0 * 2 ** (k / 3.0) for k in range(k0, k1 + 1)]
++
++
++def shaped_noise(n: int, sr: int = SR_DEFAULT, rng=None) -> np.ndarray:
++    """Unit-rms 1/3-octave shaped noise (relative envelope, not a calibrated BPM)."""
++    from scipy.signal import butter, sosfilt
++
++    rng = np.random.default_rng() if rng is None else rng
++    x = rng.standard_normal(n).astype(np.float64)
++    ny = sr / 2.0
++    acc = np.zeros(n, dtype=np.float64)
++    for fc in _third_octave_centers():
++        lo, hi = fc / 2 ** (1 / 6), fc * 2 ** (1 / 6)
++        if lo <= 20 or hi >= ny - 1:
++            continue
++        w_db = 0.0 if fc <= 400 else -3.0 * (3 * math.log2(fc / 400.0))
++        sos = butter(2, [lo / ny, hi / ny], btype="band", output="sos")
++        acc += (10 ** (w_db / 20.0)) * sosfilt(sos, x)
++    rms = float(np.sqrt(np.mean(acc * acc))) or 1.0
++    return acc / rms
++
++
++def tone_track(angles_rad, rpm: float, n: int, sr: int = SR_DEFAULT,
++               amp_floor: float = 0.02) -> np.ndarray:
++    """Sum of sines at m * rpm/60, amplitudes from the array factor (unit BPF = 1)."""
++    t = np.arange(n) / sr
++    shaft = float(rpm) / 60.0
++    ang = np.asarray(angles_rad, float)
++    nb = len(ang)
++    m, amp = blade_passing_modes(ang, m_max=4 * nb)
++    a = amp / float(nb)
++    sig = np.zeros(n, dtype=np.float64)
++    for mi, ai in zip(m, a):
++        if ai < amp_floor:
++            continue
++        f = float(mi) * shaft
++        if f >= sr / 2 * 0.9:
++            continue
++        sig += float(ai) * np.sin(2 * math.pi * f * t)
++    return sig
++
++
++def _fade(sig: np.ndarray, sr: int, ms: float = 20.0) -> np.ndarray:
++    n = int(sr * ms / 1000)
++    if n < 2 or n * 2 >= len(sig):
++        return sig
++    w = np.linspace(0.0, 1.0, n)
++    out = sig.copy()
++    out[:n] *= w
++    out[-n:] *= w[::-1]
++    return out
++
++
++def render(angles_rad, rpm: float = 2000.0, duration_s: float = 2.5,
++           sr: int = SR_DEFAULT, rng=None, noise: np.ndarray | None = None) -> np.ndarray:
++    n = int(sr * duration_s)
++    if noise is None:
++        noise = shaped_noise(n, sr, rng)
++    elif len(noise) != n:
++        raise ValueError("noise length must match duration")
++    sig = TONE_GAIN * tone_track(angles_rad, rpm, n, sr) + NOISE_GAIN * noise
++    return _fade(sig, sr)
++
++
++def write_wav(path: str | Path, sig: np.ndarray, sr: int = SR_DEFAULT) -> Path:
++    from scipy.io import wavfile
++
++    path = Path(path)
++    peak = float(np.max(np.abs(sig))) or 1.0
++    y = np.int16(np.clip(0.5 * sig / peak, -1.0, 1.0) * 32767)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    wavfile.write(path, sr, y)
++    return path
++
++
++def write_ab_wavs(out_dir: str | Path, angles_b, *,
++                  angles_a=None, n_blades_a: int = 9, rpm: float = 2000.0,
++                  duration_s: float = 2.5, sr: int = SR_DEFAULT,
++                  names: tuple[str, str] = ("listen_a.wav", "listen_b.wav"),
++                  rng=None) -> tuple[Path, Path]:
++    """Write two peak-normalized WAVs that share one noise realization (relative A/B).
++
++    Default A is equal-spaced ``n_blades_a`` (Stock-like). Cockpit Listen can
++    point an HTML audio player at these paths.
++    """
++    out_dir = Path(out_dir)
++    n = int(sr * duration_s)
++    noise = shaped_noise(n, sr, rng)
++    ang_a = equal_spacing(n_blades_a) if angles_a is None else np.asarray(angles_a, float)
++    pa = write_wav(out_dir / names[0], render(ang_a, rpm, duration_s, sr, noise=noise), sr)
++    pb = write_wav(out_dir / names[1], render(angles_b, rpm, duration_s, sr, noise=noise), sr)
++    return pa, pb
+diff --git a/tests/test_auralize.py b/tests/test_auralize.py
+new file mode 100644
+index 0000000..05609fc
+--- /dev/null
++++ b/tests/test_auralize.py
+@@ -0,0 +1,29 @@
++"""Relative A/B auralization (QA lead #44). NAF code is not vendored."""
++
++from __future__ import annotations
++
++import numpy as np
++from scipy.io import wavfile
++
++from fansim.acoustics.auralize import write_ab_wavs
++from fansim.structural.balance import equal_spacing
++
++
++def test_write_ab_wavs_stock_vs_uneven(tmp_path):
++    rng = np.random.default_rng(0)
++    # a slightly uneven 7-blade pattern (does not need to be the design-script best)
++    from fansim.structural.balance import balanced_uneven_spacing
++    uneven = balanced_uneven_spacing(7, spread=0.4, rng=np.random.default_rng(1),
++                                     avoid_min_max_adjacent=True)
++    a, b = write_ab_wavs(tmp_path, uneven, n_blades_a=9, rpm=2000.0,
++                         duration_s=0.4, rng=rng,
++                         names=("stock.wav", "uneven.wav"))
++    assert a.exists() and b.exists()
++    sr_a, ya = wavfile.read(a)
++    sr_b, yb = wavfile.read(b)
++    assert sr_a == sr_b == 44100
++    assert ya.dtype == np.int16 and len(ya) == len(yb)
++    # clips are not silent and not bit-identical (tones differ)
++    assert int(np.max(np.abs(ya))) > 1000
++    assert int(np.max(np.abs(yb))) > 1000
++    assert not np.array_equal(ya, yb)

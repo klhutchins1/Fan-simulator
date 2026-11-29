@@ -1,0 +1,160 @@
+diff --git a/README.md b/README.md
+index 3c47de8..c8022e8 100644
+--- a/README.md
++++ b/README.md
+@@ -86,7 +86,8 @@ optimize  ─►  browse/tweak in the cockpit  ─►  export print files  ─
+ - Python **3.12** via [`uv`](https://docs.astral.sh/uv/) (system 3.13+ lacks CAD-kernel wheels).
+ - CFD: OpenFOAM in Docker (`opencfd/openfoam-default:2406`).
+ - GPU noise: FluidX3D compiled at `../FluidX3D` (msys2 ucrt64), optional. Elsewhere: set
+-  `FANSIM_FLUIDX3D` (and `FANSIM_MSYS_BIN` for the msys2 runtime on Windows).
++  `FANSIM_FLUIDX3D` (and `FANSIM_MSYS_BIN` for the msys2 runtime on Windows). FluidX3D is
++  not vendored here; its licence is personal / research / education only (see Licence and credits).
+ - Print materials: PLA, PLA+, PETG (default), ABS, TPU.
+ 
+ ## Install
+@@ -215,3 +216,15 @@ Volute: ranking only, unvalidated (CFD not yet converged).
+ 
+ The code is MIT (`LICENSE`). Third-party models and data keep their own licences and need credit; see
+ [`THIRD_PARTY.md`](THIRD_PARTY.md). The Stock A12x25 shape is "A12x25" by MajorHardware on Thingiverse (CC BY 4.0).
++
++**FluidX3D** (ProjectPhysX) is an optional external GPU LBM tool. This repo does not vendor any
++FluidX3D source; the scripts call an external checkout at `../FluidX3D` or `$FANSIM_FLUIDX3D`.
++Its `LICENSE.md` (checked 2026-11-19) permits public research, education or personal use only and
++states that **commercial use is not allowed**, including selling the software or providing a paid
++product or service whose value derives from it, unless the copyright owner grants permission. It
++also restricts military use and AI training on its source. Personal or research use of an external
++build is fine; do not bundle FluidX3D in a fansim release, and do not depend on it in a paid
++product. This is not legal advice; patents were not checked. Autodesk XLB (Apache-2.0) with NVIDIA
++Warp (Apache-2.0) is a commercial-safe alternative under consideration — see
++`docs/validation/dependency_peer_audit.md` and `docs/validation/xlb_port_feasibility.md`. A port is
++effort L and is not implemented here.
+diff --git a/THIRD_PARTY.md b/THIRD_PARTY.md
+index 0d44660..bf96ae6 100644
+--- a/THIRD_PARTY.md
++++ b/THIRD_PARTY.md
+@@ -18,3 +18,9 @@ files never appear in it. Tests that need excluded data skip when it is absent.
+ | Fan datasheet numbers (Noctua, Delta) | `docs/qa/benchmarks/*/curve.csv`, `fansim/fan_spec.py` | Manufacturer spec pages (links in each `source.md`) | Facts cited with links | Only the numbers, never copied pages |
+ | Cybenetics NF-A12x25 test report | cited only | <https://www.cybenetics.com/evaluations/fans/4/de/pdf/> | No reuse terms found | **Never stored here**; derived comparisons only |
+ | Drone radial / impeller STLs | `validation/reference/drone_radial/` | Downloaded batch, `radial+impeller_stls` | **Unknown (Kimball doesn't know the source, 2026-10-10)** | **Exclude from any public release.** Tests and the prop-CFD audit use them; replacing them is roadmap §25.8 |
++
++## Optional external tools (not in this repository)
++
++| What | Where | Source and author | Licence | Notes |
++|---|---|---|---|---|
++| FluidX3D (GPU LBM) | **Not vendored.** Called as an optional external build at `../FluidX3D` or `$FANSIM_FLUIDX3D` (`fansim/external_tools.py`) | ProjectPhysX / Dr. Moritz Lehmann, <https://github.com/ProjectPhysX/FluidX3D> | Custom (`LICENSE.md`, checked 2026-11-19): public research, education or personal use only; **commercial use is not allowed**; no military use; no AI training on its source | Fine for personal / research use of an external checkout. Do not bundle the source or binaries in a fansim release. A paid product or service cannot depend on it unless the copyright owner grants permission. Not legal advice; patents not checked. Autodesk XLB + NVIDIA Warp (both Apache-2.0) is a commercial-safe alternative under consideration. |
+diff --git a/docs/fluidx3d-setup.md b/docs/fluidx3d-setup.md
+index 81af696..4ecaba4 100644
+--- a/docs/fluidx3d-setup.md
++++ b/docs/fluidx3d-setup.md
+@@ -1,9 +1,18 @@
+ # FluidX3D (GPU LBM) — build + status
+ 
+-The GPU transient tier: FluidX3D is a free GPU lattice-Boltzmann CFD code — the right tool for
++The GPU transient tier: FluidX3D is a GPU lattice-Boltzmann CFD code — the right tool for
+ the two things steady OpenFOAM RANS can't do (shut-off pressure near stall, and **noise** via
+ FW-H), and the only thing that uses the RTX 4070 Ti.
+ 
++**Licence (checked 2026-11-19):** FluidX3D is not “free for any use.” Its `LICENSE.md` allows
++public research, education or personal use only and states that commercial use is not allowed
++(including a paid product or service whose value derives from it), and it also restricts
++military use and AI training on its source. This repo does not vendor FluidX3D; it calls an
++external checkout (`../FluidX3D` / `FANSIM_FLUIDX3D`). Personal or research use of that
++external build is fine. Do not bundle it, and do not depend on it in a paid product. See
++`README.md` (Licence and credits), `THIRD_PARTY.md`, and
++`docs/validation/dependency_peer_audit.md`. This is not legal advice.
++
+ ## Built & verified (2026-08-27)
+ - Repo cloned to `E:\Projects\programming_2\FluidX3D` (sibling of this project).
+ - Toolchain: **msys2 ucrt64 g++ 15.2.0**, OpenCL via the NVIDIA driver (`C:\Windows\System32\OpenCL.dll`).
+diff --git a/docs/validation/dependency_peer_audit.md b/docs/validation/dependency_peer_audit.md
+index 2817087..bc8c1a0 100644
+--- a/docs/validation/dependency_peer_audit.md
++++ b/docs/validation/dependency_peer_audit.md
+@@ -116,11 +116,22 @@ Skimmed public patterns (documentation and reference implementations), not line-
+ 
+ ---
+ 
++### FluidX3D (optional external GPU LBM) and XLB
++
++| Reference | What they do | We match | We differ |
++|-----------|--------------|----------|-----------|
++| [FluidX3D](https://github.com/ProjectPhysX/FluidX3D) `LICENSE.md` (checked 2026-11-19; GitHub SPDX Other / NOASSERTION) | Custom licence: public research, education or personal use only; **“Commercial use is not allowed”** (including a paid product or service whose value derives from the software) unless the copyright owner grants permission; no military use; no AI training on its source | fansim treats FluidX3D as an optional external tool (`fansim/external_tools.py`, default `../FluidX3D` or `FANSIM_FLUIDX3D`) for shut-off and GPU noise. **No FluidX3D source is vendored** in this tree (confirmed by repo grep, 2026-11-19) | Until this audit, README / `docs/fluidx3d-setup.md` / this file / `THIRD_PARTY.md` did not state the commercial-use ban. `fluidx3d-setup.md` previously called it a “free” code. Personal / research use of an external checkout remains fine; a paid fansim product cannot depend on it. Not legal advice; patents not checked. |
++| [Autodesk XLB](https://github.com/Autodesk/XLB) `LICENSE` (checked 2026-11-19) + PyPI `xlb` 0.3.2 | Apache License 2.0 (“Copyright 2023 Autodesk Inc”). GitHub licence API reported NOASSERTION; the file and PyPI classifier are Apache-2.0 | Candidate commercial-safe GPU/CPU LBM alternative. Upstream examples exist: `examples/cfd/rotating_sphere_3d.py` (halfway bounce-back with a prescribed rotational wall velocity) and `examples/ibm/wind_turbine_ibm.py` (`rotate_rotor` kernel, Warp backend, rotor STL) | **Not integrated.** A port of the shut-off / geometry A/B / Curle-tier hooks is effort L; see `docs/validation/xlb_port_feasibility.md`. No speed or accuracy claim. An RTX 4070 Ti test would be on the maintainer’s machine only. A box CPU smoke test was already run by the scout (read-only: Warp 1.19.0, no CUDA, 120×84×84, 400 steps, completed in 3m3.7s). |
++| [NVIDIA Warp](https://github.com/NVIDIA/warp) `LICENSE.md` (checked 2026-11-19) | Apache-2.0 (Copyright 2022 NVIDIA; GitHub licence API Apache-2.0). XLB’s GPU backend | Would be an optional extra of an XLB port, not a core fansim dependency | Not a fansim dependency today |
++
++Copyleft LBM codes checked on 2026-11-19 and **rejected** as in-tree or required deps: Palabos AGPL-3.0, waLBerla GPL-3.0-only, lbmpy GPL-3.0-or-later, TCLB GPL-3.0.
++
+ ## Related validation docs
+ 
+ - Fast suite baseline: `docs/validation/suite_baseline_2026-09-14.md`
+ - Math / BEM sign fixes: `docs/validation/math_audit_2026-09-14.md`
+ - Phase 3 CFD honesty (free-air gap): `docs/validation/a12x25_pq_report.md`
++- XLB port feasibility (optional; not implemented): `docs/validation/xlb_port_feasibility.md`
+ 
+ ## Commands (regression spot-check)
+ 
+diff --git a/docs/validation/xlb_port_feasibility.md b/docs/validation/xlb_port_feasibility.md
+new file mode 100644
+index 0000000..64df0c8
+--- /dev/null
++++ b/docs/validation/xlb_port_feasibility.md
+@@ -0,0 +1,59 @@
++# XLB port feasibility (optional FluidX3D alternative)
++
++Short note only. **No speed or accuracy claim.** A port is effort **L** and is **not implemented**.
++An RTX 4070 Ti run would be on the maintainer’s machine only. This document does not authorise
++running XLB or any other LBM/CFD solver as part of applying the note.
++
++Autodesk XLB (`LICENSE`, checked 2026-11-19) is Apache-2.0; NVIDIA Warp (`LICENSE.md`) is
++Apache-2.0. Upstream examples that exist (paths confirmed, not executed here):
++`examples/cfd/rotating_sphere_3d.py` (halfway bounce-back with a prescribed rotational wall
++velocity) and `examples/ibm/wind_turbine_ibm.py` (rotor STL advanced each step with a
++`rotate_rotor` kernel; Warp backend).
++
++FluidX3D remains usable as an optional *external* personal/research tool if the commercial-use
++ban in its `LICENSE.md` is respected (see the README licence note and the dependency audit).
++Do not vendor FluidX3D source.
++
++## What existing hooks would need
++
++### `fansim/cfd/lbm_shutoff.py`
++
++This module does **not** run a solver. It reduces a shut-off time-series CSV with columns
++`t_s,step,rho_intake,rho_disch,dp_pa,cfm` to a settled dead-head ΔP (late window, default last
++~42%). A port would need an XLB *case builder* that:
++
++- places the impeller (IBM or bounce-back) in a duct with a sealed discharge chamber;
++- logs intake / discharge pressure (or density) and residual flow vs time in the same CSV
++  schema.
++
++`settle_shutoff` / `shutoff_report` can stay unchanged once that CSV exists.
++
++### `fansim/cfd/lbm_geometry_ab.py`
++
++Helpers for impeller variants (baseline / sickle / notched tips) that today expect FluidX3D
++`mode=shutoff` (impeller STL + tip clearance). Stepped-inlet A/B is a *casing* STL export for
++ducted OpenFOAM / future ducted LBM; impeller-only LBM is not claimed as the casing ΔP.
++A port would need:
++
++- STL import into an XLB IBM (the wind-turbine example is the closest hook);
++- tip-gap and duct-wall boundaries;
++- the same blocked-outlet setup as shut-off;
++- a writer of the `lbm_shutoff.py` CSV so `compare_shutoff_deltas` can stay.
++
++### `fansim/cfd/des_fwh.py` and the Curle / CV-force path
++
++`des_fwh.py` itself is the OpenFOAM DES permeable-box FW-H reducer, not a FluidX3D runner.
++The LBM noise path lives in `scripts/evaluate_noise.py` / `fansim/acoustics/farfield.py`, which
++read a control-volume force history (`build/fan_cv_force.csv`: SI volume-momentum **P** plus
++surface flux). `cv_box_from_dia_mm` follows the FluidX3D noise geometry. A port would need
++XLB IBM / momentum-exchange force (or an equivalent CV flux) written to that existing CSV
++so the Curle / FW-H reducers can be reused. No accuracy claim for that reuse.
++
++## Out of scope here
++
++- Implementing the case builder, IBM rotor-in-grid, or any solver run.
++- Adding XLB or Warp as a core or required dependency (optional extra only).
++- Claiming GPU MLUPs/s or fan-curve accuracy. The scout’s box CPU smoke test (read only:
++  Warp 1.19.0, no CUDA driver, 120×84×84 D3Q27, 400 steps, “Simulation completed
++  successfully”, wall 3m3.723s; implied ~1.8 MLUPs/s from grid×steps/wall) is not a GPU
++  or accuracy result.

@@ -1,0 +1,148 @@
+{
+  "stock": {
+    "tip_radius_mm": 54.5,
+    "hub_radius_mm": 21.5,
+    "span_mm": 33.0,
+    "tip_chord_mm": 33.709,
+    "mid_chord_mm": 25.4399,
+    "rpm": 2000.0,
+    "tip_speed_m_s": 11.414,
+    "Re_tip_chord": 25651.0,
+    "nu_air": 1.5e-05
+  },
+  "fdm_thresholds_mm": {
+    "nozzle": 0.4,
+    "layer": 0.2,
+    "min_amplitude": 0.4,
+    "min_wavelength": 0.8,
+    "yes_means": "amp>=1 mm and wavelength>=2 mm (several layers and nozzle widths)"
+  },
+  "berkeley_2024": {
+    "diameter_mm": 152.39999999999998,
+    "scale_to_120mm": 0.7874,
+    "print_process": "Stratasys Polyjet, ~32 \u00b5m layers, digital ABS",
+    "waveforms": [
+      {
+        "label": "paper baseline 0.04\u00d70.4 in",
+        "amp_in": 0.04,
+        "wave_in": 0.4,
+        "amp_mm": 1.016,
+        "wave_mm": 10.16,
+        "scaled_to_120mm_amp_mm": 0.8,
+        "scaled_to_120mm_wave_mm": 8.0,
+        "amp_frac_stock_tip_chord": 0.0237,
+        "waves_along_stock_span": 4.12,
+        "fdm_at_paper_size": "yes",
+        "fdm_scaled_to_120mm": "maybe"
+      },
+      {
+        "label": "lowest OASPL at 2000 rpm in their matrix",
+        "amp_in": 0.04,
+        "wave_in": 0.1,
+        "amp_mm": 1.016,
+        "wave_mm": 2.54,
+        "scaled_to_120mm_amp_mm": 0.8,
+        "scaled_to_120mm_wave_mm": 2.0,
+        "amp_frac_stock_tip_chord": 0.0237,
+        "waves_along_stock_span": 16.5,
+        "fdm_at_paper_size": "yes",
+        "fdm_scaled_to_120mm": "maybe"
+      },
+      {
+        "label": "finest amplitude in their matrix",
+        "amp_in": 0.01,
+        "wave_in": 0.1,
+        "amp_mm": 0.254,
+        "wave_mm": 2.54,
+        "scaled_to_120mm_amp_mm": 0.2,
+        "scaled_to_120mm_wave_mm": 2.0,
+        "amp_frac_stock_tip_chord": 0.0059,
+        "waves_along_stock_span": 16.5,
+        "fdm_at_paper_size": "no",
+        "fdm_scaled_to_120mm": "no"
+      },
+      {
+        "label": "small amp, long wave",
+        "amp_in": 0.01,
+        "wave_in": 0.4,
+        "amp_mm": 0.254,
+        "wave_mm": 10.16,
+        "scaled_to_120mm_amp_mm": 0.2,
+        "scaled_to_120mm_wave_mm": 8.0,
+        "amp_frac_stock_tip_chord": 0.0059,
+        "waves_along_stock_span": 4.12,
+        "fdm_at_paper_size": "no",
+        "fdm_scaled_to_120mm": "no"
+      }
+    ],
+    "headline_effects_restated": {
+      "oaspl_vs_B4_dB": 5.5,
+      "where": "unweighted OASPL, 30 deg mic angle, vs DJI Phantom 3 (B4)",
+      "power_cut_vs_B4_pct_6inch_50gf": 20.2,
+      "power_cut_vs_B4_pct_12inch_150gf": 22.6,
+      "cicada_planform_B1_vs_B3_power_cut_pct": 26.7,
+      "3D_vs_conventional_B3_dB_0p1m_50gf": 1.6
+    }
+  },
+  "in_tree_features_eeb0e2d": [
+    {
+      "label": "tubercle search max",
+      "amp_frac_chord": 0.1,
+      "waves": 8,
+      "amp_mm_at_tip": 3.371,
+      "amp_mm_at_mid": 2.544,
+      "wavelength_mm": 4.125,
+      "fdm_at_tip": "yes"
+    },
+    {
+      "label": "tubercle mid",
+      "amp_frac_chord": 0.05,
+      "waves": 4,
+      "amp_mm_at_tip": 1.685,
+      "amp_mm_at_mid": 1.272,
+      "wavelength_mm": 8.25,
+      "fdm_at_tip": "yes"
+    },
+    {
+      "label": "TE serration search max",
+      "amp_frac_chord": 0.06,
+      "waves": 12,
+      "amp_mm_at_tip": 2.023,
+      "amp_mm_at_mid": 1.526,
+      "wavelength_mm": 2.75,
+      "fdm_at_tip": "yes"
+    },
+    {
+      "label": "TE serration mid (test_features)",
+      "amp_frac_chord": 0.05,
+      "waves": 8,
+      "amp_mm_at_tip": 1.685,
+      "amp_mm_at_mid": 1.272,
+      "wavelength_mm": 4.125,
+      "fdm_at_tip": "yes"
+    },
+    {
+      "label": "TE serration 12 teeth",
+      "amp_frac_chord": 0.05,
+      "waves": 12,
+      "amp_mm_at_tip": 1.685,
+      "amp_mm_at_mid": 1.272,
+      "wavelength_mm": 2.75,
+      "fdm_at_tip": "yes"
+    },
+    {
+      "label": "dimple amp 0.30 of tip thickness (not a real hole; thickness thinning)",
+      "amp_frac_thickness": 0.3,
+      "depth_mm_at_tip": 0.741,
+      "tip_thickness_mm": 2.471,
+      "fdm_at_tip": "maybe"
+    }
+  ],
+  "notes": [
+    "Existing features.py serrations are 2D trailing-edge sawteeth, not the paper's surface-wide 3D sinusoid.",
+    "Existing tubercles are smooth leading-edge undulations, not sharp owl combs.",
+    "Dimples are local thickness thinning, not carved craters.",
+    "Roadmap: tip-round and bio-features tested NULL on flow AND noise at screening fidelity; do not re-optimize.",
+    "tonal.py is a spacing array-factor model and cannot estimate serration broadband hiss; that belongs with lead 3 (BPM) or lead 30 (LE gust)."
+  ]
+}

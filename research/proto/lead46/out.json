@@ -1,0 +1,115 @@
+{
+  "lead": 46,
+  "elapsed_s": 0.018,
+  "gp": "fansim.surrogate.gp.GaussianProcess (in-house RBF, no EmuKit/GPy)",
+  "synthetic_forrester": {
+    "n_cheap": 11,
+    "n_expensive": 4,
+    "n_test": 81,
+    "rho_hat": 0.5334221013559907,
+    "rmse_two_level": 3.9340609158444937,
+    "rmse_hf_only": 4.4380928622456715,
+    "rmse_cheap_as_high": 6.146436681617785,
+    "max_abs_two_level": 9.223376231810715,
+    "max_abs_hf_only": 10.398425198723393,
+    "rmse_reduction_vs_hf_only_pct": 11.356949078035694
+  },
+  "synthetic_2d": {
+    "n_cheap": 24,
+    "n_expensive": 6,
+    "n_test": 80,
+    "rho_hat": 1.1480538276513028,
+    "rmse_two_level": 0.017034215984827218,
+    "rmse_hf_only": 0.2244484313106183,
+    "rmse_reduction_vs_hf_only_pct": 92.41063264048692
+  },
+  "audit4_rank": {
+    "source": "docs/validation/audits/bem_vs_cfd_audit4.json (committed; numbers recomputed)",
+    "n": 7,
+    "spearman": 0.7142857142857144,
+    "pvalue": 0.07134356146753766,
+    "top3_cfd": [
+      "opt_run1_t9005",
+      "stock_v1",
+      "stock_v2"
+    ],
+    "top3_bem": [
+      "opt_run1_t9006",
+      "opt_run1_t9008",
+      "stock_v1"
+    ],
+    "top3_overlap": 1,
+    "pairs": [
+      {
+        "id": "stock_v2",
+        "bem_cfm": 58.0,
+        "cfd_cfm": 56.5,
+        "mesh": "complete setup"
+      },
+      {
+        "id": "stock_v1",
+        "bem_cfm": 61.9,
+        "cfd_cfm": 77.4,
+        "mesh": "complete setup"
+      },
+      {
+        "id": "opt_run1_t9000",
+        "bem_cfm": 57.6,
+        "cfd_cfm": 51.72,
+        "mesh": "optimizer default mesh"
+      },
+      {
+        "id": "opt_run1_t9005",
+        "bem_cfm": 58.4,
+        "cfd_cfm": 67.201,
+        "mesh": "optimizer default mesh"
+      },
+      {
+        "id": "opt_run1_t9006",
+        "bem_cfm": 60.7,
+        "cfd_cfm": 52.483,
+        "mesh": "optimizer default mesh"
+      },
+      {
+        "id": "opt_run1_t9008",
+        "bem_cfm": 61.1,
+        "cfd_cfm": 55.11,
+        "mesh": "optimizer default mesh"
+      },
+      {
+        "id": "opt_run1_t9012",
+        "bem_cfm": 42.6,
+        "cfd_cfm": 27.42,
+        "mesh": "optimizer default mesh"
+      }
+    ],
+    "without_t9012": {
+      "n": 6,
+      "spearman": 0.5428571428571429,
+      "pvalue": 0.26570262390670546
+    },
+    "informal_eval_rank_reading": "would_pass_rho_ge_0.6",
+    "caveats": [
+      "Stock rows used the complete ring+frame+layers mesh; optimizer rows used the optimizer default mesh",
+      "These are historical BEM vs CFD CFM pairs, not a fresh eval_rank_vs_cfd.py run (that script also needs axial-force-pressure.diff and a designs.csv with geometry)",
+      "Dropping one outlier (t9012) drops Spearman from 0.714 to 0.543",
+      "p-value on n=7 is 0.071 (not significant at 0.05)",
+      "top-3 overlap is only 1"
+    ]
+  },
+  "catalog": [
+    {
+      "path": "/workspace/fansim/src/catalog/catalog.db",
+      "exists": true,
+      "n_designs": 0,
+      "size_bytes": 12288
+    },
+    {
+      "path": "/workspace/fansim/repo/catalog/catalog.db",
+      "exists": true,
+      "n_designs": 0,
+      "size_bytes": 12288
+    }
+  ],
+  "verdict_hint": "blocked pending rank test: encouraging but ambiguous in-tree correlation; official test cannot run on this empty catalog"
+}

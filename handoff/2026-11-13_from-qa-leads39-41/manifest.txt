@@ -1,0 +1,16 @@
+db7ccad1c54221b2cdf7c45130e76f4f4f757b8af4cad7dd6094c46ca6cf5e11     11374  ./docs/qa/notes/research-leads39-41-2026-11-13.md
+5f107adef993ffdffe589dea671df30e53d41cc6d1c5880b9507018b4823fbb0     22243  ./docs/qa/patches/altitude-air-density.patch
+a686213504d4ff976978308507ae19e7046a61eccc3c0f680278779f453b2a59      8938  ./docs/qa/patches/multi-fan-curves.patch
+c35ff26e4e5dc295bf6148b72416c68e3d62e48d3e220ee4c5ca7d86703c5456      1816  ./handoff/2026-11-13_from-qa-leads39-41/QA_REVIEW_snippet.md
+b255b07b5dc583b7961e9e6899b737d7886d3fbcdc51d68eee0719fca8734f06     14563  ./handoff/2026-11-13_from-qa-leads39-41/leads39-41-out.json
+ff7bbb8cdbd55a4e7997d1cf034fadeb1da1f10e5eb75b65982e7039a808dad2       285  ./qa_research_leads39_41/PREREG_COMMIT.txt
+d043d7ae0f041e49d7c36b55a3310bf946af0da7d4f3770f73062f3400032f8e      8786  ./qa_research_leads39_41/PREREG_LEADS39_41.md
+3eabd847f97e55248249c7082cd7157624c1095722fc70147e15d1f699b5dc07     27430  ./research/LEADS_TRACKER.md
+2f09750e165c95164af73e0fc97139b4b0645481b1d00c1ec26a535bffa6e24e      4938  ./research/proto/lead39/air_density.py
+8a824995856a2ce800fe1a76ffe3bf6a347c41f9ccd826ab69c3d986ead23e9e      9008  ./research/proto/lead39/density_proto.py
+ea93c003a661defd69a4236b6e50df0eb45352fbc1f48b39719f6e04f6620824     11236  ./research/proto/lead39/out.json
+f8a20885873fc32da0fce3b77e177a576a9829a840b02229355de274c0aa02e3      5030  ./research/proto/lead40/meanline_proto.py
+1997c870ee91ed00dbf36837ac80879a1b34849f8216f38c7c491947867e81d1      5564  ./research/proto/lead40/out.json
+7b612c8204dad743e46cf54042982d124ae1d7295cdbb9ba792dbf1c158593e8      6846  ./research/proto/lead40/wiesner_meanline.py
+7edbdc4fe5405dcb44e0b13d3168765090ca35054375c79be546caccf2e531f9      6239  ./research/proto/lead41/combine_proto.py
+f2cdd376e1cce7faa103ee023304cd6c48de6e84153308260ca4b8d3877e3710      4605  ./research/proto/lead41/out.json

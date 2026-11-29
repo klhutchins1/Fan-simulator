@@ -1,0 +1,203 @@
+--- a/fansim/geometry/blade.py
++++ b/fansim/geometry/blade.py
+@@ -150,6 +150,10 @@
+     features: Features = field(default_factory=Features)  # bio-inspired feature layer
+     shroud_thick_mm: float = 0.0  # 0 = no tip ring; else radial wall outside the built tip
+     shroud_height_frac: float = 1.0  # 1 = full tip Z-span; <1 = TE-anchored partial ring (recovery)
++    # Optional circular-arc inlet bellmouth on the shroud ring, mm (0 = off, default).
++    # 0.05–0.10 × fan diameter is the usual starting range. Proud of the intake (+Z) face;
++    # counts toward Fit depth. Existing output is unchanged when this is 0.
++    inlet_lip_radius_mm: float = 0.0
+     # Optional per-blade circumferential angles [deg]. None => equal spacing (360/N). Set to an
+     # UNEVEN, statically balanced pattern (fansim.structural.balance.balanced_uneven_spacing) to
+     # spread the blade-pass tone. Must have length n_blades. See [[fan-sim-uneven-spacing]].
+@@ -786,7 +790,27 @@
+     h = max(z1 - z0, 1.0)
+     outer = cq.Solid.makeCylinder(r_out, h, cq.Vector(0, 0, z0), cq.Vector(0, 0, 1))
+     inner = cq.Solid.makeCylinder(r_in, h + 0.4, cq.Vector(0, 0, z0 - 0.2), cq.Vector(0, 0, 1))
+-    return outer.cut(inner)
++    ring = outer.cut(inner)
++    lip = float(getattr(params, "inlet_lip_radius_mm", 0.0) or 0.0)
++    if lip <= 0.0:
++        return ring
++    # Quarter-circle bellmouth at the +Z (intake) bore, flaring outward and upstream.
++    # When the lip is larger than the ring wall it stands proud of r_out as well.
++    import math
++    z_hi = max(z0, z1)
++    n = 12
++    arc = [(r_in + lip * (1.0 - math.cos(a)), z_hi + lip * math.sin(a))
++           for a in [i * (math.pi / 2) / n for i in range(n + 1)]]
++    r_flare = r_in + lip
++    outline = [(r_in, z_hi), *arc, (max(r_out, r_flare), z_hi + lip), (max(r_out, r_flare), z_hi)]
++    flare = (
++        cq.Workplane("XZ")
++        .polyline(outline)
++        .close()
++        .revolve(360, (0, 0, 0), (0, 1, 0))
++        .val()
++    )
++    return ring.fuse(flare).clean()
+ 
+ 
+ def _hub_axial_range(params: BladeParams, blade: cq.Solid | None = None) -> tuple[float, float]:
+@@ -1180,6 +1204,16 @@
+     return mesh, volume_mm3
+ 
+ 
++
++def _extend_span_for_inlet_lip(z_lo: float, z_hi: float, lip_mm: float) -> tuple[float, float]:
++    """Return (z_lo, z_hi) with a proud +Z inlet lip added. No-op when lip_mm <= 0."""
++    lo, hi = (z_lo, z_hi) if z_hi >= z_lo else (z_hi, z_lo)
++    lip = float(lip_mm or 0.0)
++    if lip > 0.0:
++        hi = hi + lip
++    return lo, hi
++
++
+ def shroud_axial_range(params: BladeParams) -> tuple[float, float] | None:
+     t = float(params.shroud_thick_mm or 0.0)
+     if t <= 0.0:
+@@ -1188,7 +1222,7 @@
+     span = z1 - z0
+     frac = min(max(float(params.shroud_height_frac or 0.0), 0.0), 1.0)
+     if frac >= 1.0 - SHROUD_FULL_EPS:
+-        return z0, z1
++        return _extend_span_for_inlet_lip(z0, z1, getattr(params, "inlet_lip_radius_mm", 0.0))
+     h = frac * span
+     if span >= SHROUD_MIN_WALL_MM:
+         h = min(max(h, SHROUD_MIN_WALL_MM), span)
+@@ -1201,7 +1235,7 @@
+     else:
+         z_lo = z_te
+         z_hi = z_te + h
+-    return (z_lo, z_hi) if z_hi >= z_lo else (z_hi, z_lo)
++    return _extend_span_for_inlet_lip(z_lo, z_hi, getattr(params, "inlet_lip_radius_mm", 0.0))
+ 
+ 
+ def tip_le_te_z(params: BladeParams) -> tuple[float, float]:
+--- a/fansim/cfd/casing.py
++++ b/fansim/cfd/casing.py
+@@ -32,11 +32,14 @@
+     stepped: bool = False,
+     plenum_z_mm: float | None = None,
+     fill_radius_mm: float | None = None,
++    inlet_lip_mm: float = 0.0,
+ ) -> cq.Solid:
+     """Full-length tube whose inner radius is the fluid duct radius.
+ 
+     When ``stepped`` is True the inlet (−Z / ``domain_z_min``) has a short larger bore,
+     then a sudden contraction back to ``duct_radius``. Outer radius is constant.
++    ``inlet_lip_mm`` (default 0) adds a circular-arc bellmouth at the inlet, proud of
++    ``domain_z_min``. When 0, the solid is unchanged from the previous builder.
+ 
+     ``plenum_z_mm`` truncates the outlet end at this z (mm) instead of ``domain_z_max``,
+     for use with an outlet-chamber (plenum) domain downstream of the duct. It must lie
+@@ -65,6 +68,34 @@
+     else:
+         zmax = rig.domain_z_max / MM_TO_M
+     height = zmax - zmin
++    lip = float(inlet_lip_mm or 0.0)
++
++    if lip > 0.0:
++        # Circular-arc bellmouth at the inlet (−Z). The bore flares by ``lip`` mm
++        # upstream of zmin; existing length and outer radius stay the same otherwise.
++        outer_r = fill_radius_mm if fill_radius_mm is not None else _sealed_fill_radius_mm(inner_r)
++        n = 12
++        arc = [(inner_r + lip * (1.0 - math.cos(a)), zmin - lip * math.sin(a))
++               for a in [i * (math.pi / 2) / n for i in range(n + 1)]]
++        outline = [
++            (inner_r, zmin),
++            *arc,
++            (max(outer_r, inner_r + lip), zmin - lip),
++            (outer_r, zmin - lip),
++            (outer_r, zmax),
++            (inner_r, zmax),
++        ]
++        result = (
++            cq.Workplane("XZ")
++            .polyline(outline)
++            .close()
++            .revolve(360, (0, 0, 0), (0, 1, 0))
++            .val()
++        )
++        solids = result.Solids() if hasattr(result, "Solids") else [result]
++        if len(solids) != 1:
++            raise ValueError(f"Casing extrude produced {len(solids)} solids; expected 1")
++        return solids[0]
+ 
+     if not stepped:
+         # Sealed by default: fill_radius_mm (explicit, e.g. a plenum) wins; otherwise the box
+@@ -111,9 +142,11 @@
+     stepped: bool = False,
+     plenum_z_mm: float | None = None,
+     fill_radius_mm: float | None = None,
++    inlet_lip_mm: float = 0.0,
+ ) -> Path:
+     """Build the casing tube and write an STL via the shared geometry exporter."""
+     return export_stl(
+         cq.Workplane(obj=build_casing_solid(
+-            rig, stepped=stepped, plenum_z_mm=plenum_z_mm, fill_radius_mm=fill_radius_mm)),
++            rig, stepped=stepped, plenum_z_mm=plenum_z_mm, fill_radius_mm=fill_radius_mm,
++            inlet_lip_mm=inlet_lip_mm)),
+         path)
+--- a/fansim/manufacturability/fdm_rules.py
++++ b/fansim/manufacturability/fdm_rules.py
+@@ -83,3 +83,24 @@
+                 f"Assess/Export.")
+     return (f"⚠ Not printable as-is: {reason}. Preview shown anyway — thicken the "
+             f"tip (Airfoil → Thickness tip) or lower Tip round; it'll be gated at Assess/Export.")
++
++
++def inlet_lip_fdm_note(lip_radius_mm: float, *, diameter_mm: float = 120.0,
++                       frame_depth_mm: float = 25.0) -> str:
++    """Advisory FDM / Fit note for a circular-arc inlet lip. Not a printability gate.
++
++    A quarter-circle lip printed inlet-up has a horizontal overhang at the start of the
++    flare and typically needs support (or a 45° chamfer instead). Printing inlet-down,
++    with the lip on the bed, is the cleaner FDM orientation. A 0.05–0.10 D lip is
++    6–12 mm on a 120 mm fan and usually has to sit proud of the frame face.
++    """
++    lip = float(lip_radius_mm or 0.0)
++    if lip <= 0.0:
++        return ""
++    frac = lip / float(diameter_mm) if diameter_mm else 0.0
++    return (
++        f"Inlet lip {lip:.1f} mm ({frac:.2f}×D) sits proud of the inlet face. "
++        f"On a {frame_depth_mm:.0f} mm frame this may need intake overbuild or a lip on the "
++        f"frame itself, not the impeller. Print inlet-down (lip on the bed) or add support; "
++        f"a 45° chamfer is more FDM-friendly than a quarter-circle overhang."
++    )
+--- a/tests/test_inlet_lip.py
++++ b/tests/test_inlet_lip.py
+@@ -0,0 +1,31 @@
++"""Optional inlet bellmouth lip: off by default; Fit depth and FDM notes."""
++
++from fansim.cfd.casing import build_casing_solid
++from fansim.geometry.blade import BladeParams, _extend_span_for_inlet_lip
++from fansim.manufacturability.fdm_rules import inlet_lip_fdm_note
++
++
++def test_default_lip_is_off():
++    p = BladeParams()
++    assert getattr(p, "inlet_lip_radius_mm", None) == 0.0
++    assert inlet_lip_fdm_note(0.0) == ""
++
++
++def test_lip_extends_plus_z_span_for_fit():
++    # 0.05 × 120 mm = 6 mm proud of the inlet face; used by shroud_axial_range / impeller_z_extent.
++    assert _extend_span_for_inlet_lip(0.0, 16.5, 0.0) == (0.0, 16.5)
++    assert _extend_span_for_inlet_lip(16.5, 0.0, 6.0) == (0.0, 22.5)
++    assert _extend_span_for_inlet_lip(0.0, 16.5, 12.0) == (0.0, 28.5)
++
++
++def test_build_casing_default_kwarg_is_zero():
++    import inspect
++    sig = inspect.signature(build_casing_solid)
++    assert sig.parameters["inlet_lip_mm"].default == 0.0
++
++
++def test_fdm_note_mentions_orientation_and_fit():
++    note = inlet_lip_fdm_note(12.0, diameter_mm=120.0, frame_depth_mm=25.0)
++    assert "0.10" in note or "0.1" in note
++    assert "bed" in note.lower()
++    assert "25" in note

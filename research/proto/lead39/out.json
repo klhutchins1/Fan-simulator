@@ -1,0 +1,559 @@
+{
+  "master": "eeb0e2d",
+  "fluids_version": "1.3.1",
+  "psychrolib_version": "2.5.0",
+  "RHO_AMCA": 1.2,
+  "NU_AIR": 1.5e-05,
+  "MU_AIR": 1.81e-05,
+  "nu_alt": 1.9079786550536106e-05,
+  "rho_alt": 0.9434067803811061,
+  "ratio": 0.7861723169842552,
+  "density_cases": [
+    {
+      "name": "sea_20C_30rh",
+      "t_c": 20.0,
+      "rh": 0.3,
+      "elevation_m": 0.0,
+      "scout_rho": 1.201,
+      "scout_p_kpa": 101.325,
+      "P_vendor_pa": 101325.0,
+      "P_fluids_pa": 101325.0,
+      "rho_vendor": 1.200999530306916,
+      "rho_psychrolib": 1.200999530306916,
+      "ratio_vs_RHO_AMCA": 1.0008329419224302,
+      "vs_scout": {
+        "abs_err": 4.696930839820368e-07,
+        "tol": 0.012010000000000002,
+        "pass": true
+      },
+      "vs_psychrolib": 0.0,
+      "vs_fluids_P": 0.0
+    },
+    {
+      "name": "elev1985_20C_30rh",
+      "t_c": 20.0,
+      "rh": 0.3,
+      "elevation_m": 1985.0,
+      "scout_rho": 0.943,
+      "scout_p_kpa": 79.65,
+      "P_vendor_pa": 79649.50713926749,
+      "P_fluids_pa": 79649.50713926749,
+      "rho_vendor": 0.9434067803811061,
+      "rho_psychrolib": 0.9434067803811061,
+      "ratio_vs_RHO_AMCA": 0.7861723169842552,
+      "vs_scout": {
+        "abs_err": 0.00040678038110619763,
+        "tol": 0.01,
+        "pass": true
+      },
+      "vs_psychrolib": 0.0,
+      "vs_fluids_P": 0.0
+    },
+    {
+      "name": "elev2103_20C_30rh",
+      "t_c": 20.0,
+      "rh": 0.3,
+      "elevation_m": 2103.0,
+      "scout_rho": 0.93,
+      "scout_p_kpa": 78.49,
+      "P_vendor_pa": 78490.61980850757,
+      "P_fluids_pa": 78490.61980850757,
+      "rho_vendor": 0.9296344995705069,
+      "rho_psychrolib": 0.9296344995705069,
+      "ratio_vs_RHO_AMCA": 0.7746954163087558,
+      "vs_scout": {
+        "abs_err": 0.00036550042949312633,
+        "tol": 0.01,
+        "pass": true
+      },
+      "vs_psychrolib": 0.0,
+      "vs_fluids_P": 0.0
+    },
+    {
+      "name": "elev1985_25C_30rh",
+      "t_c": 25.0,
+      "rh": 0.3,
+      "elevation_m": 1985.0,
+      "scout_rho": 0.927,
+      "scout_p_kpa": null,
+      "P_vendor_pa": 79649.50713926749,
+      "P_fluids_pa": 79649.50713926749,
+      "rho_vendor": 0.9264852734564201,
+      "rho_psychrolib": 0.9264852734564201,
+      "ratio_vs_RHO_AMCA": 0.7720710612136834,
+      "vs_scout": {
+        "abs_err": 0.0005147265435799797,
+        "tol": 0.01,
+        "pass": true
+      },
+      "vs_psychrolib": 0.0,
+      "vs_fluids_P": 0.0
+    },
+    {
+      "name": "elev2103_25C_30rh",
+      "t_c": 25.0,
+      "rh": 0.3,
+      "elevation_m": 2103.0,
+      "scout_rho": 0.913,
+      "scout_p_kpa": null,
+      "P_vendor_pa": 78490.61980850757,
+      "P_fluids_pa": 78490.61980850757,
+      "rho_vendor": 0.9129439549264754,
+      "rho_psychrolib": 0.9129439549264754,
+      "ratio_vs_RHO_AMCA": 0.7607866291053962,
+      "vs_scout": {
+        "abs_err": 5.604507352463539e-05,
+        "tol": 0.01,
+        "pass": true
+      },
+      "vs_psychrolib": 0.0,
+      "vs_fluids_P": 0.0
+    }
+  ],
+  "all_scout_density_pass": true,
+  "stock_std": {
+    "free_delivery_cfm": 60.4,
+    "shutoff_dp_pa": 38.87,
+    "peak_efficiency": 0.542,
+    "free_status": "crossed",
+    "converged": true,
+    "points": [
+      {
+        "cfm": 2.3,
+        "pa": 34.16,
+        "eta": 0.48
+      },
+      {
+        "cfm": 7.6,
+        "pa": 23.31,
+        "eta": 0.539
+      },
+      {
+        "cfm": 13.0,
+        "pa": 19.84,
+        "eta": 0.542
+      },
+      {
+        "cfm": 18.3,
+        "pa": 18.19,
+        "eta": 0.527
+      },
+      {
+        "cfm": 23.6,
+        "pa": 17.21,
+        "eta": 0.504
+      },
+      {
+        "cfm": 29.0,
+        "pa": 16.47,
+        "eta": 0.474
+      },
+      {
+        "cfm": 34.3,
+        "pa": 15.6,
+        "eta": 0.439
+      },
+      {
+        "cfm": 39.6,
+        "pa": 14.24,
+        "eta": 0.399
+      },
+      {
+        "cfm": 45.0,
+        "pa": 11.68,
+        "eta": 0.346
+      },
+      {
+        "cfm": 50.3,
+        "pa": 8.27,
+        "eta": 0.27
+      },
+      {
+        "cfm": 55.6,
+        "pa": 4.06,
+        "eta": 0.154
+      },
+      {
+        "cfm": 61.0,
+        "pa": -0.48,
+        "eta": 0.0
+      },
+      {
+        "cfm": 66.3,
+        "pa": -5.25,
+        "eta": 0.0
+      },
+      {
+        "cfm": 71.7,
+        "pa": -10.3,
+        "eta": 0.0
+      },
+      {
+        "cfm": 77.0,
+        "pa": -15.62,
+        "eta": 0.0
+      },
+      {
+        "cfm": 82.3,
+        "pa": -21.18,
+        "eta": 0.0
+      },
+      {
+        "cfm": 87.7,
+        "pa": -26.78,
+        "eta": 0.0
+      },
+      {
+        "cfm": 93.0,
+        "pa": -31.42,
+        "eta": 0.0
+      },
+      {
+        "cfm": 98.3,
+        "pa": -35.38,
+        "eta": 0.0
+      },
+      {
+        "cfm": 103.7,
+        "pa": -39.33,
+        "eta": 0.0
+      },
+      {
+        "cfm": 109.0,
+        "pa": -43.48,
+        "eta": 0.0
+      },
+      {
+        "cfm": 114.3,
+        "pa": -47.84,
+        "eta": 0.0
+      }
+    ]
+  },
+  "stock_std_repeat_unchanged": true,
+  "stock_alt_rho_and_nu": {
+    "free_delivery_cfm": 60.5,
+    "shutoff_dp_pa": 31.27,
+    "peak_efficiency": 0.541,
+    "free_status": "crossed",
+    "converged": true,
+    "points": [
+      {
+        "cfm": 2.3,
+        "pa": 27.49,
+        "eta": 0.474
+      },
+      {
+        "cfm": 7.6,
+        "pa": 18.78,
+        "eta": 0.536
+      },
+      {
+        "cfm": 13.0,
+        "pa": 15.83,
+        "eta": 0.541
+      },
+      {
+        "cfm": 18.3,
+        "pa": 14.38,
+        "eta": 0.527
+      },
+      {
+        "cfm": 23.6,
+        "pa": 13.49,
+        "eta": 0.504
+      },
+      {
+        "cfm": 29.0,
+        "pa": 12.83,
+        "eta": 0.474
+      },
+      {
+        "cfm": 34.3,
+        "pa": 12.12,
+        "eta": 0.439
+      },
+      {
+        "cfm": 39.6,
+        "pa": 11.06,
+        "eta": 0.398
+      },
+      {
+        "cfm": 45.0,
+        "pa": 9.11,
+        "eta": 0.345
+      },
+      {
+        "cfm": 50.3,
+        "pa": 6.5,
+        "eta": 0.27
+      },
+      {
+        "cfm": 55.6,
+        "pa": 3.23,
+        "eta": 0.155
+      },
+      {
+        "cfm": 61.0,
+        "pa": -0.33,
+        "eta": 0.0
+      },
+      {
+        "cfm": 66.3,
+        "pa": -4.08,
+        "eta": 0.0
+      },
+      {
+        "cfm": 71.7,
+        "pa": -8.03,
+        "eta": 0.0
+      },
+      {
+        "cfm": 77.0,
+        "pa": -12.2,
+        "eta": 0.0
+      },
+      {
+        "cfm": 82.3,
+        "pa": -16.55,
+        "eta": 0.0
+      },
+      {
+        "cfm": 87.7,
+        "pa": -20.98,
+        "eta": 0.0
+      },
+      {
+        "cfm": 93.0,
+        "pa": -24.68,
+        "eta": 0.0
+      },
+      {
+        "cfm": 98.3,
+        "pa": -27.82,
+        "eta": 0.0
+      },
+      {
+        "cfm": 103.7,
+        "pa": -30.92,
+        "eta": 0.0
+      },
+      {
+        "cfm": 109.0,
+        "pa": -34.18,
+        "eta": 0.0
+      },
+      {
+        "cfm": 114.3,
+        "pa": -37.61,
+        "eta": 0.0
+      }
+    ],
+    "rho": 0.9434067803811061,
+    "nu": 1.9079786550536106e-05
+  },
+  "stock_alt_rho_only": {
+    "free_delivery_cfm": 60.4,
+    "shutoff_dp_pa": 30.56,
+    "peak_efficiency": 0.542,
+    "free_status": "crossed",
+    "converged": true,
+    "points": [
+      {
+        "cfm": 2.3,
+        "pa": 26.86,
+        "eta": 0.48
+      },
+      {
+        "cfm": 7.6,
+        "pa": 18.33,
+        "eta": 0.539
+      },
+      {
+        "cfm": 13.0,
+        "pa": 15.6,
+        "eta": 0.542
+      },
+      {
+        "cfm": 18.3,
+        "pa": 14.3,
+        "eta": 0.527
+      },
+      {
+        "cfm": 23.6,
+        "pa": 13.53,
+        "eta": 0.504
+      },
+      {
+        "cfm": 29.0,
+        "pa": 12.95,
+        "eta": 0.474
+      },
+      {
+        "cfm": 34.3,
+        "pa": 12.26,
+        "eta": 0.439
+      },
+      {
+        "cfm": 39.6,
+        "pa": 11.2,
+        "eta": 0.399
+      },
+      {
+        "cfm": 45.0,
+        "pa": 9.18,
+        "eta": 0.346
+      },
+      {
+        "cfm": 50.3,
+        "pa": 6.5,
+        "eta": 0.27
+      },
+      {
+        "cfm": 55.6,
+        "pa": 3.19,
+        "eta": 0.154
+      },
+      {
+        "cfm": 61.0,
+        "pa": -0.37,
+        "eta": 0.0
+      },
+      {
+        "cfm": 66.3,
+        "pa": -4.13,
+        "eta": 0.0
+      },
+      {
+        "cfm": 71.7,
+        "pa": -8.1,
+        "eta": 0.0
+      },
+      {
+        "cfm": 77.0,
+        "pa": -12.28,
+        "eta": 0.0
+      },
+      {
+        "cfm": 82.3,
+        "pa": -16.65,
+        "eta": 0.0
+      },
+      {
+        "cfm": 87.7,
+        "pa": -21.05,
+        "eta": 0.0
+      },
+      {
+        "cfm": 93.0,
+        "pa": -24.7,
+        "eta": 0.0
+      },
+      {
+        "cfm": 98.3,
+        "pa": -27.82,
+        "eta": 0.0
+      },
+      {
+        "cfm": 103.7,
+        "pa": -30.92,
+        "eta": 0.0
+      },
+      {
+        "cfm": 109.0,
+        "pa": -34.18,
+        "eta": 0.0
+      },
+      {
+        "cfm": 114.3,
+        "pa": -37.61,
+        "eta": 0.0
+      }
+    ],
+    "rho": 0.9434067803811061,
+    "nu": 1.5e-05
+  },
+  "preset_ops": {
+    "case": {
+      "load_pa_at_50cfm_sealevel": 8.0,
+      "k_std": 14366.914975756801,
+      "k_scaled": 11294.870834406518,
+      "std_air": {
+        "q_op_cfm": 50.46021852573156,
+        "p_op_pa": 8.147947691726666
+      },
+      "alt_unscaled_load": {
+        "q_op_cfm": 48.294875951256834,
+        "p_op_pa": 7.463664138071314
+      },
+      "alt_scaled_load": {
+        "q_op_cfm": 50.459632451496724,
+        "p_op_pa": 6.405542117518748
+      },
+      "rho_only_unscaled": {
+        "q_op_cfm": 48.32760696722333,
+        "p_op_pa": 7.473784304570922
+      },
+      "rho_only_scaled": {
+        "q_op_cfm": 50.458356798399706,
+        "p_op_pa": 6.405218248875398
+      }
+    },
+    "heatsink": {
+      "load_pa_at_50cfm_sealevel": 20.0,
+      "k_std": 35917.287439392,
+      "k_scaled": 28237.177086016294,
+      "std_air": {
+        "q_op_cfm": 41.0819812554117,
+        "p_op_pa": 13.501833470959987
+      },
+      "alt_unscaled_load": {
+        "q_op_cfm": 37.72764849133733,
+        "p_op_pa": 11.387003685487262
+      },
+      "alt_scaled_load": {
+        "q_op_cfm": 40.95036095731629,
+        "p_op_pa": 10.546860520223436
+      },
+      "rho_only_unscaled": {
+        "q_op_cfm": 37.90482608002926,
+        "p_op_pa": 11.494206721258129
+      },
+      "rho_only_scaled": {
+        "q_op_cfm": 41.085168564323865,
+        "p_op_pa": 10.616414841882872
+      }
+    },
+    "radiator": {
+      "load_pa_at_50cfm_sealevel": 35.0,
+      "k_std": 62855.253018936004,
+      "k_scaled": 49415.05990052852,
+      "std_air": {
+        "q_op_cfm": 33.46976925479071,
+        "p_op_pa": 15.683156355565075
+      },
+      "alt_unscaled_load": {
+        "q_op_cfm": 30.02951689723081,
+        "p_op_pa": 12.62480639113499
+      },
+      "alt_scaled_load": {
+        "q_op_cfm": 33.30069530199279,
+        "p_op_pa": 12.205410368631778
+      },
+      "rho_only_unscaled": {
+        "q_op_cfm": 30.151665828250366,
+        "p_op_pa": 12.727721331058731
+      },
+      "rho_only_scaled": {
+        "q_op_cfm": 33.465713943252645,
+        "p_op_pa": 12.326675742451146
+      }
+    }
+  },
+  "to_standard_air_example": {
+    "p_home_pa": 30.6,
+    "p_std_pa": 38.92276456309366,
+    "factor": 1.2719857700357404
+  },
+  "elapsed_s": 0.5347418689998449
+}

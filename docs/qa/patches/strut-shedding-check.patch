@@ -1,0 +1,120 @@
+diff --git a/fansim/acoustics/shedding.py b/fansim/acoustics/shedding.py
+new file mode 100644
+index 0000000..405255d
+--- /dev/null
++++ b/fansim/acoustics/shedding.py
+@@ -0,0 +1,77 @@
++"""Strut vortex-shedding vs BPF lock-in check (QA lead #45). Math only; opt-in.
++
++f ≈ St · U / t, with t = ``STRUT_THICK_MM`` from :mod:`fansim.cfd.frame` (2.4 mm).
++Strouhal number for a roughly rectangular section is taken from NACA TN 3038
++(Delany & Sorensen 1953, NTRS 19930083675, Public Use Permitted): at subcritical
++Re, rectangular cylinders (fineness 1:2, 1:1, 2:1) had St "close to 0.2". The
++in-tree strut is 8 / 2.4 ≈ 3.3:1 with the long side streamwise; the closest
++published rectangle is 2:1. Roshko, NACA TN 3169 (NTRS 19930083869, Public Use
++Permitted) supplies the f = St U / t framework but measured a circular cylinder,
++a 90° wedge and a normal flat plate — not this rectangle — so we do not use the
++round-cylinder value alone.
++
++Default U is the in-tree Stock mean exit Uz of **2.475 m/s** (case hose,
++``docs/validation/audits/2026-10-10-flow-report-checks.md``). Pass a different
++U to include swirl or free-air estimates. No new CFD. Default Assess / geometry
++paths are unchanged; call :func:`shedding_lock_in` to flag a ±10 % coincidence
++with BPF or a harmonic.
++"""
++from __future__ import annotations
++
++from dataclasses import dataclass
++
++# Keep in sync with fansim.cfd.frame.STRUT_THICK_MM. Do not import that
++# module here: it pulls CadQuery at import time.
++STRUT_THICK_MM = 2.4
++
++# NACA TN 3038, subcritical rectangular cylinders: "close to 0.2"
++ST_RECTANGLE_TN3038 = 0.20
++DEFAULT_U_MPS = 2.475  # Stock mean exit Uz, existing CFD, case hose
++LOCK_IN_FRAC = 0.10
++
++
++@dataclass(frozen=True)
++class SheddingCheck:
++    f_shed_hz: float
++    st: float
++    u_mps: float
++    t_m: float
++    bpf_hz: float
++    nearest_harmonic: int
++    nearest_hz: float
++    rel_err: float
++    lock_in: bool
++
++
++def shedding_frequency(u_mps: float, *, st: float = ST_RECTANGLE_TN3038,
++                       t_mm: float = STRUT_THICK_MM) -> float:
++    """f = St · U / t  [Hz]. ``t_mm`` is the section thickness perpendicular to the flow."""
++    t_m = float(t_mm) / 1000.0
++    if t_m <= 0.0 or u_mps <= 0.0 or st <= 0.0:
++        raise ValueError("st, U and t must be positive")
++    return float(st) * float(u_mps) / t_m
++
++
++def bpf_hz(n_blades: int, rpm: float) -> float:
++    return float(n_blades) * float(rpm) / 60.0
++
++
++def shedding_lock_in(n_blades: int = 9, rpm: float = 2000.0, *,
++                     u_mps: float = DEFAULT_U_MPS,
++                     st: float = ST_RECTANGLE_TN3038,
++                     t_mm: float = STRUT_THICK_MM,
++                     n_harmonics: int = 4,
++                     tol: float = LOCK_IN_FRAC) -> SheddingCheck:
++    """Flag when strut shedding sits within ±tol of BPF or a harmonic."""
++    f = shedding_frequency(u_mps, st=st, t_mm=t_mm)
++    bpf = bpf_hz(n_blades, rpm)
++    best_k, best_err = 1, float("inf")
++    for k in range(1, int(n_harmonics) + 1):
++        err = (f - k * bpf) / (k * bpf)
++        if abs(err) < abs(best_err):
++            best_k, best_err = k, err
++    return SheddingCheck(
++        f_shed_hz=f, st=float(st), u_mps=float(u_mps), t_m=float(t_mm) / 1000.0,
++        bpf_hz=bpf, nearest_harmonic=best_k, nearest_hz=best_k * bpf,
++        rel_err=best_err, lock_in=abs(best_err) <= float(tol),
++    )
+diff --git a/tests/test_shedding.py b/tests/test_shedding.py
+new file mode 100644
+index 0000000..49a6d06
+--- /dev/null
++++ b/tests/test_shedding.py
+@@ -0,0 +1,31 @@
++"""Math-only strut shedding vs BPF check (QA lead #45)."""
++
++from __future__ import annotations
++
++import pytest
++
++from fansim.acoustics.shedding import (
++    DEFAULT_U_MPS, ST_RECTANGLE_TN3038, STRUT_THICK_MM, bpf_hz, shedding_frequency, shedding_lock_in,
++)
++
++
++def test_stock_2000_mean_exit_uz_does_not_lock_in():
++    # 0.20 * 2.475 / 0.0024 = 206.25 Hz; BPF = 300 Hz; 31 % low.
++    c = shedding_lock_in(9, 2000.0, u_mps=DEFAULT_U_MPS)
++    assert STRUT_THICK_MM == 2.4
++    assert c.f_shed_hz == pytest.approx(206.25)
++    assert c.bpf_hz == pytest.approx(300.0)
++    assert c.lock_in is False
++    assert c.nearest_harmonic == 1
++    assert c.st == ST_RECTANGLE_TN3038
++
++
++def test_bpf_and_known_near_miss():
++    assert bpf_hz(9, 2000.0) == 300.0
++    # |U| ≈ 4.015 m/s (62 % swirl KE) → 334.6 Hz, just outside ±10 %.
++    c = shedding_lock_in(9, 2000.0, u_mps=4.01498)
++    assert c.lock_in is False
++    assert c.rel_err == pytest.approx(0.11527, rel=1e-3)
++    # Free-air Uz scaled by CFM (2.963 m/s) at 1800 rpm is inside ±10 % of 270 Hz BPF.
++    assert shedding_frequency(2.9625) == pytest.approx(246.875, rel=1e-3)
++    assert shedding_lock_in(9, 1800.0, u_mps=2.9625).lock_in is True

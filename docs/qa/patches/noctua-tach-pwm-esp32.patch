@@ -1,0 +1,211 @@
+diff --git a/scripts/esp32_noctua_tach_pwm.ino b/scripts/esp32_noctua_tach_pwm.ino
+new file mode 100644
+index 0000000..b78e472
+--- /dev/null
++++ b/scripts/esp32_noctua_tach_pwm.ino
+@@ -0,0 +1,104 @@
++/*
++ * Donor Noctua 4-wire tach + PWM helper for Fan Sim's rig logger.
++ *
++ * Copyright (c) 2026 Fan Sim contributors
++ * SPDX-License-Identifier: MIT
++ *
++ * Verified from the Noctua PWM specifications white paper and the
++ * microcontroller FAQ (facts only, no figures copied):
++ *   - tach: 2 pulses per revolution, open-collector. rpm = f_Hz * 60 / 2
++ *   - PWM: target 25 kHz, acceptable 21–28 kHz; duty below 20 % is
++ *     undefined; no PWM signal means full speed. Do not put 12 V or 24 V
++ *     on the PWM or tach pin. Logic high is 3.3 V or 5 V; VIL = 0.8 V;
++ *     PWM pin Imax = 5 mA, VMax = 5.25 V.
++ *
++ * Wiring (typical Noctua colours; chromax leads are not colour-coded):
++ *   Black  -> ESP32 GND  and  12 V supply GND  (common ground)
++ *   Yellow -> 12 V supply only (not the ESP32 3.3/5 V pin)
++ *   Green  -> TACH_PIN (GPIO 26) with the internal pull-up, or an
++ *             external ~1 kΩ pull-up to 3.3 V. Optional 1 µF
++ *             non-polarised from this wire to GND for quieter readings.
++ *   Blue   -> PWM_PIN (GPIO 25)
++ *
++ * Flash with the Arduino-ESP32 core (2.x or 3.x). Open the serial
++ * monitor at 115200 baud, or:
++ *   uv run python scripts/rig_logger.py --out runs/rig.csv --source esp32 --serial /dev/ttyUSB0
++ *
++ * The sketch prints lines the logger already accepts, e.g.  tach=2000
++ * Send a line  duty=40  to change the PWM duty cycle (0–100).
++ *
++ * One-time cross-check: compare this tach_rpm against lead 27's
++ * phone-mic blade-pass rpm (docs/qa/notes/lead-27-bpf_rpm_sketch.py)
++ * or against a laser tach, then the laser can stay optional.
++ */
++
++#include <Arduino.h>
++
++static const int PWM_PIN = 25;
++static const int TACH_PIN = 26;
++static const int PWM_FREQ_HZ = 25000;
++static const int PWM_RES_BITS = 8;   // 0–255 counts
++static const int PWM_CHANNEL = 0;    // used on Arduino-ESP32 2.x
++static const uint32_t REPORT_MS = 500;
++static const int PULSES_PER_REV = 2;
++
++volatile uint32_t tach_pulses = 0;
++
++void IRAM_ATTR on_tach() {
++  tach_pulses++;
++}
++
++static void pwm_write_duty(int duty_pct) {
++  if (duty_pct < 0) duty_pct = 0;
++  if (duty_pct > 100) duty_pct = 100;
++  int counts = (duty_pct * ((1 << PWM_RES_BITS) - 1) + 50) / 100;
++#if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
++  ledcWrite(PWM_PIN, counts);
++#else
++  ledcWrite(PWM_CHANNEL, counts);
++#endif
++}
++
++void setup() {
++  Serial.begin(115200);
++  pinMode(TACH_PIN, INPUT_PULLUP);
++  attachInterrupt(digitalPinToInterrupt(TACH_PIN), on_tach, RISING);
++
++#if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
++  ledcAttach(PWM_PIN, PWM_FREQ_HZ, PWM_RES_BITS);
++#else
++  ledcSetup(PWM_CHANNEL, PWM_FREQ_HZ, PWM_RES_BITS);
++  ledcAttachPin(PWM_PIN, PWM_CHANNEL);
++#endif
++  pwm_write_duty(100);  // start at full duty; no-signal would also be full speed
++  Serial.println("# esp32_noctua_tach_pwm ready  (send duty=0..100)");
++}
++
++void loop() {
++  static uint32_t last_ms = 0;
++  static int duty = 100;
++  uint32_t now = millis();
++
++  while (Serial.available()) {
++    String line = Serial.readStringUntil('\n');
++    line.trim();
++    if (line.startsWith("duty=")) {
++      duty = line.substring(5).toInt();
++      pwm_write_duty(duty);
++    }
++  }
++
++  if (now - last_ms >= REPORT_MS) {
++    noInterrupts();
++    uint32_t pulses = tach_pulses;
++    tach_pulses = 0;
++    interrupts();
++    float dt = (now - last_ms) / 1000.0f;
++    last_ms = now;
++    float hz = (dt > 0.0f) ? (pulses / dt) : 0.0f;
++    int rpm = (int)((hz * 60.0f) / PULSES_PER_REV + 0.5f);
++    // rig_logger.py --serial already maps tach= and tach_rpm= to tach_rpm
++    Serial.print("tach=");
++    Serial.println(rpm);
++  }
++}
+diff --git a/validation/rig.md b/validation/rig.md
+index e0995c1..aaf8b9a 100644
+--- a/validation/rig.md
++++ b/validation/rig.md
+@@ -99,7 +99,7 @@ fixture* identical between stock impeller vs printed designs.
+ |------------|------|
+ | A12x25 frame+motor + PSU | Drive unit |
+ | Printed impeller (export STL) | Test article |
+-| Laser tach + tape | RPM truth |
++| Laser tach + tape, or donor-motor tach via ESP32 | RPM truth (laser optional after a one-time cross-check) |
+ | CFM anemometer | Airflow |
+ | Phone dB app + stand | Relative noise |
+ | Scale | Impeller mass |
+@@ -125,28 +125,31 @@ project optimizes for (the honest north star).
+ ## Shopping list (low-cost — ranked)
+ 
+ **Already have:** used A12x25, PSU, printer + filament, **scales**, **phone dB(A) app**.
+-**Maybe have:** ESP32 DevKit (check drawer before buying — only needed later for serial logging).
++**Maybe have:** ESP32 DevKit (check drawer before buying — used for donor-motor tach/PWM and `rig_logger.py --serial`).
+ 
+ Links below were **HTTP-checked live on 2026-09-30**. Amazon ASINs still rotate — if a
+ `/dp/` page 404s, use the **search** link in the same row.
+ Machine-readable copy: [`hardware_bom.csv`](hardware_bom.csv).
+ 
+-### Still buy (~$45–60 now; +~$36 soon)
++### Still buy (~$27–37 now if the ESP32 is already in the drawer; +~$36 soon)
+ 
+ | # | Item | ~$ | Buy link (checked) | If link dies |
+ |---|------|----|--------------------|--------------|
+-| 1 | Laser tachometer | 15–25 | [Wihsentech ~$21](https://www.amazon.com/dp/B0DBM7FJ58) · [NEIKO 20713A](https://www.amazon.com/Neiko-20713A-Digital-Tachometer-Contact/dp/B000I5LDVC) | [search: laser tach](https://www.amazon.com/s?k=non+contact+laser+tachometer) |
+ | 2 | CFM anemometer | 27–37 | [BTMETER BT-6000GH](https://www.amazon.com/dp/B0D2HGR4QH) | [search: HoldPeak 866B](https://www.amazon.com/s?k=HoldPeak+866B+anemometer) · [search: CFM anemometer](https://www.amazon.com/s?k=CFM+anemometer+handheld) |
+ | 3 | Dual-port manometer (**Pa** unit) | 35–45 | [DANOPLUS DP-103 ~$36](https://www.amazon.com/dp/B0B12T9BBC) | [search: digital manometer Pa](https://www.amazon.com/s?k=digital+manometer+differential+Pa+HVAC) |
+ 
+ Without matched RPM, CFM/Pa cannot calibrate. **Do not buy** another scale or sound meter.
+ 
++The laser tachometer moves to Optional once the donor-motor tach (below) has been
++cross-checked once. Until that check, a laser tach is still a fine way to set 2000 rpm.
++
+ ### Optional / defer
+ 
+ | Item | ~$ | Buy link (checked) | When |
+ |------|----|--------------------|------|
+ | USB-C watt meter | 12–20 | [USB-C watt meter](https://www.amazon.com/dp/B0D95QZ9T4) · [search](https://www.amazon.com/s?k=USB-C+power+meter+watt) | Only if fan is USB-C powered |
+-| ESP32 DevKit | 8–15 | [ESP32-DevKitC-VE ~$11](https://www.amazon.com/dp/B087TNPQCV) · [search](https://www.amazon.com/s?k=ESP32+DevKitC) | Only if you **don’t** already have one; later `rig_logger.py --serial` |
++| ESP32 DevKit | 8–15 | [ESP32-DevKitC-VE ~$11](https://www.amazon.com/dp/B087TNPQCV) · [search](https://www.amazon.com/s?k=ESP32+DevKitC) | Only if you **don’t** already have one; donor-motor tach/PWM + `rig_logger.py --serial` |
++| Laser tachometer | 15–25 | [Wihsentech ~$21](https://www.amazon.com/dp/B0DBM7FJ58) · [NEIKO 20713A](https://www.amazon.com/Neiko-20713A-Digital-Tachometer-Contact/dp/B000I5LDVC) | Optional after a one-time cross-check of the donor-motor tach |
+ | Sensirion SDP810-500PA | 30–45 | [Sensirion SDP810-500Pa](https://www.sensirion.com/products/catalog/SDP810-500Pa) | Later automated ΔP — manometer first |
+ | DIY plenum + orifice plates | 10–30 | (foam-core / printed) | After single-point works (§20.7) |
+ 
+@@ -180,6 +183,23 @@ Older CSVs with only `rpm,cfm,static_pressure_pa,noise_dba[,source,notes]` still
+ 
+ ### Logger CLI
+ ```text
++### Donor-motor tach and 25 kHz PWM (lead 48)
++
++The printed impeller runs on the **donor Noctua motor**, which already reports
++speed on the green tach wire (2 pulses per revolution; rpm = frequency in Hz
++× 60 ÷ 2) and accepts a 25 kHz PWM signal on the blue wire (acceptable
++21–28 kHz). Facts verified from Noctua's PWM specifications white paper and
++the microcontroller FAQ. Sketch: [`scripts/esp32_noctua_tach_pwm.ino`](../scripts/esp32_noctua_tach_pwm.ino)
++(MIT). It prints `tach=…` lines that `scripts/rig_logger.py --serial` already
++maps to `tach_rpm`, and it accepts `duty=0..100` on the serial port. Share
++grounds; power the yellow wire from the 12 V supply, not the ESP32. Do not
++put 12 V on the PWM or tach pin.
++
++One-time cross-check: compare `tach_rpm` against lead 27's phone-mic
++blade-pass rpm (`docs/qa/notes/lead-27-bpf_rpm_sketch.py`) or against a
++laser tach. After they agree, the laser can stay on the optional list.
++Default `rig_logger.py` behaviour is unchanged.
++
+ # Piped / interactive key=value lines (stdin; no pyserial required)
+ echo rpm=2000,dp=12.3,cfm=45,noise=38,restriction=plate3 | uv run python scripts/rig_logger.py --out runs/rig.csv --source sdp810
+ 
+diff --git a/docs/validation/first_print_measure_plan.md b/docs/validation/first_print_measure_plan.md
+index 2e80cf1..d1b71c6 100644
+--- a/docs/validation/first_print_measure_plan.md
++++ b/docs/validation/first_print_measure_plan.md
+@@ -107,7 +107,7 @@ silently baked into the predicted CFM or dB.
+ 
+ ## Session checklist (with `validation/rig.md` §First session recipe)
+ 
+-1. Tach and anemometer on hand (buy list: rig.md §Shopping list, ~$45–60).
++1. Tach and anemometer on hand. Preferred tach: the donor-motor sense wire via the ESP32 sketch (`scripts/esp32_noctua_tach_pwm.ino`) into `scripts/rig_logger.py --serial`. Cross-check `tach_rpm` once against lead 27 phone-mic rpm (`docs/qa/notes/lead-27-bpf_rpm_sketch.py`) or a laser tach; after that the laser is optional. Anemometer remains on the buy list (rig.md §Shopping list).
+ 2. A on the donor frame → set 2000 rpm by tach → 3 × 10 s anemometer readings → noise at 1 m
+    (relative only).
+ 3. Swap to B on the **same** frame, pose, sleeve and room → same 2000 rpm → 3 × 10 s → noise →
+diff --git a/validation/hardware_bom.csv b/validation/hardware_bom.csv
+index 0ac4ea7..76d5987 100644
+--- a/validation/hardware_bom.csv
++++ b/validation/hardware_bom.csv
+@@ -4,8 +4,8 @@ priority_rank,buy_now,category,item,approx_usd_low,approx_usd_high,example_produ
+ 0,owned,already_have,3D printer + PLA/PETG,0,0,Existing printer,,,,,2026-09-30,yes,Export print-ready STL from cockpit (Fit hub/frame on).,owned
+ 0,owned,already_have,Pocket gram scale (any 0.1 g or better),0,0,Existing kitchen/jewelry scales,,,,,2026-09-30,yes,User already has multiple scales — skip buying ASTRO-500/etc.,owned
+ 0,owned,already_have,Phone dB(A) app (fixed 1 m),0,0,Existing phone app,,,,,2026-09-30,yes_relative_only,Relative A/B only — not calibrated absolute. Same phone/distance/room.,owned
+-0,maybe_owned,already_have,ESP32 DevKit,0,0,Check junk drawer / prior kits,https://www.amazon.com/dp/B087TNPQCV,Amazon search: ESP32 DevKitC,https://www.amazon.com/s?k=ESP32+DevKitC,https://www.amazon.com/s?k=ESP32+DevKitC,2026-09-30,maybe_later,User may already have one — confirm before buying. Only needed for rig_logger.py --serial later.,check_drawer
+-1,buy_now,must_have,Non-contact laser tachometer,15,25,Wihsentech laser tach 2.5-99999 RPM (~$21),https://www.amazon.com/dp/B0DBM7FJ58,NEIKO 20713A laser tach,https://www.amazon.com/Neiko-20713A-Digital-Tachometer-Contact/dp/B000I5LDVC,https://www.amazon.com/s?k=non+contact+laser+tachometer,2026-09-30,yes,"CRITICAL: match sim RPM. Reflective tape on hub/blade. Links re-checked live 2026-09-30.",buy
++0,maybe_owned,already_have,ESP32 DevKit,0,0,Check junk drawer / prior kits,https://www.amazon.com/dp/B087TNPQCV,Amazon search: ESP32 DevKitC,https://www.amazon.com/s?k=ESP32+DevKitC,https://www.amazon.com/s?k=ESP32+DevKitC,2026-11-15,yes,"Preferred rpm path once wired: donor-motor tach (2 pulses/rev) + 25 kHz PWM (scripts/esp32_noctua_tach_pwm.ino). Prints tach= lines for rig_logger.py --serial. Check the drawer before buying.",check_drawer
++1,optional,optional,Non-contact laser tachometer,15,25,Wihsentech laser tach 2.5-99999 RPM (~$21),https://www.amazon.com/dp/B0DBM7FJ58,NEIKO 20713A laser tach,https://www.amazon.com/Neiko-20713A-Digital-Tachometer-Contact/dp/B000I5LDVC,https://www.amazon.com/s?k=non+contact+laser+tachometer,2026-11-15,maybe,"Optional after a one-time cross-check of the donor-motor tach (lead 48) against lead 27 phone-mic rpm or this laser. Still useful as a backup. Reflective tape on hub/blade. Links originally checked 2026-09-30.",optional
+ 2,buy_now,must_have,Handheld anemometer with CFM mode,27,37,BTMETER BT-6000GH CFM anemometer,https://www.amazon.com/dp/B0D2HGR4QH,HoldPeak / BTMETER CFM search (866B / BT-100 class ~$33),https://www.amazon.com/s?k=HoldPeak+866B+anemometer,https://www.amazon.com/s?k=CFM+anemometer+handheld,2026-09-30,yes,"Primary free-air CFM. Enter duct area carefully; same fixture every run.",buy
+ 3,buy_soon,must_have,Dual-port digital manometer (Pa / inH2O),35,45,DANOPLUS DP-103 manometer (~$36; has Pa),https://www.amazon.com/dp/B0B12T9BBC,Amazon search: digital manometer Pa,https://www.amazon.com/s?k=digital+manometer+differential+Pa+HVAC,https://www.amazon.com/s?k=digital+manometer+differential+Pa+HVAC,2026-09-30,yes,"Static / differential Pa for loaded points. Prefer handheld over SDP810. Use Pa mode for ingest.",buy
+ 4,defer,pq_rig_v2,DIY plenum / sealed box + orifice plates,10,30,Foam-core / plywood / PETG printed plates,,,,,2026-09-30,yes_later,After tach+anemometer+manometer work (§20.7 sweep).,diy_later

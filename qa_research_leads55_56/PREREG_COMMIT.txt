@@ -1,0 +1,5 @@
+e799383a28f84e6f99d21f6c56069387e52b2e8c
+branch: prereg/research-leads55-56
+worktree: /workspace/fansim/qa/prereg_wt_leads55-56
+committed: 2026-11-16 09:41:23 -0700 (9:41 AM MST, America/Denver)
+before any prototype re-run, FAN-01 LDA readout, or K1 implementation

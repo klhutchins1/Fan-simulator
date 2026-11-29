@@ -1,0 +1,177 @@
+{
+  "batch": "leads46-48",
+  "date": "2026-11-15",
+  "master": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "prereg_branch": "prereg/research-leads46-48",
+  "prereg_commit": "a114efd927996b5668f967bfd760f4ab2b27a756",
+  "prereg_written": "2026-11-15 09:40:41 -0700 (11:40:41 AM EST, America/New_York)",
+  "not_sent_for_placement": true,
+  "validation_paths": "validation/rig.md and validation/hardware_bom.csv (not src/validation/ on eeb0e2d)",
+  "leads": {
+    "46": {
+      "status": "blocked pending rank test",
+      "effort": "S-M",
+      "patch": "co-kriging-surrogate.patch",
+      "synthetic": {
+        "n_cheap": 11,
+        "n_expensive": 4,
+        "n_test": 81,
+        "rho_hat": 0.5334221013559907,
+        "rmse_two_level": 3.9340609158444937,
+        "rmse_hf_only": 4.4380928622456715,
+        "rmse_cheap_as_high": 6.146436681617785,
+        "max_abs_two_level": 9.223376231810715,
+        "max_abs_hf_only": 10.398425198723393,
+        "rmse_reduction_vs_hf_only_pct": 11.356949078035694
+      },
+      "synthetic_2d": {
+        "n_cheap": 24,
+        "n_expensive": 6,
+        "n_test": 80,
+        "rho_hat": 1.1480538276513028,
+        "rmse_two_level": 0.017034215984827218,
+        "rmse_hf_only": 0.2244484313106183,
+        "rmse_reduction_vs_hf_only_pct": 92.41063264048692
+      },
+      "audit4_rank": {
+        "source": "docs/validation/audits/bem_vs_cfd_audit4.json (committed; numbers recomputed)",
+        "n": 7,
+        "spearman": 0.7142857142857144,
+        "pvalue": 0.07134356146753766,
+        "top3_cfd": [
+          "opt_run1_t9005",
+          "stock_v1",
+          "stock_v2"
+        ],
+        "top3_bem": [
+          "opt_run1_t9006",
+          "opt_run1_t9008",
+          "stock_v1"
+        ],
+        "top3_overlap": 1,
+        "pairs": [
+          {
+            "id": "stock_v2",
+            "bem_cfm": 58.0,
+            "cfd_cfm": 56.5,
+            "mesh": "complete setup"
+          },
+          {
+            "id": "stock_v1",
+            "bem_cfm": 61.9,
+            "cfd_cfm": 77.4,
+            "mesh": "complete setup"
+          },
+          {
+            "id": "opt_run1_t9000",
+            "bem_cfm": 57.6,
+            "cfd_cfm": 51.72,
+            "mesh": "optimizer default mesh"
+          },
+          {
+            "id": "opt_run1_t9005",
+            "bem_cfm": 58.4,
+            "cfd_cfm": 67.201,
+            "mesh": "optimizer default mesh"
+          },
+          {
+            "id": "opt_run1_t9006",
+            "bem_cfm": 60.7,
+            "cfd_cfm": 52.483,
+            "mesh": "optimizer default mesh"
+          },
+          {
+            "id": "opt_run1_t9008",
+            "bem_cfm": 61.1,
+            "cfd_cfm": 55.11,
+            "mesh": "optimizer default mesh"
+          },
+          {
+            "id": "opt_run1_t9012",
+            "bem_cfm": 42.6,
+            "cfd_cfm": 27.42,
+            "mesh": "optimizer default mesh"
+          }
+        ],
+        "without_t9012": {
+          "n": 6,
+          "spearman": 0.5428571428571429,
+          "pvalue": 0.26570262390670546
+        },
+        "informal_eval_rank_reading": "would_pass_rho_ge_0.6",
+        "caveats": [
+          "Stock rows used the complete ring+frame+layers mesh; optimizer rows used the optimizer default mesh",
+          "These are historical BEM vs CFD CFM pairs, not a fresh eval_rank_vs_cfd.py run (that script also needs axial-force-pressure.diff and a designs.csv with geometry)",
+          "Dropping one outlier (t9012) drops Spearman from 0.714 to 0.543",
+          "p-value on n=7 is 0.071 (not significant at 0.05)",
+          "top-3 overlap is only 1"
+        ]
+      },
+      "catalog": [
+        {
+          "path": "/workspace/fansim/src/catalog/catalog.db",
+          "exists": true,
+          "n_designs": 0,
+          "size_bytes": 12288
+        },
+        {
+          "path": "/workspace/fansim/repo/catalog/catalog.db",
+          "exists": true,
+          "n_designs": 0,
+          "size_bytes": 12288
+        }
+      ],
+      "kimball_command": "uv run python handoff/2026-10-09_from-qa/eval_rank_vs_cfd.py designs.csv --out runs/eval_rank_vs_cfd.json",
+      "kimball_command_requires": "axial-force-pressure.diff applied; designs.csv with design_id,cfd_free_cfm,geometry (or flat / flat-param columns)"
+    },
+    "47": {
+      "status": "worth-it/proposed",
+      "effort": "S",
+      "patch": "inlet-clearance-warning.patch",
+      "clearance_mm_120_class": 18.0,
+      "clearance_mm_stock_tip_54_5": 16.349999999999998,
+      "purdue_plate_mm": [
+        15,
+        20,
+        25,
+        30
+      ],
+      "advisory_only": true
+    },
+    "48": {
+      "status": "worth-it/proposed",
+      "effort": "S",
+      "patch": "noctua-tach-pwm-esp32.patch",
+      "verified": {
+        "pulses_per_revolution": 2,
+        "rpm_formula": "frequency_Hz * 60 / 2",
+        "example": "80 Hz -> 2400 rpm",
+        "pwm_target_khz": 25,
+        "pwm_acceptable_khz": [
+          21,
+          28
+        ],
+        "duty_below_20_percent": "undefined (most fans still run; some stay at minimum speed at 0%)",
+        "no_pwm_signal": "full speed",
+        "tach_output": "open collector",
+        "pwm_input": "open collector / CMOS inverter; fan has internal pull-up to 3.3 or 5 V",
+        "logic_high": "3.3 V or 5 V",
+        "logic_low_max_V": 0.8,
+        "pwm_imax_mA": 5,
+        "pwm_vmax_V": 5.25,
+        "do_not_put_12V_on_pwm": true,
+        "faq_optional_tach_pullup": "about 1 kOhm",
+        "faq_optional_decoupling": "1 uF non-polarised, RPM to Ground",
+        "wire_colours_typical": {
+          "black": "Ground",
+          "yellow": "Power (5/12/24 V depending on model)",
+          "green": "RPM / tach",
+          "blue": "PWM"
+        }
+      },
+      "cross_check": "one-time vs lead 27 phone-mic rpm (docs/qa/notes/lead-27-bpf_rpm_sketch.py on eeb0e2d)"
+    }
+  },
+  "git_apply_check": "each patch alone, and all three together, ok; clone restored",
+  "unit_tests": "tests/test_cokriging.py + tests/test_inlet_clearance.py: 6 passed in 0.51s"
+}

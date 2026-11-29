@@ -1,0 +1,215 @@
+diff --git a/fansim/acoustics/wake.py b/fansim/acoustics/wake.py
+new file mode 100644
+index 0000000..bb09a95
+--- /dev/null
++++ b/fansim/acoustics/wake.py
+@@ -0,0 +1,169 @@
++"""Majjigi & Gliebe 1984 rotor-wake deficit and semiwidth (QA lead #34).
++
++Formulas are Eqs. (2)–(4) of NASA CR-174849 (NTRS 19850018357), Distribution
++Limits Public, U.S. Government work, public use permitted. We implement the
++maths and do not copy figures.
++
++Fitted to larger, faster research rotors than a 120 mm PC fan: the *trend*
++(weaker tone at larger gap, stronger tone at higher section drag) is more
++trustworthy than an absolute dB. The report's intended rotor–stator spacing
++is 0.5–5.0 chords; a PC-fan gap of a few millimetres is s/c ≪ 0.5 (near-wake).
++
++Tip-vortex and turbulence-spectrum parts of the report are parked (effort M).
++
++The optional ``strut_tone_level_db`` hook uses lead 30's lift proxy when
++``fansim.acoustics.strut_gust`` is present. The Majjigi deficit is already
++evaluated at station s, so the lead-30 exponential is *not* applied again
++(``gap_mm=0`` in the proxy). Default app behaviour is unchanged: this module
++is not imported from ``acoustics/__init__.py``.
++"""
++from __future__ import annotations
++
++import math
++from dataclasses import dataclass
++
++# Eq. (4) numerator slope: the scanned PDF is messy; 0.365 reproduces the
++# report's worked example (s/c=0.5, CD=0.02 → Wdc/Wo=0.1663) to <0.1%.
++_EQ4_A = 0.365
++_EQ4_B = 1.95
++_EQ4_C = 7.65
++
++__all__ = [
++    "WakeProps",
++    "wake_centerline_deficit",
++    "wake_semiwidth_over_spacing",
++    "wake_semiwidth_over_chord",
++    "majjigi_wake",
++    "axial_gap_to_streamwise",
++    "strut_tone_level_db",
++]
++
++
++@dataclass(frozen=True)
++class WakeProps:
++    """Wake at one streamwise station."""
++
++    s_over_c: float
++    cd: float
++    deficit: float           # Wdc / Wo
++    semiwidth_over_S: float  # δ / S, capped at 0.5
++    semiwidth_over_c: float  # δ / c from Eq. (3)
++    semiwidth_mm: float
++    spacing_mm: float
++    chord_mm: float
++    s_mm: float
++
++
++def wake_semiwidth_over_spacing(s_over_c: float, cd: float) -> float:
++    """Eq. (2): δ/S vs (s/c) Cd^{1/8}. High-solidity form; capped at 0.5 (merger)."""
++    cd = max(float(cd), 1e-12)
++    x = float(s_over_c) * cd ** 0.125
++    y = (0.31875 * x + 0.048) / (0.268125 * x + 1.0)
++    return float(min(y, 0.5))
++
++
++def wake_semiwidth_over_chord(s_over_c: float, cd: float) -> float:
++    """Eq. (3): δ/c vs (s/c) Cd^{1/8}."""
++    cd = max(float(cd), 1e-12)
++    x = float(s_over_c) * cd ** 0.125
++    return float((0.2375 * x + 0.034125) / (0.357 * x + 1.0))
++
++
++def wake_centerline_deficit(s_over_c: float, cd: float) -> float:
++    """Eq. (4): (Wdc/Wo) / Cd^{1/4} = (0.365 (s/c) + 1.95) / (7.65 (s/c) + 1)."""
++    cd = max(float(cd), 1e-12)
++    s_c = max(float(s_over_c), 0.0)
++    y = (_EQ4_A * s_c + _EQ4_B) / (_EQ4_C * s_c + 1.0)
++    return float(y * cd ** 0.25)
++
++
++def majjigi_wake(*, s_mm: float, chord_mm: float, spacing_mm: float, cd: float) -> WakeProps:
++    """Wake deficit and semiwidth at streamwise distance ``s_mm`` from the TE."""
++    s_c = float(s_mm) / max(float(chord_mm), 1e-9)
++    d_over_S = wake_semiwidth_over_spacing(s_c, cd)
++    return WakeProps(
++        s_over_c=s_c,
++        cd=float(cd),
++        deficit=wake_centerline_deficit(s_c, cd),
++        semiwidth_over_S=d_over_S,
++        semiwidth_over_c=wake_semiwidth_over_chord(s_c, cd),
++        semiwidth_mm=d_over_S * float(spacing_mm),
++        spacing_mm=float(spacing_mm),
++        chord_mm=float(chord_mm),
++        s_mm=float(s_mm),
++    )
++
++
++def axial_gap_to_streamwise(gap_mm: float, stagger_from_tangential_deg: float) -> float:
++    """Convert an axial rotor–strut gap to streamwise s.
++
++    Stagger is measured from the tangential plane (fansim convention), so the
++    axial direction cosine is ``sin(stagger)``. Floored at 0.2 so a nearly
++    tangential blade does not explode s.
++    """
++    sin_ax = max(math.sin(math.radians(float(stagger_from_tangential_deg))), 0.2)
++    return float(gap_mm) / sin_ax
++
++
++def strut_tone_level_db(
++    wake: WakeProps,
++    *,
++    U_mps: float,
++    skew_deg: float = 0.0,
++    strut_chord_mm: float = 8.0,
++    span_mm: float = 33.0,
++    bpf_hz: float = 300.0,
++    rho: float = 1.2,
++    ref_lift: float | None = None,
++) -> float:
++    """dB re ``ref_lift`` from lead 30's Sears lift proxy and this wake.
++
++    Requires lead 30's ``fansim.acoustics.strut_gust`` (amiet-strut-tone.patch).
++    Pass a single ``ref_lift`` (e.g. the proxy at 0.5 mm gap, Stock Cd) so
++    comparisons across gap and loading share an absolute scale.
++    """
++    try:
++        from fansim.acoustics.strut_gust import _lift_proxy
++    except ImportError as exc:  # pragma: no cover
++        raise ImportError(
++            "strut_tone_level_db needs lead 30's fansim.acoustics.strut_gust "
++            "(apply docs/qa/patches/amiet-strut-tone.patch)."
++        ) from exc
++    lift = _lift_proxy(
++        gap_mm=0.0,
++        skew_deg=skew_deg,
++        strut_chord_mm=strut_chord_mm,
++        span_mm=span_mm,
++        U_mps=float(U_mps),
++        bpf_hz=bpf_hz,
++        w0_over_U=wake.deficit,
++        wake_width_mm=max(wake.semiwidth_mm, 1e-6),
++        rho=rho,
++    )
++    if ref_lift is None:
++        raise ValueError("pass ref_lift (lift at a stated baseline gap/Cd) for an absolute scale")
++    if lift <= 0 or ref_lift <= 0:
++        return float("-inf")
++    return 20.0 * math.log10(lift / ref_lift)
++
++
++def lift_proxy(wake: WakeProps, *, U_mps: float, **kwargs) -> float:
++    """Lead-30 lift proxy (Newtons-ish) for this already-evaluated wake. See strut_tone_level_db."""
++    try:
++        from fansim.acoustics.strut_gust import _lift_proxy
++    except ImportError as exc:  # pragma: no cover
++        raise ImportError(
++            "lift_proxy needs lead 30's fansim.acoustics.strut_gust "
++            "(apply docs/qa/patches/amiet-strut-tone.patch)."
++        ) from exc
++    kw = dict(
++        skew_deg=0.0, strut_chord_mm=8.0, span_mm=33.0, bpf_hz=300.0, rho=1.2,
++    )
++    kw.update(kwargs)
++    return _lift_proxy(
++        gap_mm=0.0,
++        w0_over_U=wake.deficit,
++        wake_width_mm=max(wake.semiwidth_mm, 1e-6),
++        U_mps=float(U_mps),
++        **kw,
++    )
+diff --git a/tests/test_wake.py b/tests/test_wake.py
+new file mode 100644
+index 0000000..18d8ee2
+--- /dev/null
++++ b/tests/test_wake.py
+@@ -0,0 +1,34 @@
++"""Majjigi & Gliebe wake (QA lead #34). Formula checks; no CFD."""
++from __future__ import annotations
++
++from fansim.acoustics.wake import (
++    majjigi_wake,
++    wake_centerline_deficit,
++    wake_semiwidth_over_spacing,
++)
++
++
++def test_eq4_matches_report_worked_example():
++    f = wake_centerline_deficit(0.5, 0.02)
++    assert abs(f - 0.1663) / 0.1663 < 0.001
++
++
++def test_deficit_decays_and_width_grows_with_distance():
++    c, s, cd = 25.0, 27.0, 0.05
++    near = majjigi_wake(s_mm=1.0, chord_mm=c, spacing_mm=s, cd=cd)
++    far = majjigi_wake(s_mm=8.0, chord_mm=c, spacing_mm=s, cd=cd)
++    assert far.deficit < near.deficit
++    assert far.semiwidth_mm > near.semiwidth_mm
++    assert far.semiwidth_over_S <= 0.5
++
++
++def test_higher_cd_is_a_deeper_deficit():
++    a = wake_centerline_deficit(0.2, 0.03)
++    b = wake_centerline_deficit(0.2, 0.06)
++    assert b > a
++
++
++def test_semiwidth_is_capped_at_half_spacing():
++    # Far downstream + high Cd still cannot exceed merger.
++    y = wake_semiwidth_over_spacing(20.0, 0.2)
++    assert y == 0.5

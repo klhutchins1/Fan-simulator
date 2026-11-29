@@ -1,0 +1,5 @@
+branch: prereg/research-leads37-38
+commit: 30d244c6155d85f470c3656ddf1f3b8718113f7a
+worktree: /workspace/fansim/qa/prereg_wt_leads37-38 (separate from prereg_r6 working tree)
+parent repo: /workspace/fansim/qa/prereg_r6
+written: 2026-11-12 09:37:35 America/Denver, before any prototype

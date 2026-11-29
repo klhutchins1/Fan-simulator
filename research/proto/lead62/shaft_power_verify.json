@@ -1,0 +1,958 @@
+{
+  "eeb0e2d_n40": {
+    "label": "eeb0e2d_n40",
+    "path": "/workspace/fansim/repo-leads3941/config/problems/a12x25_reference.yaml",
+    "n_points": 40,
+    "free_cfm": 60.4,
+    "shutoff_pa": 40.2,
+    "peak_power_w": 0.73,
+    "peak_power_cfm": 48.3,
+    "near_shutoff_flow_cfm": 2.3,
+    "near_shutoff_power_w": 0.08,
+    "near_shutoff_dp_pa": 34.16,
+    "curve_peak_efficiency": 0.544,
+    "curve_peak_eff_cfm": 10.9,
+    "samples": [
+      {
+        "ask": 2.3,
+        "flow_cfm": 2.3,
+        "power_w": 0.08,
+        "dp_pa": 34.16,
+        "eta": 0.48
+      },
+      {
+        "ask": 13,
+        "flow_cfm": 13.8,
+        "power_w": 0.23,
+        "dp_pa": 19.51,
+        "eta": 0.54
+      },
+      {
+        "ask": 29,
+        "flow_cfm": 28.1,
+        "power_w": 0.46,
+        "dp_pa": 16.58,
+        "eta": 0.479
+      },
+      {
+        "ask": 45,
+        "flow_cfm": 45.4,
+        "power_w": 0.72,
+        "dp_pa": 11.45,
+        "eta": 0.341
+      },
+      {
+        "ask": 56,
+        "flow_cfm": 56.9,
+        "power_w": 0.68,
+        "dp_pa": 3.04,
+        "eta": 0.12
+      }
+    ],
+    "all": [
+      {
+        "cfm": 2.3,
+        "pa": 34.16,
+        "power_w": 0.08,
+        "eta": 0.48
+      },
+      {
+        "cfm": 5.2,
+        "pa": 26.54,
+        "power_w": 0.12,
+        "eta": 0.526
+      },
+      {
+        "cfm": 8.0,
+        "pa": 22.92,
+        "power_w": 0.16,
+        "eta": 0.54
+      },
+      {
+        "cfm": 10.9,
+        "pa": 20.84,
+        "power_w": 0.2,
+        "eta": 0.544
+      },
+      {
+        "cfm": 13.8,
+        "pa": 19.51,
+        "power_w": 0.23,
+        "eta": 0.54
+      },
+      {
+        "cfm": 16.7,
+        "pa": 18.59,
+        "power_w": 0.27,
+        "eta": 0.533
+      },
+      {
+        "cfm": 19.5,
+        "pa": 17.93,
+        "power_w": 0.32,
+        "eta": 0.523
+      },
+      {
+        "cfm": 22.4,
+        "pa": 17.4,
+        "power_w": 0.36,
+        "eta": 0.51
+      },
+      {
+        "cfm": 25.3,
+        "pa": 16.98,
+        "power_w": 0.41,
+        "eta": 0.495
+      },
+      {
+        "cfm": 28.1,
+        "pa": 16.58,
+        "power_w": 0.46,
+        "eta": 0.479
+      },
+      {
+        "cfm": 31.0,
+        "pa": 16.19,
+        "power_w": 0.51,
+        "eta": 0.461
+      },
+      {
+        "cfm": 33.9,
+        "pa": 15.69,
+        "power_w": 0.57,
+        "eta": 0.442
+      },
+      {
+        "cfm": 36.8,
+        "pa": 15.04,
+        "power_w": 0.62,
+        "eta": 0.422
+      },
+      {
+        "cfm": 39.6,
+        "pa": 14.24,
+        "power_w": 0.67,
+        "eta": 0.399
+      },
+      {
+        "cfm": 42.5,
+        "pa": 12.97,
+        "power_w": 0.7,
+        "eta": 0.373
+      },
+      {
+        "cfm": 45.4,
+        "pa": 11.45,
+        "power_w": 0.72,
+        "eta": 0.341
+      },
+      {
+        "cfm": 48.3,
+        "pa": 9.69,
+        "power_w": 0.73,
+        "eta": 0.303
+      },
+      {
+        "cfm": 51.1,
+        "pa": 7.66,
+        "power_w": 0.72,
+        "eta": 0.255
+      },
+      {
+        "cfm": 54.0,
+        "pa": 5.4,
+        "power_w": 0.71,
+        "eta": 0.195
+      },
+      {
+        "cfm": 56.9,
+        "pa": 3.04,
+        "power_w": 0.68,
+        "eta": 0.12
+      },
+      {
+        "cfm": 59.7,
+        "pa": 0.6,
+        "power_w": 0.65,
+        "eta": 0.026
+      },
+      {
+        "cfm": 62.6,
+        "pa": -1.93,
+        "power_w": 0.62,
+        "eta": 0.0
+      },
+      {
+        "cfm": 65.5,
+        "pa": -4.5,
+        "power_w": 0.57,
+        "eta": 0.0
+      },
+      {
+        "cfm": 68.4,
+        "pa": -7.16,
+        "power_w": 0.53,
+        "eta": 0.0
+      },
+      {
+        "cfm": 71.2,
+        "pa": -9.91,
+        "power_w": 0.47,
+        "eta": 0.0
+      },
+      {
+        "cfm": 74.1,
+        "pa": -12.73,
+        "power_w": 0.42,
+        "eta": 0.0
+      },
+      {
+        "cfm": 77.0,
+        "pa": -15.62,
+        "power_w": 0.35,
+        "eta": 0.0
+      },
+      {
+        "cfm": 79.9,
+        "pa": -18.58,
+        "power_w": 0.28,
+        "eta": 0.0
+      },
+      {
+        "cfm": 82.7,
+        "pa": -21.62,
+        "power_w": 0.21,
+        "eta": 0.0
+      },
+      {
+        "cfm": 85.6,
+        "pa": -24.72,
+        "power_w": 0.13,
+        "eta": 0.0
+      },
+      {
+        "cfm": 88.5,
+        "pa": -27.57,
+        "power_w": 0.07,
+        "eta": 0.0
+      },
+      {
+        "cfm": 91.4,
+        "pa": -30.1,
+        "power_w": 0.03,
+        "eta": 0.0
+      },
+      {
+        "cfm": 94.2,
+        "pa": -32.39,
+        "power_w": 0.01,
+        "eta": 0.0
+      },
+      {
+        "cfm": 97.1,
+        "pa": -34.5,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 100.0,
+        "pa": -36.58,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 102.8,
+        "pa": -38.71,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 105.7,
+        "pa": -40.9,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 108.6,
+        "pa": -43.15,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 111.5,
+        "pa": -45.47,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 114.3,
+        "pa": -47.84,
+        "power_w": 0.0,
+        "eta": 0.0
+      }
+    ]
+  },
+  "eeb0e2d_n22": {
+    "label": "eeb0e2d_n22",
+    "path": "/workspace/fansim/repo-leads3941/config/problems/a12x25_reference.yaml",
+    "n_points": 22,
+    "free_cfm": 60.4,
+    "shutoff_pa": 38.87,
+    "peak_power_w": 0.73,
+    "peak_power_cfm": 50.3,
+    "near_shutoff_flow_cfm": 2.3,
+    "near_shutoff_power_w": 0.08,
+    "near_shutoff_dp_pa": 34.16,
+    "curve_peak_efficiency": 0.542,
+    "curve_peak_eff_cfm": 13.0,
+    "samples": [
+      {
+        "ask": 2.3,
+        "flow_cfm": 2.3,
+        "power_w": 0.08,
+        "dp_pa": 34.16,
+        "eta": 0.48
+      },
+      {
+        "ask": 13,
+        "flow_cfm": 13.0,
+        "power_w": 0.22,
+        "dp_pa": 19.84,
+        "eta": 0.542
+      },
+      {
+        "ask": 29,
+        "flow_cfm": 29.0,
+        "power_w": 0.47,
+        "dp_pa": 16.47,
+        "eta": 0.474
+      },
+      {
+        "ask": 45,
+        "flow_cfm": 45.0,
+        "power_w": 0.72,
+        "dp_pa": 11.68,
+        "eta": 0.346
+      },
+      {
+        "ask": 56,
+        "flow_cfm": 55.6,
+        "power_w": 0.69,
+        "dp_pa": 4.06,
+        "eta": 0.154
+      }
+    ],
+    "all": [
+      {
+        "cfm": 2.3,
+        "pa": 34.16,
+        "power_w": 0.08,
+        "eta": 0.48
+      },
+      {
+        "cfm": 7.6,
+        "pa": 23.31,
+        "power_w": 0.16,
+        "eta": 0.539
+      },
+      {
+        "cfm": 13.0,
+        "pa": 19.84,
+        "power_w": 0.22,
+        "eta": 0.542
+      },
+      {
+        "cfm": 18.3,
+        "pa": 18.19,
+        "power_w": 0.3,
+        "eta": 0.527
+      },
+      {
+        "cfm": 23.6,
+        "pa": 17.21,
+        "power_w": 0.38,
+        "eta": 0.504
+      },
+      {
+        "cfm": 29.0,
+        "pa": 16.47,
+        "power_w": 0.47,
+        "eta": 0.474
+      },
+      {
+        "cfm": 34.3,
+        "pa": 15.6,
+        "power_w": 0.57,
+        "eta": 0.439
+      },
+      {
+        "cfm": 39.6,
+        "pa": 14.24,
+        "power_w": 0.67,
+        "eta": 0.399
+      },
+      {
+        "cfm": 45.0,
+        "pa": 11.68,
+        "power_w": 0.72,
+        "eta": 0.346
+      },
+      {
+        "cfm": 50.3,
+        "pa": 8.27,
+        "power_w": 0.73,
+        "eta": 0.27
+      },
+      {
+        "cfm": 55.6,
+        "pa": 4.06,
+        "power_w": 0.69,
+        "eta": 0.154
+      },
+      {
+        "cfm": 61.0,
+        "pa": -0.48,
+        "power_w": 0.64,
+        "eta": 0.0
+      },
+      {
+        "cfm": 66.3,
+        "pa": -5.25,
+        "power_w": 0.56,
+        "eta": 0.0
+      },
+      {
+        "cfm": 71.7,
+        "pa": -10.3,
+        "power_w": 0.47,
+        "eta": 0.0
+      },
+      {
+        "cfm": 77.0,
+        "pa": -15.62,
+        "power_w": 0.35,
+        "eta": 0.0
+      },
+      {
+        "cfm": 82.3,
+        "pa": -21.18,
+        "power_w": 0.22,
+        "eta": 0.0
+      },
+      {
+        "cfm": 87.7,
+        "pa": -26.78,
+        "power_w": 0.08,
+        "eta": 0.0
+      },
+      {
+        "cfm": 93.0,
+        "pa": -31.42,
+        "power_w": 0.01,
+        "eta": 0.0
+      },
+      {
+        "cfm": 98.3,
+        "pa": -35.38,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 103.7,
+        "pa": -39.33,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 109.0,
+        "pa": -43.48,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 114.3,
+        "pa": -47.84,
+        "power_w": 0.0,
+        "eta": 0.0
+      }
+    ]
+  },
+  "box_src_n40": {
+    "label": "box_src_n40",
+    "path": "/workspace/fansim/src/config/problems/a12x25_reference.yaml",
+    "n_points": 40,
+    "free_cfm": 58.2,
+    "shutoff_pa": 40.16,
+    "peak_power_w": 0.65,
+    "peak_power_cfm": 45.4,
+    "near_shutoff_flow_cfm": 2.3,
+    "near_shutoff_power_w": 0.08,
+    "near_shutoff_dp_pa": 34.38,
+    "curve_peak_efficiency": 0.538,
+    "curve_peak_eff_cfm": 10.9,
+    "samples": [
+      {
+        "ask": 2.3,
+        "flow_cfm": 2.3,
+        "power_w": 0.08,
+        "dp_pa": 34.38,
+        "eta": 0.477
+      },
+      {
+        "ask": 13,
+        "flow_cfm": 13.8,
+        "power_w": 0.25,
+        "dp_pa": 20.51,
+        "eta": 0.535
+      },
+      {
+        "ask": 29,
+        "flow_cfm": 28.1,
+        "power_w": 0.48,
+        "dp_pa": 17.15,
+        "eta": 0.478
+      },
+      {
+        "ask": 45,
+        "flow_cfm": 45.4,
+        "power_w": 0.65,
+        "dp_pa": 9.82,
+        "eta": 0.325
+      },
+      {
+        "ask": 56,
+        "flow_cfm": 56.9,
+        "power_w": 0.59,
+        "dp_pa": 1.16,
+        "eta": 0.053
+      }
+    ],
+    "all": [
+      {
+        "cfm": 2.3,
+        "pa": 34.38,
+        "power_w": 0.08,
+        "eta": 0.477
+      },
+      {
+        "cfm": 5.2,
+        "pa": 27.09,
+        "power_w": 0.13,
+        "eta": 0.521
+      },
+      {
+        "cfm": 8.0,
+        "pa": 23.67,
+        "power_w": 0.17,
+        "eta": 0.535
+      },
+      {
+        "cfm": 10.9,
+        "pa": 21.74,
+        "power_w": 0.21,
+        "eta": 0.538
+      },
+      {
+        "cfm": 13.8,
+        "pa": 20.51,
+        "power_w": 0.25,
+        "eta": 0.535
+      },
+      {
+        "cfm": 16.7,
+        "pa": 19.67,
+        "power_w": 0.29,
+        "eta": 0.528
+      },
+      {
+        "cfm": 19.5,
+        "pa": 18.96,
+        "power_w": 0.34,
+        "eta": 0.518
+      },
+      {
+        "cfm": 22.4,
+        "pa": 18.32,
+        "power_w": 0.38,
+        "eta": 0.507
+      },
+      {
+        "cfm": 25.3,
+        "pa": 17.74,
+        "power_w": 0.43,
+        "eta": 0.494
+      },
+      {
+        "cfm": 28.1,
+        "pa": 17.15,
+        "power_w": 0.48,
+        "eta": 0.478
+      },
+      {
+        "cfm": 31.0,
+        "pa": 16.53,
+        "power_w": 0.52,
+        "eta": 0.461
+      },
+      {
+        "cfm": 33.9,
+        "pa": 15.64,
+        "power_w": 0.57,
+        "eta": 0.442
+      },
+      {
+        "cfm": 36.8,
+        "pa": 14.44,
+        "power_w": 0.6,
+        "eta": 0.42
+      },
+      {
+        "cfm": 39.6,
+        "pa": 13.08,
+        "power_w": 0.62,
+        "eta": 0.394
+      },
+      {
+        "cfm": 42.5,
+        "pa": 11.53,
+        "power_w": 0.64,
+        "eta": 0.363
+      },
+      {
+        "cfm": 45.4,
+        "pa": 9.82,
+        "power_w": 0.65,
+        "eta": 0.325
+      },
+      {
+        "cfm": 48.3,
+        "pa": 7.93,
+        "power_w": 0.65,
+        "eta": 0.279
+      },
+      {
+        "cfm": 51.1,
+        "pa": 5.88,
+        "power_w": 0.64,
+        "eta": 0.222
+      },
+      {
+        "cfm": 54.0,
+        "pa": 3.58,
+        "power_w": 0.62,
+        "eta": 0.148
+      },
+      {
+        "cfm": 56.9,
+        "pa": 1.16,
+        "power_w": 0.59,
+        "eta": 0.053
+      },
+      {
+        "cfm": 59.7,
+        "pa": -1.35,
+        "power_w": 0.55,
+        "eta": 0.0
+      },
+      {
+        "cfm": 62.6,
+        "pa": -3.93,
+        "power_w": 0.51,
+        "eta": 0.0
+      },
+      {
+        "cfm": 65.5,
+        "pa": -6.6,
+        "power_w": 0.46,
+        "eta": 0.0
+      },
+      {
+        "cfm": 68.4,
+        "pa": -9.33,
+        "power_w": 0.4,
+        "eta": 0.0
+      },
+      {
+        "cfm": 71.2,
+        "pa": -12.14,
+        "power_w": 0.34,
+        "eta": 0.0
+      },
+      {
+        "cfm": 74.1,
+        "pa": -15.03,
+        "power_w": 0.28,
+        "eta": 0.0
+      },
+      {
+        "cfm": 77.0,
+        "pa": -18.01,
+        "power_w": 0.2,
+        "eta": 0.0
+      },
+      {
+        "cfm": 79.9,
+        "pa": -20.67,
+        "power_w": 0.15,
+        "eta": 0.0
+      },
+      {
+        "cfm": 82.7,
+        "pa": -23.05,
+        "power_w": 0.12,
+        "eta": 0.0
+      },
+      {
+        "cfm": 85.6,
+        "pa": -25.37,
+        "power_w": 0.08,
+        "eta": 0.0
+      },
+      {
+        "cfm": 88.5,
+        "pa": -27.7,
+        "power_w": 0.06,
+        "eta": 0.0
+      },
+      {
+        "cfm": 91.4,
+        "pa": -30.01,
+        "power_w": 0.03,
+        "eta": 0.0
+      },
+      {
+        "cfm": 94.2,
+        "pa": -32.29,
+        "power_w": 0.01,
+        "eta": 0.0
+      },
+      {
+        "cfm": 97.1,
+        "pa": -34.49,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 100.0,
+        "pa": -36.58,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 102.8,
+        "pa": -38.71,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 105.7,
+        "pa": -40.9,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 108.6,
+        "pa": -43.15,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 111.5,
+        "pa": -45.47,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 114.3,
+        "pa": -47.84,
+        "power_w": 0.0,
+        "eta": 0.0
+      }
+    ]
+  },
+  "box_src_n22": {
+    "label": "box_src_n22",
+    "path": "/workspace/fansim/src/config/problems/a12x25_reference.yaml",
+    "n_points": 22,
+    "free_cfm": 58.2,
+    "shutoff_pa": 38.87,
+    "peak_power_w": 0.65,
+    "peak_power_cfm": 45.0,
+    "near_shutoff_flow_cfm": 2.3,
+    "near_shutoff_power_w": 0.08,
+    "near_shutoff_dp_pa": 34.38,
+    "curve_peak_efficiency": 0.536,
+    "curve_peak_eff_cfm": 13.0,
+    "samples": [
+      {
+        "ask": 2.3,
+        "flow_cfm": 2.3,
+        "power_w": 0.08,
+        "dp_pa": 34.38,
+        "eta": 0.477
+      },
+      {
+        "ask": 13,
+        "flow_cfm": 13.0,
+        "power_w": 0.24,
+        "dp_pa": 20.81,
+        "eta": 0.536
+      },
+      {
+        "ask": 29,
+        "flow_cfm": 29.0,
+        "power_w": 0.49,
+        "dp_pa": 16.97,
+        "eta": 0.474
+      },
+      {
+        "ask": 45,
+        "flow_cfm": 45.0,
+        "power_w": 0.65,
+        "dp_pa": 10.07,
+        "eta": 0.331
+      },
+      {
+        "ask": 56,
+        "flow_cfm": 55.6,
+        "power_w": 0.6,
+        "dp_pa": 2.2,
+        "eta": 0.096
+      }
+    ],
+    "all": [
+      {
+        "cfm": 2.3,
+        "pa": 34.38,
+        "power_w": 0.08,
+        "eta": 0.477
+      },
+      {
+        "cfm": 7.6,
+        "pa": 24.04,
+        "power_w": 0.16,
+        "eta": 0.534
+      },
+      {
+        "cfm": 13.0,
+        "pa": 20.81,
+        "power_w": 0.24,
+        "eta": 0.536
+      },
+      {
+        "cfm": 18.3,
+        "pa": 19.25,
+        "power_w": 0.32,
+        "eta": 0.523
+      },
+      {
+        "cfm": 23.6,
+        "pa": 18.07,
+        "power_w": 0.4,
+        "eta": 0.501
+      },
+      {
+        "cfm": 29.0,
+        "pa": 16.97,
+        "power_w": 0.49,
+        "eta": 0.474
+      },
+      {
+        "cfm": 34.3,
+        "pa": 15.48,
+        "power_w": 0.57,
+        "eta": 0.44
+      },
+      {
+        "cfm": 39.6,
+        "pa": 13.08,
+        "power_w": 0.62,
+        "eta": 0.394
+      },
+      {
+        "cfm": 45.0,
+        "pa": 10.07,
+        "power_w": 0.65,
+        "eta": 0.331
+      },
+      {
+        "cfm": 50.3,
+        "pa": 6.48,
+        "power_w": 0.64,
+        "eta": 0.24
+      },
+      {
+        "cfm": 55.6,
+        "pa": 2.2,
+        "power_w": 0.6,
+        "eta": 0.096
+      },
+      {
+        "cfm": 61.0,
+        "pa": -2.44,
+        "power_w": 0.53,
+        "eta": 0.0
+      },
+      {
+        "cfm": 66.3,
+        "pa": -7.37,
+        "power_w": 0.44,
+        "eta": 0.0
+      },
+      {
+        "cfm": 71.7,
+        "pa": -12.54,
+        "power_w": 0.33,
+        "eta": 0.0
+      },
+      {
+        "cfm": 77.0,
+        "pa": -18.01,
+        "power_w": 0.2,
+        "eta": 0.0
+      },
+      {
+        "cfm": 82.3,
+        "pa": -22.71,
+        "power_w": 0.12,
+        "eta": 0.0
+      },
+      {
+        "cfm": 87.7,
+        "pa": -27.04,
+        "power_w": 0.06,
+        "eta": 0.0
+      },
+      {
+        "cfm": 93.0,
+        "pa": -31.33,
+        "power_w": 0.02,
+        "eta": 0.0
+      },
+      {
+        "cfm": 98.3,
+        "pa": -35.38,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 103.7,
+        "pa": -39.33,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 109.0,
+        "pa": -43.48,
+        "power_w": 0.0,
+        "eta": 0.0
+      },
+      {
+        "cfm": 114.3,
+        "pa": -47.84,
+        "power_w": 0.0,
+        "eta": 0.0
+      }
+    ]
+  }
+}

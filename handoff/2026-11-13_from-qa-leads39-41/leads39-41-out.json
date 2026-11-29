@@ -1,0 +1,494 @@
+{
+  "prereg": "456ba6cbb675e9f42a5b82bf02f7eb35c8e1cad4",
+  "branch": "prereg/research-leads39-41",
+  "master": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "lead39": {
+    "status": "worth-it/proposed",
+    "patch": "altitude-air-density.patch",
+    "fluids_version": "1.3.1",
+    "psychrolib_version": "2.5.0",
+    "rho_alt": 0.9434067803811061,
+    "nu_alt": 1.9079786550536106e-05,
+    "ratio": 0.7861723169842552,
+    "all_scout_density_pass": true,
+    "density_cases": [
+      {
+        "name": "sea_20C_30rh",
+        "t_c": 20.0,
+        "rh": 0.3,
+        "elevation_m": 0.0,
+        "scout_rho": 1.201,
+        "scout_p_kpa": 101.325,
+        "P_vendor_pa": 101325.0,
+        "P_fluids_pa": 101325.0,
+        "rho_vendor": 1.200999530306916,
+        "rho_psychrolib": 1.200999530306916,
+        "ratio_vs_RHO_AMCA": 1.0008329419224302,
+        "vs_scout": {
+          "abs_err": 4.696930839820368e-07,
+          "tol": 0.012010000000000002,
+          "pass": true
+        },
+        "vs_psychrolib": 0.0,
+        "vs_fluids_P": 0.0
+      },
+      {
+        "name": "elev1985_20C_30rh",
+        "t_c": 20.0,
+        "rh": 0.3,
+        "elevation_m": 1985.0,
+        "scout_rho": 0.943,
+        "scout_p_kpa": 79.65,
+        "P_vendor_pa": 79649.50713926749,
+        "P_fluids_pa": 79649.50713926749,
+        "rho_vendor": 0.9434067803811061,
+        "rho_psychrolib": 0.9434067803811061,
+        "ratio_vs_RHO_AMCA": 0.7861723169842552,
+        "vs_scout": {
+          "abs_err": 0.00040678038110619763,
+          "tol": 0.01,
+          "pass": true
+        },
+        "vs_psychrolib": 0.0,
+        "vs_fluids_P": 0.0
+      },
+      {
+        "name": "elev2103_20C_30rh",
+        "t_c": 20.0,
+        "rh": 0.3,
+        "elevation_m": 2103.0,
+        "scout_rho": 0.93,
+        "scout_p_kpa": 78.49,
+        "P_vendor_pa": 78490.61980850757,
+        "P_fluids_pa": 78490.61980850757,
+        "rho_vendor": 0.9296344995705069,
+        "rho_psychrolib": 0.9296344995705069,
+        "ratio_vs_RHO_AMCA": 0.7746954163087558,
+        "vs_scout": {
+          "abs_err": 0.00036550042949312633,
+          "tol": 0.01,
+          "pass": true
+        },
+        "vs_psychrolib": 0.0,
+        "vs_fluids_P": 0.0
+      },
+      {
+        "name": "elev1985_25C_30rh",
+        "t_c": 25.0,
+        "rh": 0.3,
+        "elevation_m": 1985.0,
+        "scout_rho": 0.927,
+        "scout_p_kpa": null,
+        "P_vendor_pa": 79649.50713926749,
+        "P_fluids_pa": 79649.50713926749,
+        "rho_vendor": 0.9264852734564201,
+        "rho_psychrolib": 0.9264852734564201,
+        "ratio_vs_RHO_AMCA": 0.7720710612136834,
+        "vs_scout": {
+          "abs_err": 0.0005147265435799797,
+          "tol": 0.01,
+          "pass": true
+        },
+        "vs_psychrolib": 0.0,
+        "vs_fluids_P": 0.0
+      },
+      {
+        "name": "elev2103_25C_30rh",
+        "t_c": 25.0,
+        "rh": 0.3,
+        "elevation_m": 2103.0,
+        "scout_rho": 0.913,
+        "scout_p_kpa": null,
+        "P_vendor_pa": 78490.61980850757,
+        "P_fluids_pa": 78490.61980850757,
+        "rho_vendor": 0.9129439549264754,
+        "rho_psychrolib": 0.9129439549264754,
+        "ratio_vs_RHO_AMCA": 0.7607866291053962,
+        "vs_scout": {
+          "abs_err": 5.604507352463539e-05,
+          "tol": 0.01,
+          "pass": true
+        },
+        "vs_psychrolib": 0.0,
+        "vs_fluids_P": 0.0
+      }
+    ],
+    "stock_std": {
+      "free_delivery_cfm": 60.4,
+      "shutoff_dp_pa": 38.87,
+      "peak_efficiency": 0.542,
+      "free_status": "crossed",
+      "converged": true
+    },
+    "stock_std_repeat_unchanged": true,
+    "stock_alt_rho_and_nu": {
+      "free_delivery_cfm": 60.5,
+      "shutoff_dp_pa": 31.27,
+      "peak_efficiency": 0.541,
+      "free_status": "crossed",
+      "converged": true,
+      "rho": 0.9434067803811061,
+      "nu": 1.9079786550536106e-05
+    },
+    "stock_alt_rho_only": {
+      "free_delivery_cfm": 60.4,
+      "shutoff_dp_pa": 30.56,
+      "peak_efficiency": 0.542,
+      "free_status": "crossed",
+      "converged": true,
+      "rho": 0.9434067803811061,
+      "nu": 1.5e-05
+    },
+    "preset_ops": {
+      "case": {
+        "load_pa_at_50cfm_sealevel": 8.0,
+        "k_std": 14366.914975756801,
+        "k_scaled": 11294.870834406518,
+        "std_air": {
+          "q_op_cfm": 50.46021852573156,
+          "p_op_pa": 8.147947691726666
+        },
+        "alt_unscaled_load": {
+          "q_op_cfm": 48.294875951256834,
+          "p_op_pa": 7.463664138071314
+        },
+        "alt_scaled_load": {
+          "q_op_cfm": 50.459632451496724,
+          "p_op_pa": 6.405542117518748
+        },
+        "rho_only_unscaled": {
+          "q_op_cfm": 48.32760696722333,
+          "p_op_pa": 7.473784304570922
+        },
+        "rho_only_scaled": {
+          "q_op_cfm": 50.458356798399706,
+          "p_op_pa": 6.405218248875398
+        }
+      },
+      "heatsink": {
+        "load_pa_at_50cfm_sealevel": 20.0,
+        "k_std": 35917.287439392,
+        "k_scaled": 28237.177086016294,
+        "std_air": {
+          "q_op_cfm": 41.0819812554117,
+          "p_op_pa": 13.501833470959987
+        },
+        "alt_unscaled_load": {
+          "q_op_cfm": 37.72764849133733,
+          "p_op_pa": 11.387003685487262
+        },
+        "alt_scaled_load": {
+          "q_op_cfm": 40.95036095731629,
+          "p_op_pa": 10.546860520223436
+        },
+        "rho_only_unscaled": {
+          "q_op_cfm": 37.90482608002926,
+          "p_op_pa": 11.494206721258129
+        },
+        "rho_only_scaled": {
+          "q_op_cfm": 41.085168564323865,
+          "p_op_pa": 10.616414841882872
+        }
+      },
+      "radiator": {
+        "load_pa_at_50cfm_sealevel": 35.0,
+        "k_std": 62855.253018936004,
+        "k_scaled": 49415.05990052852,
+        "std_air": {
+          "q_op_cfm": 33.46976925479071,
+          "p_op_pa": 15.683156355565075
+        },
+        "alt_unscaled_load": {
+          "q_op_cfm": 30.02951689723081,
+          "p_op_pa": 12.62480639113499
+        },
+        "alt_scaled_load": {
+          "q_op_cfm": 33.30069530199279,
+          "p_op_pa": 12.205410368631778
+        },
+        "rho_only_unscaled": {
+          "q_op_cfm": 30.151665828250366,
+          "p_op_pa": 12.727721331058731
+        },
+        "rho_only_scaled": {
+          "q_op_cfm": 33.465713943252645,
+          "p_op_pa": 12.326675742451146
+        }
+      }
+    },
+    "to_standard_air_example": {
+      "p_home_pa": 30.6,
+      "p_std_pa": 38.92276456309366,
+      "factor": 1.2719857700357404
+    },
+    "elapsed_s": 0.5347418689998449
+  },
+  "lead40": {
+    "status": "not-worth-it",
+    "patch": null,
+    "wiesner_ok": true,
+    "vs_cfd": {
+      "cfd": {
+        "source": "docs/validation/mixed_vs_axial_v5.md",
+        "mixed_free_cfm": 67.0,
+        "mixed_case_cfm": 44.3,
+        "mixed_case_pa": 7.0,
+        "axial_free_cfm": 54.4,
+        "axial_case_cfm": 44.3
+      },
+      "meanline_free": 132.89283604236942,
+      "meanline_shut": 74.5670473569867,
+      "meanline_case": {
+        "q_op_cfm": 111.14828751584105,
+        "p_op_pa": 39.53261381665302
+      },
+      "free_ratio_vs_cfd": 1.983475164811484,
+      "case_ratio_vs_cfd": 2.5089906888451705
+    },
+    "designs": {
+      "mixed_default": {
+        "name": "mixed n=9 r=54.5 beta2=0.0 stag=35.0",
+        "free_delivery_cfm": 132.89283604236942,
+        "shutoff_dp_pa": 74.5670473569867,
+        "free_status": "beyond_sweep",
+        "u2": 11.414453308042914,
+        "sigma": 0.7852019950075819,
+        "n_blades": 9,
+        "beta2": 0.0,
+        "rpm": 2000.0,
+        "case_hose": {
+          "q_op_cfm": 111.14828751584105,
+          "p_op_pa": 39.53261381665302
+        }
+      },
+      "mixed_few_blades": {
+        "name": "mixed n=3 r=54.5 beta2=0.0 stag=35.0",
+        "free_delivery_cfm": 132.89283604236942,
+        "shutoff_dp_pa": 61.382260302157896,
+        "free_status": "beyond_sweep",
+        "u2": 11.414453308042914,
+        "sigma": 0.5365369432280302,
+        "n_blades": 3,
+        "beta2": 0.0,
+        "rpm": 2000.0,
+        "case_hose": {
+          "q_op_cfm": 100.82779413769507,
+          "p_op_pa": 32.53198102615493
+        }
+      },
+      "mixed_many_blades": {
+        "name": "mixed n=15 r=54.5 beta2=0.0 stag=35.0",
+        "free_delivery_cfm": 132.89283604236942,
+        "shutoff_dp_pa": 76.40970386198846,
+        "free_status": "beyond_sweep",
+        "u2": 11.414453308042914,
+        "sigma": 0.849777107943823,
+        "n_blades": 15,
+        "beta2": 0.0,
+        "rpm": 2000.0,
+        "case_hose": {
+          "q_op_cfm": 112.50371596336313,
+          "p_op_pa": 40.50267553780829
+        }
+      },
+      "mixed_slow": {
+        "name": "mixed n=9 r=54.5 beta2=0.0 stag=35.0",
+        "free_delivery_cfm": 13.289283604236944,
+        "shutoff_dp_pa": 0.7456704735698672,
+        "free_status": "beyond_sweep",
+        "u2": 1.1414453308042916,
+        "sigma": 0.7852019950075819,
+        "n_blades": 9,
+        "beta2": 0.0,
+        "rpm": 200.0,
+        "case_hose": {
+          "q_op_cfm": 11.114828751584106,
+          "p_op_pa": 0.3953261381665302
+        }
+      },
+      "mixed_tiny_tip": {
+        "name": "mixed n=9 r=20.0 beta2=0.0 stag=35.0",
+        "free_delivery_cfm": 3.9036717276832844,
+        "shutoff_dp_pa": 10.041854706773734,
+        "free_status": "beyond_sweep",
+        "u2": 4.1887902047863905,
+        "sigma": 0.7852019950075819,
+        "n_blades": 9,
+        "beta2": 0.0,
+        "rpm": 2000.0,
+        "case_hose": null
+      },
+      "mixed_backsweep40": {
+        "name": "mixed n=9 r=54.5 beta2=40.0 stag=35.0",
+        "free_delivery_cfm": 110.53304271038651,
+        "shutoff_dp_pa": 75.4108780807817,
+        "free_status": "crossed",
+        "u2": 11.414453308042914,
+        "sigma": 0.8120002695122253,
+        "n_blades": 9,
+        "beta2": 40.0,
+        "rpm": 2000.0,
+        "case_hose": {
+          "q_op_cfm": 88.08320561903118,
+          "p_op_pa": 24.82768355879848
+        }
+      },
+      "volute_default": {
+        "name": "volute n=7 r=50.0 beta2=0.0",
+        "free_delivery_cfm": 167.3002169007122,
+        "shutoff_dp_pa": 179.29472518709545,
+        "free_status": "beyond_sweep",
+        "u2": 15.707963267948967,
+        "sigma": 0.7438871482112861,
+        "n_blades": 7,
+        "beta2": 0.0,
+        "rpm": 3000.0,
+        "case_hose": {
+          "q_op_cfm": 164.9715458028329,
+          "p_op_pa": 87.08995495864384
+        }
+      },
+      "volute_slow": {
+        "name": "volute n=7 r=50.0 beta2=0.0",
+        "free_delivery_cfm": 11.153347793380815,
+        "shutoff_dp_pa": 0.7968654452759801,
+        "free_status": "beyond_sweep",
+        "u2": 1.0471975511965979,
+        "sigma": 0.7438871482112861,
+        "n_blades": 7,
+        "beta2": 0.0,
+        "rpm": 200.0,
+        "case_hose": {
+          "q_op_cfm": 10.998103053522197,
+          "p_op_pa": 0.3870664664828617
+        }
+      },
+      "volute_few": {
+        "name": "volute n=3 r=50.0 beta2=0.0",
+        "free_delivery_cfm": 167.3002169007122,
+        "shutoff_dp_pa": 137.5533586359883,
+        "free_status": "beyond_sweep",
+        "u2": 15.707963267948967,
+        "sigma": 0.5365369432280302,
+        "n_blades": 3,
+        "beta2": 0.0,
+        "rpm": 3000.0,
+        "case_hose": {
+          "q_op_cfm": 144.50707058386578,
+          "p_op_pa": 66.82333903593718
+        }
+      },
+      "volute_no_recovery": {
+        "name": "volute n=7 r=50.0 beta2=0.0",
+        "free_delivery_cfm": 167.3002169007122,
+        "shutoff_dp_pa": 138.33329421719327,
+        "free_status": "beyond_sweep",
+        "u2": 15.707963267948967,
+        "sigma": 0.7438871482112861,
+        "n_blades": 7,
+        "beta2": 0.0,
+        "rpm": 3000.0,
+        "case_hose": {
+          "q_op_cfm": 144.9245737366549,
+          "p_op_pa": 67.21002263280361
+        }
+      }
+    },
+    "axial_adapter": {
+      "free_delivery_cfm": 54.4,
+      "shutoff_dp_pa": 39.09,
+      "note": "axial stand-in (fansim.centrifugal.bem); not a calibrated mixed-flow CFM"
+    },
+    "elapsed_s": 0.4674040240024624
+  },
+  "lead41": {
+    "status": "worth-it/proposed",
+    "patch": "multi-fan-curves.patch",
+    "stock": {
+      "free_delivery_cfm": 60.4,
+      "shutoff_dp_pa": 38.87,
+      "free_status": "crossed",
+      "converged": true
+    },
+    "ends": {
+      "series_free": 60.42907488986784,
+      "series_shut_ideal": 77.74,
+      "parallel_free": 120.85814977973568,
+      "parallel_shut": 38.87
+    },
+    "ops": {
+      "case": {
+        "single": {
+          "q_op_cfm": 50.45329067422525,
+          "p_op_pa": 8.145710527545168
+        },
+        "series": {
+          "q_op_cfm": 54.680520090712044,
+          "p_op_pa": 9.567869687650443
+        },
+        "series_pct": 8.378500906475717,
+        "parallel": {
+          "q_op_cfm": 69.499654562982,
+          "p_op_pa": 15.45664634999624
+        },
+        "parallel_pct": 37.75048888632124
+      },
+      "heatsink": {
+        "single": {
+          "q_op_cfm": 41.07255033211473,
+          "p_op_pa": 13.495635126272779
+        },
+        "series": {
+          "q_op_cfm": 48.4940593257169,
+          "p_op_pa": 18.813390319089198
+        },
+        "series_pct": 18.069267512222797,
+        "parallel": {
+          "q_op_cfm": 46.39680444805003,
+          "p_op_pa": 17.221307703924758
+        },
+        "parallel_pct": 12.963047273381134
+      },
+      "radiator": {
+        "single": {
+          "q_op_cfm": 33.4708866398652,
+          "p_op_pa": 15.684203534421895
+        },
+        "series": {
+          "q_op_cfm": 42.66007627807457,
+          "p_op_pa": 25.47834951271597
+        },
+        "series_pct": 27.454276120862197,
+        "parallel": {
+          "q_op_cfm": 36.05367537368006,
+          "p_op_pa": 18.198145111309856
+        },
+        "parallel_pct": 7.716523202999492
+      }
+    },
+    "scout": {
+      "case": {
+        "single": 48.6,
+        "series": 53.3,
+        "parallel": 70.9
+      },
+      "heatsink": {
+        "single": 40.3,
+        "series": 46.8,
+        "parallel": 52.4
+      },
+      "radiator": {
+        "single": 34.5,
+        "series": 41.6,
+        "parallel": 42.4
+      }
+    },
+    "presets": {
+      "case": 8.0,
+      "heatsink": 20.0,
+      "radiator": 35.0
+    },
+    "caveat": "Push-pull (series) addition is ideal: the second fan sees swirled air and spacing/straightener losses, so the real gain is below this sum. A contra-rotating pair is the CROR archetype, not this helper. Parallel totals are for the pair; do not read them as one fan's CFM.",
+    "elapsed_s": 0.5124555239999609
+  }
+}

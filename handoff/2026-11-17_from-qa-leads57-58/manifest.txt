@@ -1,0 +1,24 @@
+research_leads57-58_out
+date: 2026-11-17
+zone: America/Denver (MST, UTC-7)
+against: eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2
+prereg: 965a96730036018015c61f061cb1ad44db89cd81  prereg/research-leads57-58
+patches: gutin-rotor-tone.patch, inlet-bellmouth-lip.patch
+git apply --check: alone and together OK
+throwaway tests: 9 passed (test_gutin_tone, test_inlet_lip, test_prop_noise); clone restored
+not sent for placement; earlier zips not modified
+
+sha256  bytes  path
+4f3fddd5f875b570dcc2ffa1fdf46dbb04ff4f6de604f10697cb1fb8509a1c53      9663  docs/qa/notes/research-leads57-58-2026-11-17.md
+dacb789c0acfc8b3810372f8e47cab13918745b7c69c96f3c7914b45b8412552      6649  docs/qa/patches/gutin-rotor-tone.patch
+238fea2447aa5c7ce6b15a864806acca28173a61eb7441963712ab3f363d2632      8826  docs/qa/patches/inlet-bellmouth-lip.patch
+0c7cea30156c4a1dfa788d316b7fd3b4dae1b1851e6b87c1f4c0b7c0cfcc7768      1606  handoff/2026-11-17_from-qa-leads57-58/QA_REVIEW_snippet.md
+c023a5a83c31fd904c02fe73711906dff3b14d07db2751b54fbb7bd824b6c7d2      1337  handoff/2026-11-17_from-qa-leads57-58/leads57-58-out.json
+588aec22077cf40d4f76526f1497ec98d7657682188fbb84886e422eb86fca8a       297  qa_research_leads57_58/PREREG_COMMIT.txt
+e3513bc4589f1ef56cd04aaeb04fa711b9f08fdcaf456b0d150bdb1dd89efb0b      7422  qa_research_leads57_58/PREREG_LEADS57_58.md
+6469f1998f854a9a3c2b79b39ccceea8e881f5d8ae60234693e843de336020e4     42296  research/LEADS_TRACKER.md
+afcb164ccc05bd8befbbc65bb39aa0e063bec396429bf28fed5ad3db540621a8      7147  research/proto/lead57/verify_gutin.py
+8d82735cd44d5da8c43cc54cbc3989731b5649d26c78e384b95de0c1ce8e10e4      6908  research/proto/lead57/gutin_verify.json
+3218bd03cc296235175fa62be6553807619e25abed9b3b3ccdc6356048dfb73a       211  research/proto/lead57/README.md
+ddbc37491fb729069bd88b6f4d75cda0866daacc0ef2ef280bd57633afc00ef5       402  research/proto/lead58/lip_budget.md
+28e860d1cc556d93eeca4e4a42563e7154205ba993aabadf57bc71ae95b511e4        68  research/proto/lead58/README.md

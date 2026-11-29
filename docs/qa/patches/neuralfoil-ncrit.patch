@@ -1,0 +1,285 @@
+diff --git a/fansim/propeller/bemt.py b/fansim/propeller/bemt.py
+index d853dbe..805ca56 100644
+--- a/fansim/propeller/bemt.py
++++ b/fansim/propeller/bemt.py
+@@ -34,6 +34,7 @@ G = 9.80665
+ 
+ # Polar backend for `_section_aero`: "table" (default UIUC CSVs → analytic) or "neuralfoil"
+ # (§19.15 / §20.2). Override with ``set_polar_backend`` or env ``FANSIM_POLAR_BACKEND``.
++# NeuralFoil n_crit / xtr: see fansim.propeller.neuralfoil_polars.set_transition (lead #37).
+ _POLAR_BACKEND = "table"
+ 
+ 
+@@ -56,6 +57,22 @@ def set_polar_backend(name: str) -> str:
+     return _POLAR_BACKEND
+ 
+ 
++def set_transition(**kwargs):
++    """Proxy to :func:`fansim.propeller.neuralfoil_polars.set_transition` (NeuralFoil only)."""
++    from fansim.propeller.neuralfoil_polars import set_transition as _set
++    return _set(**kwargs)
++
++
++def get_transition() -> dict:
++    from fansim.propeller.neuralfoil_polars import get_transition as _get
++    return _get()
++
++
++def n_crit_from_tu(tu: float) -> float:
++    from fansim.propeller.neuralfoil_polars import n_crit_from_tu as _mack
++    return _mack(tu)
++
++
+ @dataclass
+ class PropPerf:
+     thrust_n: float
+diff --git a/fansim/propeller/neuralfoil_polars.py b/fansim/propeller/neuralfoil_polars.py
+index 08df675..ff2623d 100644
+--- a/fansim/propeller/neuralfoil_polars.py
++++ b/fansim/propeller/neuralfoil_polars.py
+@@ -3,6 +3,9 @@
+ Maps station (camber, thickness) to a NACA 4-digit section and evaluates Cl/Cd via
+ NeuralFoil. Requires ``uv sync --extra neuralfoil``. Default BEMT path stays on the
+ vendored UIUC tables; call :func:`set_polar_backend` or set ``FANSIM_POLAR_BACKEND=neuralfoil``.
++Optional :func:`set_transition` / :func:`n_crit_from_tu` (Mack 1977) plumb NeuralFoil's
++``n_crit`` / ``xtr_upper`` / ``xtr_lower`` (QA lead #37). Defaults stay n_crit=9, free
++transition; the table backend ignores the knobs.
+ 
+ **α coverage (proven engineering 360°):**
+ 
+@@ -36,6 +39,68 @@ STALL_ALPHA_DEG = 12.0
+ VITERNA_AR = 10.0
+ CD_MAX = 1.11 + 0.018 * VITERNA_AR
+ 
++# Process-wide NeuralFoil transition knobs (QA lead #37). NeuralFoil's own defaults
++# are n_crit=9, xtr=1 (free transition). Leaving these unset is a no-op relative to
++# today's backend. The UIUC table path ignores them. Not flipped on by default.
++_TRANSITION = {"n_crit": 9.0, "xtr_upper": 1.0, "xtr_lower": 1.0}
++
++
++def n_crit_from_tu(tu: float) -> float:
++    """Mack 1977 (JPL Publ. 77-15 / NASA-CR-153203) N_crit = −8.43 − 2.4 ln(Tu).
++
++    ``tu`` is a fraction (0.0055 == 0.55 %), not a percent. ``ln`` is the natural
++    log. Work of the US Gov.; public use permitted (NTRS 19770017114). We implement
++    the published one-line rule only.
++    """
++    tu = float(tu)
++    if tu <= 0.0:
++        raise ValueError("Tu must be a positive fraction (e.g. 0.01 for 1 %)")
++    return -8.43 - 2.4 * math.log(tu)
++
++
++def get_transition() -> dict:
++    """Active NeuralFoil ``n_crit`` / ``xtr_upper`` / ``xtr_lower``."""
++    return dict(_TRANSITION)
++
++
++def set_transition(
++    *,
++    n_crit: float | None = None,
++    tu: float | None = None,
++    xtr: float | None = None,
++    xtr_upper: float | None = None,
++    xtr_lower: float | None = None,
++) -> dict:
++    """Set process-wide NeuralFoil transition knobs. Returns the active dict.
++
++    Pass ``tu`` (fraction) *or* ``n_crit``. ``xtr`` sets both surfaces (forced
++    transition for a rough print); ``xtr_upper`` / ``xtr_lower`` override one side.
++    1.0 leaves transition free (NeuralFoil default).
++    """
++    if tu is not None and n_crit is not None:
++        raise ValueError("pass tu or n_crit, not both")
++    if tu is not None:
++        _TRANSITION["n_crit"] = float(n_crit_from_tu(tu))
++    if n_crit is not None:
++        _TRANSITION["n_crit"] = float(n_crit)
++    if xtr is not None:
++        _TRANSITION["xtr_upper"] = float(xtr)
++        _TRANSITION["xtr_lower"] = float(xtr)
++    if xtr_upper is not None:
++        _TRANSITION["xtr_upper"] = float(xtr_upper)
++    if xtr_lower is not None:
++        _TRANSITION["xtr_lower"] = float(xtr_lower)
++    return get_transition()
++
++
++def _active_transition(n_crit, xtr_upper, xtr_lower) -> tuple[float, float, float]:
++    t = get_transition()
++    return (
++        t["n_crit"] if n_crit is None else float(n_crit),
++        t["xtr_upper"] if xtr_upper is None else float(xtr_upper),
++        t["xtr_lower"] if xtr_lower is None else float(xtr_lower),
++    )
++
+ 
+ def neuralfoil_available() -> bool:
+     try:
+@@ -61,13 +126,27 @@ def _wrap_alpha_deg(alpha_deg: float) -> float:
+ 
+ 
+ @lru_cache(maxsize=8192)
+-def _nf_cl_cd(naca: str, alpha_deg: float, re_log10: float, model_size: str) -> tuple[float, float]:
++def _nf_cl_cd(
++    naca: str,
++    alpha_deg: float,
++    re_log10: float,
++    model_size: str,
++    n_crit: float = 9.0,
++    xtr_upper: float = 1.0,
++    xtr_lower: float = 1.0,
++) -> tuple[float, float]:
+     import aerosandbox as asb
+     import neuralfoil as nf
+ 
+     af = asb.Airfoil(naca)
+     out = nf.get_aero_from_airfoil(
+-        af, alpha=float(alpha_deg), Re=10.0 ** float(re_log10), model_size=model_size,
++        af,
++        alpha=float(alpha_deg),
++        Re=10.0 ** float(re_log10),
++        n_crit=float(n_crit),
++        xtr_upper=float(xtr_upper),
++        xtr_lower=float(xtr_lower),
++        model_size=model_size,
+     )
+     cl = float(np.asarray(out["CL"]).ravel()[0])
+     cd = float(np.asarray(out["CD"]).ravel()[0])
+@@ -108,6 +187,9 @@ def _extend_positive(
+     model_size: str,
+     cl_match: float,
+     cd_match: float,
++    n_crit: float = 9.0,
++    xtr_upper: float = 1.0,
++    xtr_lower: float = 1.0,
+ ) -> tuple[float, float]:
+     """Cl/Cd for α in (ALPHA_NF_MAX, 180] using Viterna + reverse NF mirror."""
+     a = float(alpha_abs_deg)
+@@ -119,7 +201,7 @@ def _extend_positive(
+         return _viterna_eval(a, *_viterna_coeffs(ah, -cl_match, cd_match, CD_MAX))
+     # Reverse-flow trust mirror onto NeuralFoil band: α' = α − 180 ∈ [-AM, 0].
+     ap = a - 180.0
+-    return _nf_cl_cd(naca, round(ap, 2), re_key, model_size)
++    return _nf_cl_cd(naca, round(ap, 2), re_key, model_size, n_crit, xtr_upper, xtr_lower)
+ 
+ 
+ def section_neuralfoil(
+@@ -129,25 +211,37 @@ def section_neuralfoil(
+     thickness: float = 0.12,
+     *,
+     model_size: str = _MODEL_SIZE,
++    n_crit: float | None = None,
++    xtr_upper: float | None = None,
++    xtr_lower: float | None = None,
+ ) -> tuple[float, float, bool, float] | None:
+-    """Return `(cl, cd, stalled, cl_cap)` or ``None`` if NeuralFoil is unavailable / fails."""
++    """Return `(cl, cd, stalled, cl_cap)` or ``None`` if NeuralFoil is unavailable / fails.
++
++    ``n_crit`` / ``xtr_*`` default to the process-wide :func:`set_transition` values
++    (NeuralFoil's 9 / 1.0 when unset). The UIUC table backend never sees these knobs.
++    """
+     if re is None or float(re) <= 0.0 or not neuralfoil_available():
+         return None
+     a_deg = _wrap_alpha_deg(math.degrees(float(alpha_rad)))
+     re_c = max(1.0e4, min(1.0e6, float(re)))
+     naca = naca4_name(camber, thickness)
+     re_key = round(math.log10(re_c), 3)
++    nc, xu, xl = _active_transition(n_crit, xtr_upper, xtr_lower)
+     try:
+         if ALPHA_NF_MIN <= a_deg <= ALPHA_NF_MAX:
+-            cl, cd = _nf_cl_cd(naca, round(a_deg, 2), re_key, model_size)
++            cl, cd = _nf_cl_cd(naca, round(a_deg, 2), re_key, model_size, nc, xu, xl)
+         else:
+-            cl_m, cd_m = _nf_cl_cd(naca, round(ALPHA_NF_MAX, 2), re_key, model_size)
+-            cl, cd = _extend_positive(abs(a_deg), naca, re_key, model_size, cl_m, cd_m)
++            cl_m, cd_m = _nf_cl_cd(naca, round(ALPHA_NF_MAX, 2), re_key, model_size, nc, xu, xl)
++            cl, cd = _extend_positive(
++                abs(a_deg), naca, re_key, model_size, cl_m, cd_m, nc, xu, xl,
++            )
+             if a_deg < 0.0:
+                 cl = -cl
+         # cl_cap at stall-onset α so Prandtl–Glauert in bemt stays bounded like the table path.
+         stall_a = math.copysign(STALL_ALPHA_DEG, a_deg if a_deg != 0.0 else 1.0)
+-        cl_stall, _cd_stall = _nf_cl_cd(naca, round(stall_a, 2), re_key, model_size)
++        cl_stall, _cd_stall = _nf_cl_cd(
++            naca, round(stall_a, 2), re_key, model_size, nc, xu, xl,
++        )
+     except Exception:  # noqa: BLE001 - polar miss must fall through to tables/analytic
+         return None
+     stalled = abs(a_deg) >= STALL_ALPHA_DEG
+diff --git a/tests/test_neuralfoil_polars.py b/tests/test_neuralfoil_polars.py
+index cc8833f..9d84d17 100644
+--- a/tests/test_neuralfoil_polars.py
++++ b/tests/test_neuralfoil_polars.py
+@@ -72,3 +72,70 @@ def test_neuralfoil_360_continuous_at_nf_band_edge():
+     assert inside is not None and outside is not None
+     assert abs(outside[0] - inside[0]) < 0.15
+     assert abs(outside[1] - inside[1]) < 0.15
++
++
++def test_mack_n_crit_from_tu_check_cases():
++    """Mack 1977 N_crit = −8.43 − 2.4 ln(Tu); no NeuralFoil import required."""
++    from fansim.propeller.neuralfoil_polars import n_crit_from_tu
++
++    cases = [(0.001, 8.1), (0.0055, 4.0), (0.01, 2.6), (0.02, 1.0)]
++    for tu, expected in cases:
++        assert abs(n_crit_from_tu(tu) - expected) <= 0.15
++
++
++def test_set_transition_defaults_and_tu():
++    from fansim.propeller.neuralfoil_polars import get_transition, set_transition
++
++    prev = get_transition()
++    try:
++        set_transition(n_crit=9.0, xtr=1.0)
++        assert get_transition()["n_crit"] == 9.0
++        assert get_transition()["xtr_upper"] == 1.0
++        set_transition(tu=0.0055)
++        assert abs(get_transition()["n_crit"] - 4.0) <= 0.15
++        set_transition(xtr=0.05)
++        assert get_transition()["xtr_upper"] == 0.05
++        assert get_transition()["xtr_lower"] == 0.05
++    finally:
++        set_transition(n_crit=prev["n_crit"], xtr_upper=prev["xtr_upper"], xtr_lower=prev["xtr_lower"])
++
++
++def test_table_backend_ignores_transition_knobs():
++    """UIUC / analytic path must not change when n_crit / xtr are set (lead #37)."""
++    import math
++
++    from fansim.propeller.bemt import _section_aero, get_polar_backend, set_polar_backend, set_transition
++
++    prev_backend = get_polar_backend()
++    from fansim.propeller.neuralfoil_polars import get_transition
++    prev = get_transition()
++    try:
++        set_polar_backend("table")
++        set_transition(n_crit=9.0, xtr=1.0)
++        a = _section_aero(math.radians(5.0), 0.04, re=2.0e4, thickness=0.10)
++        set_transition(n_crit=2.0, xtr=0.05)
++        b = _section_aero(math.radians(5.0), 0.04, re=2.0e4, thickness=0.10)
++        assert a == b
++    finally:
++        set_polar_backend(prev_backend)
++        set_transition(n_crit=prev["n_crit"], xtr_upper=prev["xtr_upper"], xtr_lower=prev["xtr_lower"])
++
++
++def test_neuralfoil_n_crit_changes_section_ld():
++    """When the NeuralFoil extra is present, n_crit must move section L/D."""
++    if not neuralfoil_available():
++        pytest.skip("needs uv sync --extra neuralfoil")
++    from fansim.propeller.neuralfoil_polars import set_transition, get_transition
++
++    prev = get_transition()
++    try:
++        set_transition(n_crit=9.0, xtr=1.0)
++        a = section_neuralfoil(math.radians(5.0), 0.04, 2.0e4, thickness=0.10)
++        set_transition(n_crit=2.0, xtr=1.0)
++        b = section_neuralfoil(math.radians(5.0), 0.04, 2.0e4, thickness=0.10)
++        assert a is not None and b is not None
++        ld_a = a[0] / a[1]
++        ld_b = b[0] / b[1]
++        assert abs(ld_b - ld_a) > 1.0  # tunnel vs early transition is a large swing
++    finally:
++        set_transition(n_crit=prev["n_crit"], xtr_upper=prev["xtr_upper"], xtr_lower=prev["xtr_lower"])

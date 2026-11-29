@@ -1,0 +1,244 @@
+--- a/fansim/fan_bem.py
++++ b/fansim/fan_bem.py
+@@ -44,6 +44,7 @@
+ SLIP = 0.71                   # swirl actually delivered vs ideal (deviation) — gap leakage now explicit (§7.3)
+ K_FRICTION = 1.7              # endwall/duct/blade friction static-pressure loss ~ K * dynamic head
+ K_TIP_LEAK = 9.0             # tip-clearance leakage knockdown in the outer span ~ K * gap/chord (§7.3)
++HUB_STARVE_RATIO = 0.4      # Vx_hub/Vmean below this raises hub_starved (screening guess; calibrate later)
+ N_ITER_MAX = 50               # cap on the per-element swirl fixed-point iteration
+ DEFAULT_TIP_GAP_MM = 0.5      # blade-to-shroud gap (leakage grows the loss near the tip)
+ 
+@@ -99,6 +100,8 @@
+     efficiency: float            # static air power / shaft power
+     power_w: float               # shaft power
+     converged: bool = True       # False if any element's swirl iteration hit its cap (N_ITER_MAX)
++    vx_hub_ratio: float | None = None  # Vx at the hub station / Vmean; 1.0 when radial_eq is off
++    hub_starved: bool = False    # True when radial_eq is on and vx_hub_ratio < HUB_STARVE_RATIO
+ 
+ 
+ @dataclass
+@@ -148,13 +151,21 @@
+                     n_elem: int = 20, rho: float = RHO_AIR,
+                     tip_gap_mm: float | None = None, *, stator: bool = False,
+                     geom: _GeomFns | None = None,
+-                    pressure_model: str = "euler") -> FanPoint:
++                    pressure_model: str = "euler",
++                    radial_eq: bool = False,
++                    hub_starve_ratio: float | None = None) -> FanPoint:
+     """Blade-element + Euler performance at one flow rate. Angles are measured from the TANGENTIAL
+     (rotation) plane, matching the geometry's stagger convention (chord axial component = sin(stagger)).
+ 
+     ``stator=True`` recovers exit swirl into static pressure (ideal OGV); default loses it as KE.
+     ``pressure_model="axial_force"`` (opt-in) takes the static rise from the blades' axial force with
+     a post-stall polar; ``stator`` does not apply there. The default ``"euler"`` is unchanged.
++    ``radial_eq=True`` (opt-in) iterates a per-radius axial velocity from simple radial equilibrium
++    behind the rotor (NASA SP-36 ch. VIII, restated: entropy neglected,
++    d(Vx²/2)/dr = dh0/dr − (Vθ/r) d(r Vθ)/dr, plus continuity). The blade sees the mean of
++    far-upstream uniform Vx and the far-downstream SRE profile. Default ``False`` keeps uniform Vx
++    and is bit-identical to the previous operating_point. When SRE is on, ``hub_starved`` is set if
++    Vx at the hub station drops below ``hub_starve_ratio`` (default HUB_STARVE_RATIO = 0.4).
+     """
+     if pressure_model not in PRESSURE_MODELS:
+         raise ValueError(f"pressure_model must be one of {PRESSURE_MODELS}, got {pressure_model!r}")
+@@ -167,6 +178,12 @@
+     omega = rpm * 2.0 * math.pi / 60.0
+     area = math.pi * (tip_r * tip_r - hub_r * hub_r)
+     Vx = flow_m3s / area if area > 0 else 0.0             # mean axial velocity
++    if radial_eq:
++        return _operating_point_sre(
++            params, rpm, flow_m3s, n_elem=n_elem, rho=rho, tip_gap_mm=tip_gap_mm,
++            stator=stator, geom=geom, pressure_model=pressure_model,
++            hub_starve_ratio=hub_starve_ratio, polar=polar, hub_r=hub_r, tip_r=tip_r,
++            B=B, omega=omega, area=area, Vx=Vx, axial=axial)
+     chord_fn, stag_fn, camb_fn = geom if geom is not None else _interp_geometry(params)
+     edges = np.linspace(hub_r, tip_r, n_elem + 1)
+ 
+@@ -227,7 +244,8 @@
+         mass += dm
+ 
+     if mass <= 0:
+-        return FanPoint(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, converged)
++        return FanPoint(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, converged,
++                        vx_hub_ratio=None, hub_starved=False)
+     dp_total = dp0_num / mass
+     swirl_loss = 0.0 if stator else (swirl_ke / mass)
+     if axial:
+@@ -244,13 +262,128 @@
+     air_power = flow_m3s * max(dp_static, 0.0)
+     eff = air_power / power if power > 1e-6 else 0.0
+     return FanPoint(round(flow_cfm, 1), flow_m3s, round(dp_static, 2), round(dp_total, 2),
+-                    round(eff, 3), round(power, 2), converged)
++                    round(eff, 3), round(power, 2), converged,
++                    vx_hub_ratio=1.0 if area > 0 else None, hub_starved=False)
++
++
++def _sre_exit_vx(r, dr, ve, U, Q, Vm):
++    """Integrate simple radial equilibrium for the far-downstream axial profile and pick Vx_hub
++    so continuity holds. Equation restated from NASA SP-36 ch. VIII (entropy neglected):
++    d(Vx²/2)/dr = dh0/dr − (Vθ/r) d(r Vθ)/dr, with h0 = U·Vθ (rotor work)."""
++    h0 = U * ve
++    rv = r * ve
++    g = np.gradient(h0, r) - (ve / np.maximum(r, 1e-9)) * np.gradient(rv, r)
++    I = np.concatenate([[0.0], np.cumsum(0.5 * (g[1:] + g[:-1]) * np.diff(r))])
++    def mass_err(a):
++        return float(np.sum(np.sqrt(np.maximum(a * a + 2.0 * I, 1e-6)) * 2.0 * math.pi * r * dr) - Q)
++    lo, hi = 0.0, 5.0 * Vm + 10.0
++    mid = lo
++    for _ in range(60):
++        mid = 0.5 * (lo + hi)
++        lo, hi = (mid, hi) if mass_err(mid) < 0.0 else (lo, mid)
++    return np.sqrt(np.maximum(mid * mid + 2.0 * I, 1e-6))
++
++
++def _operating_point_sre(params, rpm, flow_m3s, *, n_elem, rho, tip_gap_mm, stator, geom,
++                         pressure_model, hub_starve_ratio, polar, hub_r, tip_r, B, omega,
++                         area, Vx, axial, n_outer=40, relax=0.3) -> FanPoint:
++    """Opt-in SRE path. Not used unless radial_eq=True; the uniform-Vx loop is unchanged."""
++    thresh = HUB_STARVE_RATIO if hub_starve_ratio is None else float(hub_starve_ratio)
++    chord_fn, stag_fn, camb_fn = geom if geom is not None else _interp_geometry(params)
++    edges = np.linspace(hub_r, tip_r, n_elem + 1)
++    r = 0.5 * (edges[1:] + edges[:-1])
++    dr = np.diff(edges)
++    rf = (r - hub_r) / (tip_r - hub_r) if tip_r > hub_r else np.zeros(n_elem)
++    c = np.array([chord_fn(float(x)) for x in rf]) / 1000.0
++    beta = np.radians([stag_fn(float(x)) for x in rf])
++    camb = np.array([camb_fn(float(x)) for x in rf])
++    U = omega * r
++    leak = np.ones(n_elem)
++    for i in range(n_elem):
++        if rf[i] > 0.65:
++            leak[i] = max(0.2, 1.0 - K_TIP_LEAK * (tip_gap_mm / 1000.0) / max(c[i], 1e-3))
++    vx = np.full(n_elem, Vx)
++    vth = np.zeros(n_elem)
++    converged = True
++    for _it in range(n_outer):
++        converged = True
++        for i in range(n_elem):
++            vxi = max(float(vx[i]), 0.05)
++            v = 0.0
++            elem_ok = False
++            for _ in range(N_ITER_MAX):
++                vth_m = 0.5 * v
++                phi = math.atan2(vxi, max(U[i] - vth_m, 0.05))
++                W = math.hypot(vxi, U[i] - vth_m)
++                cl, cd = polar(beta[i] - phi, camb[i], W * c[i] / NU_AIR)
++                f_theta = 0.5 * rho * W * W * c[i] * B * (cl * math.sin(phi) + cd * math.cos(phi))
++                denom = rho * vxi * 2.0 * math.pi * r[i]
++                v_new = f_theta / denom if denom > 0 else v
++                v_new = max(0.0, min(v_new, 0.95 * U[i]))
++                if abs(v_new - v) < 1e-3:
++                    v = v_new
++                    elem_ok = True
++                    break
++                v = 0.5 * v + 0.5 * v_new
++            vth[i] = v
++            converged = converged and elem_ok
++        ve = SLIP * leak * vth
++        vxe = _sre_exit_vx(r, dr, ve, U, flow_m3s, Vx)
++        new = 0.5 * (Vx + vxe)
++        mass_ann = float(np.sum(new * 2.0 * math.pi * r * dr))
++        if mass_ann > 0.0:
++            new = new * (flow_m3s / mass_ann)
++        if np.max(np.abs(new - vx)) < 1e-3 * max(abs(Vx), 0.1):
++            vx = new
++            break
++        vx = (1.0 - relax) * vx + relax * new
++    ve = SLIP * leak * vth
++    dm = rho * np.maximum(vx, 0.0) * 2.0 * math.pi * r * dr
++    mass = float(dm.sum())
++    if mass <= 0:
++        return FanPoint(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, converged,
++                        vx_hub_ratio=None, hub_starved=False)
++    dp_total = float(np.sum(rho * U * ve * dm) / mass)
++    swirl_loss = 0.0 if stator else float(np.sum(0.5 * rho * ve * ve * dm) / mass)
++    if axial:
++        ax_force = 0.0
++        for i in range(n_elem):
++            if B <= 0:
++                break
++            vxi = max(float(vx[i]), 0.05)
++            phi1 = math.atan2(vxi, U[i])
++            w1 = math.hypot(vxi, U[i])
++            cl1, cd1 = polar(beta[i] - phi1, camb[i], w1 * c[i] / NU_AIR)
++            f_x = 0.5 * rho * w1 * w1 * c[i] * B * (cl1 * math.cos(phi1) - cd1 * math.sin(phi1))
++            ax_force += AX_SLIP * leak[i] * f_x * dr[i]
++        dp_static = (ax_force / area if B > 0 and area > 0 else 0.0) \
++            - AX_K_FRICTION * 0.5 * rho * Vx * Vx
++        power = float(np.sum(dm * U * vth))
++        if flow_m3s > 0.0 and power > 0.0:
++            dp_static = min(dp_static, power / flow_m3s)
++    else:
++        power = float(np.sum(dm * U * vth))
++        dp_static = dp_total - swirl_loss - K_FRICTION * 0.5 * rho * Vx * Vx
++    flow_cfm = flow_m3s * CFM_PER_M3S
++    air_power = flow_m3s * max(dp_static, 0.0)
++    eff = air_power / power if power > 1e-6 else 0.0
++    hub_ratio = float(vx[0] / Vx) if Vx else None
++    starved = bool(hub_ratio is not None and hub_ratio < thresh)
++    return FanPoint(round(flow_cfm, 1), flow_m3s, round(dp_static, 2), round(dp_total, 2),
++                    round(eff, 3), round(power, 2), converged,
++                    vx_hub_ratio=None if hub_ratio is None else round(hub_ratio, 4),
++                    hub_starved=starved)
+ 
+ 
+ def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int = 20,
+              rho: float = RHO_AIR, tip_gap_mm: float | None = None, *,
+-             stator: bool = False, pressure_model: str = "euler") -> FanCurve:
+-    """Sweep flow from near-shutoff to past free-delivery -> the fan's P-Q curve + key points."""
++             stator: bool = False, pressure_model: str = "euler",
++             radial_eq: bool = False) -> FanCurve:
++    """Sweep flow from near-shutoff to past free-delivery -> the fan's P-Q curve + key points.
++
++    ``radial_eq`` is off by default and is passed through to ``operating_point``. The default
++    uniform-Vx curve is unchanged.
++    """
+     tip_gap_mm = _effective_tip_gap_mm(params, tip_gap_mm)
+     tip_r = params.tip_radius / 1000.0
+     hub_r = params.hub_radius / 1000.0
+@@ -264,7 +397,7 @@
+     geom = _interp_geometry(params)
+     pts = [operating_point(params, rpm, float(q), n_elem=n_elem, rho=rho,
+                            tip_gap_mm=tip_gap_mm, stator=stator, geom=geom,
+-                           pressure_model=pressure_model)
++                           pressure_model=pressure_model, radial_eq=radial_eq)
+            for q in flows]
+ 
+     # free delivery: interpolate where static rise crosses 0 (high-flow end)
+--- a/tests/test_fan_bem_sre.py
++++ b/tests/test_fan_bem_sre.py
+@@ -0,0 +1,35 @@
++"""Opt-in simple radial equilibrium: default path unchanged; hub flag when enabled."""
++
++from fansim.fan_bem import CFM_PER_M3S, operating_point, pq_curve
++from fansim.geometry.blade import BladeParams
++from fansim.geometry.config import load_blade_params
++
++
++def test_radial_eq_off_matches_default():
++    p = BladeParams()
++    a = pq_curve(p, 2000.0, tip_gap_mm=0.5)
++    b = pq_curve(p, 2000.0, tip_gap_mm=0.5, radial_eq=False)
++    assert a.free_delivery_cfm == b.free_delivery_cfm
++    assert a.shutoff_dp_pa == b.shutoff_dp_pa
++    assert len(a.points) == len(b.points)
++    for x, y in zip(a.points, b.points):
++        assert x.dp_static_pa == y.dp_static_pa
++        assert x.flow_cfm == y.flow_cfm
++        assert y.hub_starved is False
++        assert y.vx_hub_ratio == 1.0
++
++
++def test_radial_eq_on_changes_profile_and_can_flag_hub():
++    p = load_blade_params("config/problems/a12x25_reference.yaml")
++    off = pq_curve(p, 2000.0, tip_gap_mm=0.5, radial_eq=False)
++    on = pq_curve(p, 2000.0, tip_gap_mm=0.5, radial_eq=True)
++    # Defaults stay a real P-Q; SRE is a small move, not a copy of off.
++    assert on.free_delivery_cfm > 0.0
++    assert (on.free_delivery_cfm, on.shutoff_dp_pa) != (off.free_delivery_cfm, off.shutoff_dp_pa)
++    # Mid-curve (about 30 CFM) should load the tip more than the hub.
++    mid = min(on.points, key=lambda q: abs(q.flow_cfm - 30.0))
++    assert mid.vx_hub_ratio is not None and mid.vx_hub_ratio < 1.0
++    # Stock at 30 CFM was ~0.33× in the lead-55 check; the 0.4 threshold should flag it.
++    pt = operating_point(p, 2000.0, 30.0 / CFM_PER_M3S, tip_gap_mm=0.5, radial_eq=True)
++    assert pt.hub_starved is True
++    assert pt.vx_hub_ratio is not None and pt.vx_hub_ratio < 0.4

@@ -1,0 +1,200 @@
+{
+  "master": "eeb0e2d",
+  "wiesner_checks": [
+    {
+      "beta_deg": 0.0,
+      "z": 9,
+      "got": 2.1479800499241812,
+      "expected": 2.1479800499241812,
+      "err": 0.0
+    },
+    {
+      "beta_deg": 0.0,
+      "z": 7,
+      "got": 2.561128517887139,
+      "expected": 2.561128517887139,
+      "err": 0.0
+    },
+    {
+      "beta_deg": 30.0,
+      "z": 9,
+      "got": 1.9989206717138135,
+      "expected": 1.9989206717138135,
+      "err": 0.0
+    }
+  ],
+  "wiesner_ok": true,
+  "designs": {
+    "mixed_default": {
+      "name": "mixed n=9 r=54.5 beta2=0.0 stag=35.0",
+      "free_delivery_cfm": 132.89283604236942,
+      "shutoff_dp_pa": 74.5670473569867,
+      "free_status": "beyond_sweep",
+      "u2": 11.414453308042914,
+      "sigma": 0.7852019950075819,
+      "n_blades": 9,
+      "beta2": 0.0,
+      "rpm": 2000.0,
+      "case_hose": {
+        "q_op_cfm": 111.14828751584105,
+        "p_op_pa": 39.53261381665302
+      }
+    },
+    "mixed_few_blades": {
+      "name": "mixed n=3 r=54.5 beta2=0.0 stag=35.0",
+      "free_delivery_cfm": 132.89283604236942,
+      "shutoff_dp_pa": 61.382260302157896,
+      "free_status": "beyond_sweep",
+      "u2": 11.414453308042914,
+      "sigma": 0.5365369432280302,
+      "n_blades": 3,
+      "beta2": 0.0,
+      "rpm": 2000.0,
+      "case_hose": {
+        "q_op_cfm": 100.82779413769507,
+        "p_op_pa": 32.53198102615493
+      }
+    },
+    "mixed_many_blades": {
+      "name": "mixed n=15 r=54.5 beta2=0.0 stag=35.0",
+      "free_delivery_cfm": 132.89283604236942,
+      "shutoff_dp_pa": 76.40970386198846,
+      "free_status": "beyond_sweep",
+      "u2": 11.414453308042914,
+      "sigma": 0.849777107943823,
+      "n_blades": 15,
+      "beta2": 0.0,
+      "rpm": 2000.0,
+      "case_hose": {
+        "q_op_cfm": 112.50371596336313,
+        "p_op_pa": 40.50267553780829
+      }
+    },
+    "mixed_slow": {
+      "name": "mixed n=9 r=54.5 beta2=0.0 stag=35.0",
+      "free_delivery_cfm": 13.289283604236944,
+      "shutoff_dp_pa": 0.7456704735698672,
+      "free_status": "beyond_sweep",
+      "u2": 1.1414453308042916,
+      "sigma": 0.7852019950075819,
+      "n_blades": 9,
+      "beta2": 0.0,
+      "rpm": 200.0,
+      "case_hose": {
+        "q_op_cfm": 11.114828751584106,
+        "p_op_pa": 0.3953261381665302
+      }
+    },
+    "mixed_tiny_tip": {
+      "name": "mixed n=9 r=20.0 beta2=0.0 stag=35.0",
+      "free_delivery_cfm": 3.9036717276832844,
+      "shutoff_dp_pa": 10.041854706773734,
+      "free_status": "beyond_sweep",
+      "u2": 4.1887902047863905,
+      "sigma": 0.7852019950075819,
+      "n_blades": 9,
+      "beta2": 0.0,
+      "rpm": 2000.0,
+      "case_hose": null
+    },
+    "mixed_backsweep40": {
+      "name": "mixed n=9 r=54.5 beta2=40.0 stag=35.0",
+      "free_delivery_cfm": 110.53304271038651,
+      "shutoff_dp_pa": 75.4108780807817,
+      "free_status": "crossed",
+      "u2": 11.414453308042914,
+      "sigma": 0.8120002695122253,
+      "n_blades": 9,
+      "beta2": 40.0,
+      "rpm": 2000.0,
+      "case_hose": {
+        "q_op_cfm": 88.08320561903118,
+        "p_op_pa": 24.82768355879848
+      }
+    },
+    "volute_default": {
+      "name": "volute n=7 r=50.0 beta2=0.0",
+      "free_delivery_cfm": 167.3002169007122,
+      "shutoff_dp_pa": 179.29472518709545,
+      "free_status": "beyond_sweep",
+      "u2": 15.707963267948967,
+      "sigma": 0.7438871482112861,
+      "n_blades": 7,
+      "beta2": 0.0,
+      "rpm": 3000.0,
+      "case_hose": {
+        "q_op_cfm": 164.9715458028329,
+        "p_op_pa": 87.08995495864384
+      }
+    },
+    "volute_slow": {
+      "name": "volute n=7 r=50.0 beta2=0.0",
+      "free_delivery_cfm": 11.153347793380815,
+      "shutoff_dp_pa": 0.7968654452759801,
+      "free_status": "beyond_sweep",
+      "u2": 1.0471975511965979,
+      "sigma": 0.7438871482112861,
+      "n_blades": 7,
+      "beta2": 0.0,
+      "rpm": 200.0,
+      "case_hose": {
+        "q_op_cfm": 10.998103053522197,
+        "p_op_pa": 0.3870664664828617
+      }
+    },
+    "volute_few": {
+      "name": "volute n=3 r=50.0 beta2=0.0",
+      "free_delivery_cfm": 167.3002169007122,
+      "shutoff_dp_pa": 137.5533586359883,
+      "free_status": "beyond_sweep",
+      "u2": 15.707963267948967,
+      "sigma": 0.5365369432280302,
+      "n_blades": 3,
+      "beta2": 0.0,
+      "rpm": 3000.0,
+      "case_hose": {
+        "q_op_cfm": 144.50707058386578,
+        "p_op_pa": 66.82333903593718
+      }
+    },
+    "volute_no_recovery": {
+      "name": "volute n=7 r=50.0 beta2=0.0",
+      "free_delivery_cfm": 167.3002169007122,
+      "shutoff_dp_pa": 138.33329421719327,
+      "free_status": "beyond_sweep",
+      "u2": 15.707963267948967,
+      "sigma": 0.7438871482112861,
+      "n_blades": 7,
+      "beta2": 0.0,
+      "rpm": 3000.0,
+      "case_hose": {
+        "q_op_cfm": 144.9245737366549,
+        "p_op_pa": 67.21002263280361
+      }
+    }
+  },
+  "vs_cfd": {
+    "cfd": {
+      "source": "docs/validation/mixed_vs_axial_v5.md",
+      "mixed_free_cfm": 67.0,
+      "mixed_case_cfm": 44.3,
+      "mixed_case_pa": 7.0,
+      "axial_free_cfm": 54.4,
+      "axial_case_cfm": 44.3
+    },
+    "meanline_free": 132.89283604236942,
+    "meanline_shut": 74.5670473569867,
+    "meanline_case": {
+      "q_op_cfm": 111.14828751584105,
+      "p_op_pa": 39.53261381665302
+    },
+    "free_ratio_vs_cfd": 1.983475164811484,
+    "case_ratio_vs_cfd": 2.5089906888451705
+  },
+  "axial_adapter": {
+    "free_delivery_cfm": 54.4,
+    "shutoff_dp_pa": 39.09,
+    "note": "axial stand-in (fansim.centrifugal.bem); not a calibrated mixed-flow CFM"
+  },
+  "elapsed_s": 0.4674040240024624
+}

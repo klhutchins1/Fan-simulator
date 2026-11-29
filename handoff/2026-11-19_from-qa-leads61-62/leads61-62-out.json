@@ -1,0 +1,43 @@
+{
+  "batch": "61-62",
+  "date": "2026-11-19",
+  "master": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "prereg_commit": "78f49da63cda784006bf9658aa74a3751b1056f2",
+  "prereg_branch": "prereg/research-leads61-62",
+  "leads": {
+    "61": {
+      "status": "worth-it/proposed",
+      "effort": "S (licence note); port L not implemented",
+      "patch": "docs/qa/patches/fluidx3d-licence-note.patch",
+      "xlb_run": false,
+      "smoke_log": "read only: Warp 1.19.0, CPU, 120x84x84, 400 steps, 3m3.723s, implied ~1.8 MLUPs/s"
+    },
+    "62": {
+      "status": "proposed/blocked-on-hardware",
+      "effort": "S",
+      "patch": "docs/qa/patches/ina226-rig-power.patch",
+      "bem_box_src_n22": {
+        "free_cfm": 58.2,
+        "peak_W": 0.65,
+        "peak_cfm": 45.0,
+        "near_W": 0.08,
+        "near_cfm": 2.3,
+        "peak_eta": 0.536,
+        "peak_eta_cfm": 13.0
+      },
+      "bem_eeb0e2d_n22": {
+        "free_cfm": 60.4,
+        "peak_W": 0.73,
+        "peak_cfm": 50.3,
+        "near_W": 0.08,
+        "near_cfm": 2.3,
+        "peak_eta": 0.542,
+        "peak_eta_cfm": 13.0
+      },
+      "qa_finding": "BEM shaft power collapse toward shut-off is a model artefact",
+      "severity": "medium"
+    }
+  },
+  "tracker_fix": "line 65 max |dP| pipe-escape replaced with HTML entities; content unchanged",
+  "tests": "8 passed (test_rig_logger.py) after throwaway apply; clone restored"
+}
