@@ -1116,6 +1116,82 @@ def _render_fan_assess_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                 classes="text-caption text-medium-emphasis mb-2",
                 v_show="ui_mode === 'expert'",
             )
+            html.Div(
+                "Optional: cooler fins + CPU watts (off when watts is 0). "
+                "Reports °C over intake, fin-side only — not a CPU temperature. "
+                "Uses the #59 fin-stack load curve, not the 20 Pa k·Q² preset.",
+                classes="text-caption text-medium-emphasis mb-2",
+            )
+            v3.VTextField(
+                label="CPU watts (0 = no °C report)",
+                v_model=("assess_cpu_watts",),
+                type="number",
+                density="compact",
+                variant="outlined",
+                hide_details=True,
+                classes="mb-2",
+            )
+            v3.VSelect(
+                label="Example stack (optional)",
+                v_model=("assess_fin_example",),
+                items=("assess_fin_example_items",),
+                density="compact",
+                variant="outlined",
+                hide_details=True,
+                classes="mb-2",
+            )
+            with v3.VRow(no_gutters=True):
+                with v3.VCol(cols=6, classes="pr-1"):
+                    v3.VTextField(
+                        label="Fin width (mm)",
+                        v_model=("assess_fin_width_mm",),
+                        type="number",
+                        density="compact",
+                        variant="outlined",
+                        hide_details=True,
+                        classes="mb-2",
+                    )
+                with v3.VCol(cols=6, classes="pl-1"):
+                    v3.VTextField(
+                        label="Fin count",
+                        v_model=("assess_fin_count",),
+                        type="number",
+                        density="compact",
+                        variant="outlined",
+                        hide_details=True,
+                        classes="mb-2",
+                    )
+            with v3.VRow(no_gutters=True):
+                with v3.VCol(cols=4, classes="pr-1"):
+                    v3.VTextField(
+                        label="Thickness (mm)",
+                        v_model=("assess_fin_thick_mm",),
+                        type="number",
+                        density="compact",
+                        variant="outlined",
+                        hide_details=True,
+                        classes="mb-2",
+                    )
+                with v3.VCol(cols=4, classes="px-1"):
+                    v3.VTextField(
+                        label="Height (mm)",
+                        v_model=("assess_fin_height_mm",),
+                        type="number",
+                        density="compact",
+                        variant="outlined",
+                        hide_details=True,
+                        classes="mb-2",
+                    )
+                with v3.VCol(cols=4, classes="pl-1"):
+                    v3.VTextField(
+                        label="Depth (mm)",
+                        v_model=("assess_fin_depth_mm",),
+                        type="number",
+                        density="compact",
+                        variant="outlined",
+                        hide_details=True,
+                        classes="mb-2",
+                    )
             _help_select(
                 "assess_material",
                 label="Print material",

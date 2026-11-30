@@ -142,6 +142,15 @@ def bind(session) -> None:
             state.info_lines.append("Assess settings restored from this design's saved run.")
         session._init_editor(p)
         session._set_baseline()
+        try:
+            from fansim.optimize.heatsink_thermal import assess_delta_t_line
+            params = session.build_edit_params()
+            rpm = float(d.extra.get("actual_rpm") or session.active_spec().rpm or 2000.0)
+            line = assess_delta_t_line(state, params, rpm)
+            if line:
+                state.info_lines.append(line)
+        except Exception:
+            pass
         if d.extra.get("cfd_stale"):
             parent_id = d.extra.get("parent_id") or ""
             op = d.extra.get("place_op") or ""

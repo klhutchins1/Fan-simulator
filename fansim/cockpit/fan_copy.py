@@ -270,6 +270,15 @@ OPT_SEARCH_HELP = {
     ),
     "opt_rpm_min": "Lowest RPM Optuna may pick when Search RPM is on (PWM band floor).",
     "opt_rpm_max": "Highest RPM Optuna may pick when Search RPM is on (PWM band ceiling).",
+    "assess_cpu_watts": (
+        "Optional CPU (or GPU) watts for a fin-side °C-over-intake report after Assess. "
+        "0 leaves the report off. Combined with the five cooler measurements (or an "
+        "example stack). The figure is fins only — not a predicted CPU temperature."
+    ),
+    "assess_fin_example": (
+        "Optional illustrative tower (the same five-number stacks as lead #59). "
+        "Used when the five caliper fields are left at 0. Not measured hardware."
+    ),
     "assess_refine_op": (
         "Runs a third CFD at the real hose operating pressure instead of estimating load CFM "
         "from two points. Used by Assess and by Optimize. When to use: more honest load CFM. "

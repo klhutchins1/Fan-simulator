@@ -99,6 +99,20 @@ def apply_state_defaults(session) -> None:
     refresh_memory_tier(state)
     state.assess_preset = "case"
     state.assess_preset_items = assess_preset_items()
+    state.assess_cpu_watts = 0.0  # 0 = fin-side °C report off
+    state.assess_fin_width_mm = 0.0
+    state.assess_fin_count = 0
+    state.assess_fin_thick_mm = 0.0
+    state.assess_fin_height_mm = 0.0
+    state.assess_fin_depth_mm = 0.0
+    state.assess_fin_lcond_mm = 15.0
+    state.assess_fin_example = ""
+    state.assess_fin_example_items = [
+        {"title": "— (enter the five numbers, or pick an example)", "value": ""},
+        {"title": "Example: open tower (2.4 mm pitch, 40 mm deep)", "value": "open"},
+        {"title": "Example: typical tower (2.0 mm, 50 mm)", "value": "typical"},
+        {"title": "Example: dense tower (1.6 mm, 60 mm)", "value": "dense"},
+    ]
     state.assess_refine_op = False
     state.assess_wall_ks = False
     state.assess_fdm_layer_ks = False

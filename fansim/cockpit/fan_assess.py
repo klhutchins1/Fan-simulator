@@ -430,6 +430,11 @@ def bind(session) -> None:
                         warn = clocking_warning(int(params.n_blades))
                         if warn:
                             state.assess_msg += f"\n{warn}"
+                        from fansim.optimize.heatsink_thermal import assess_delta_t_line
+                        hs_rpm = float(getattr(rs.spec, "rpm", 2000.0) or 2000.0)
+                        line = assess_delta_t_line(state, params, hs_rpm)
+                        if line:
+                            state.assess_msg += f"\n{line}"
                     except Exception:
                         pass
                     await _bake_viz_for_design(d)
