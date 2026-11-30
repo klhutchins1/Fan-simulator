@@ -9,6 +9,9 @@ the load-point is what changes which Pareto members win.
     radiator  35 Pa  liquid-cooling radiator
 
 An explicit ``load_pa`` always wins over the preset's default.
+
+The opt-in BEM shut-off-pressure objective (``--objective shutoff_pa``) is not a
+hose preset. It does not change ``load_pa`` and stays off unless the flag is set.
 """
 
 from __future__ import annotations

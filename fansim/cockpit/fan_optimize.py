@@ -69,6 +69,8 @@ def cockpit_optimization_argv(
         rpm_max=rpm_max,
         wall_ks_mm=FDM_WALL_KS_MM if state.assess_wall_ks else None,
         material=str(state.assess_material or "PETG"),
+        goal_report=bool(getattr(state, "opt_goal_report", False)),
+        shutoff_pa=bool(getattr(state, "opt_shutoff_pa", False)),
     )
 
 
@@ -298,6 +300,8 @@ def bind(session) -> None:
                 f"Its points are on the plot as #{offset}+trial; +{n} on final merge"
                 + (f"; opened study now {n_study} feasible" if resync_opened else "")
                 + f"  · elapsed {format_elapsed(time.time() - t0)}"
+                + (". Goal-conflict sentence is in the Optimize log (and goal_conflict.json)."
+                   if getattr(state, "opt_goal_report", False) else "")
                 + ". Open Results and click a ◆ diamond for the 3-D impeller "
                 "+ velocity arrows + duct midplane airflow when case fields are still on disk."
             )

@@ -136,6 +136,8 @@ def optimization_argv(
     wall_ks_mm: float | None = None,
     material: str | None = None,
     surrogate_guided: bool = False,
+    goal_report: bool = False,
+    shutoff_pa: bool = False,
 ) -> list[str]:
     """CLI vector for a fan NSGA-II study. No Docker; the caller spawns this."""
     if stator and stator_stack:
@@ -193,6 +195,10 @@ def optimization_argv(
         argv.extend(["--wall-ks-mm", f"{float(wall_ks_mm):g}"])
     if material:
         argv.extend(["--material", str(material)])
+    if goal_report:
+        argv.append("--goal-report")
+    if shutoff_pa:
+        argv.extend(["--objective", "shutoff_pa"])
     return argv
 
 

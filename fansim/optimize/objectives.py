@@ -101,15 +101,18 @@ class ObjectiveResult:
     cfm_load: float = INFEASIBLE
     efficiency: float = INFEASIBLE
     noise_swl: float = INFEASIBLE_NOISE  # Proudman broadband SWL [dB] at free delivery (minimize)
+    shutoff_pa: float = INFEASIBLE  # opt-in BEM shut-off / peak-static proxy (maximize; caveated)
     actual_rpm: float = 0.0            # RPM the motor actually holds under load (<= rated if power-limited)
     over_spec: list = field(default_factory=list)  # nominal limits exceeded within leeway (flags)
     reason: str = ""
     raw: dict = field(default_factory=dict)
     runtime_s: float = 0.0
 
-    def as_tuple(self, with_noise: bool = False):
-        """Objective tuple for the optimizer: (cfm_free, cfm_load, efficiency[, noise_swl])."""
+    def as_tuple(self, with_noise: bool = False, with_shutoff_pa: bool = False):
+        """Objective tuple: (cfm_free, cfm_load, efficiency[, shutoff_pa][, noise_swl])."""
         base = (self.cfm_free, self.cfm_load, self.efficiency)
+        if with_shutoff_pa:
+            base = base + (self.shutoff_pa,)
         return base + (self.noise_swl,) if with_noise else base
 
     def to_dict(self) -> dict:

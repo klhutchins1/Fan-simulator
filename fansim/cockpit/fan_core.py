@@ -121,6 +121,8 @@ def apply_state_defaults(session) -> None:
     state.opt_trials = 8
     state.opt_shroud = False
     state.opt_bem = False
+    state.opt_goal_report = False
+    state.opt_shutoff_pa = False
     state.opt_gp = False
     state.opt_gp_boost = False
     state.opt_gp_nn = False

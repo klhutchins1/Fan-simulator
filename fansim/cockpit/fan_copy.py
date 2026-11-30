@@ -233,6 +233,17 @@ OPT_SEARCH_HELP = {
         "experiments. Cost: same CFD count. Risk: fixed recipe (not a free search variable); "
         "do not expect proven dB cuts."
     ),
+    "opt_goal_report": (
+        "After Optimize finishes, print one sentence on whether the goals actually "
+        "trade off (rank correlation and a worst-pair δ-error). Off by default. "
+        "Does not change the search. When to use: after a run, to see if free CFM, "
+        "load CFM and efficiency are all doing work."
+    ),
+    "opt_shutoff_pa": (
+        "Add BEM shut-off pressure as a fourth maximize goal. Off by default. "
+        "This is a BEM number on the stalled low-flow branch (lead #62); Stock BEM "
+        "shut-off is ~39 Pa vs the 22.9 Pa datasheet. Not a clean second goal."
+    ),
     "opt_bem": (
         "RANKING-ONLY blade-element screen: skip CFD if predicted hose CFM is below ~32. "
         "Ranking only; coarse; can't separate close designs. "

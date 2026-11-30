@@ -160,3 +160,17 @@ def test_always_guided_mountable_and_fan_model():
     assert argv[argv.index("--trials") + 1] == "8"
     assert argv[argv.index("--out") + 1] == "runs/x"
     assert "--features" not in argv
+
+
+def test_goal_report_and_shutoff_flags():
+    """Opt-in flags stay off unless requested; they do not change default argv."""
+    from fansim.optimize.cli_argv import optimization_argv
+    argv = _argv()
+    assert "--goal-report" not in argv
+    assert "shutoff_pa" not in argv
+    assert "--goal-report" in _argv(goal_report=True)
+    assert "--objective" in _argv(shutoff_pa=True)
+    assert "shutoff_pa" in _argv(shutoff_pa=True)
+    # both together, still after existing flags
+    both = _argv(goal_report=True, shutoff_pa=True)
+    assert "--goal-report" in both and "shutoff_pa" in both

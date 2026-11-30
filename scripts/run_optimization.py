@@ -68,6 +68,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="add a 4th objective: minimize a per-candidate noise proxy")
     ap.add_argument("--noise-model", choices=["loading", "proudman"], default="loading",
                     help="noise proxy: 'loading' (cheap, tracks LBM dipole) or 'proudman' (broadband)")
+    ap.add_argument("--goal-report", action="store_true",
+                    help="print a Brockhoff–Zitzler goal-conflict sentence after the run (opt-in)")
+    ap.add_argument("--objective", choices=["shutoff_pa"], default=None,
+                    help="opt-in extra maximize goal (BEM shut-off Pa; caveated, off by default)")
     ap.add_argument("--fan-model", default="a12x25",
                     help="fan-model constraint spec to gate on (envelope + motor power + weight)")
     ap.add_argument("--min-sol-mid", type=float, default=None)
@@ -240,10 +244,26 @@ def main() -> int:
                       rpm_max=args.rpm_max,
                       wall_ks_mm=args.wall_ks_mm,
                       material=args.material,
-                      min_sol_mid=min_sol_mid, min_sol_tip=min_sol_tip, on_trial=_progress)
+                      min_sol_mid=min_sol_mid, min_sol_tip=min_sol_tip, on_trial=_progress,
+                      with_shutoff_pa=(args.objective == "shutoff_pa"),
+                      with_goal_report=bool(args.goal_report))
 
     pareto = pareto_summary(study)
     (out / "pareto.json").write_text(json.dumps(pareto, indent=2), encoding="utf-8")
+
+    if args.goal_report:
+        from fansim.optimize.objective_conflict import conflict_report, conflict_sentence, SHUTOFF_OBJECTIVE_CAVEAT
+        feas = [t for t in study.trials if t.user_attrs.get("feasible") and t.values]
+        if feas:
+            # First three values are always free / load / efficiency.
+            import numpy as np
+            vals = np.array([t.values[:3] for t in feas], dtype=float)
+            names = ("cfm_free", "cfm_load", "efficiency")
+            report = conflict_report(vals, names)
+            (out / "goal_conflict.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+            print(conflict_sentence(report))
+            if args.objective == "shutoff_pa":
+                print(SHUTOFF_OBJECTIVE_CAVEAT)
 
     # Copy Pareto-front STLs.
     pdir = out / "pareto"

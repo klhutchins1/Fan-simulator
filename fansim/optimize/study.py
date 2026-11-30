@@ -31,6 +31,19 @@ from fansim.optimize.trial_attrs import trial_flat
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 
+def _bem_shutoff_pa(params, rpm: float) -> float:
+    """BEM shut-off Pa for the opt-in fourth objective. Never raises."""
+    from fansim.optimize.objectives import INFEASIBLE
+    try:
+        from fansim.fan_bem import pq_curve
+        curve = pq_curve(params, float(rpm))
+        v = float(curve.shutoff_dp_pa)
+        return v if v > 0.0 else INFEASIBLE
+    except Exception:  # noqa: BLE001 - opt-in goal must never break a trial
+        return INFEASIBLE
+
+
+
 def optimizer_max_tip_radius(spec, with_shroud: bool = False) -> float:
     """Largest sampled tip_radius (mm) that still fits ``spec``'s frame.
 
@@ -204,6 +217,8 @@ def run_study(
     wall_ks_mm: float | None = None,
     material: str = "PETG",
     on_trial=None,
+    with_shutoff_pa: bool = False,
+    with_goal_report: bool = False,
 ) -> optuna.Study:
     from fansim.fan_spec import get_fan_spec, mount_min_hub_radius
     from fansim.manufacturability.materials import DEFAULT_MATERIAL, MATERIALS
@@ -220,7 +235,11 @@ def run_study(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     storage = f"sqlite:///{(out_dir / 'study.db').as_posix()}"
-    directions = list(OBJECTIVE_DIRECTIONS) + (["minimize"] if with_noise else [])
+    directions = list(OBJECTIVE_DIRECTIONS)
+    if with_shutoff_pa:
+        directions.append("maximize")
+    if with_noise:
+        directions.append("minimize")
     study = make_study(study_name, storage, directions=directions)
 
     # --mountable: sample the hub radius in [motor-mount minimum, hub-diameter max/2] so every design
@@ -295,7 +314,13 @@ def run_study(
         )
         if on_trial:
             on_trial(trial, params, result)
-        return result.as_tuple(with_noise=with_noise)
+        if with_shutoff_pa:
+            rpm_for_bem = float(trial_rpm) if trial_rpm is not None else 2000.0
+            result.shutoff_pa = (
+                _bem_shutoff_pa(params, rpm_for_bem) if result.feasible else result.shutoff_pa
+            )
+            trial.set_user_attr("shutoff_pa", result.shutoff_pa)
+        return result.as_tuple(with_noise=with_noise, with_shutoff_pa=with_shutoff_pa)
 
     study.optimize(objective, n_trials=n_trials)
     return study
@@ -307,7 +332,12 @@ def pareto_summary(study: optuna.Study) -> list[dict]:
     for t in study.best_trials:
         if not t.user_attrs.get("feasible", False):
             continue
-        names = OBJECTIVE_NAMES + (("noise_swl",) if len(t.values) == 4 else ())
+        names = list(OBJECTIVE_NAMES)
+        extra = len(t.values) - 3
+        if extra == 1:
+            names.append("noise_swl" if "noise_swl" in t.user_attrs else "shutoff_pa")
+        elif extra >= 2:
+            names.extend(["shutoff_pa", "noise_swl"])
         shroud = float(t.user_attrs.get("shroud_thick_mm", 0.0) or 0.0)
         params = trial_flat(t)
         params.setdefault("shroud_thick_mm", shroud)  # --shroud stamps after sampling; carry it in params

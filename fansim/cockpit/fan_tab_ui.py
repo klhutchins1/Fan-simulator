@@ -1276,6 +1276,19 @@ def _render_fan_optimize_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                 "Skip hopeless CFD early. Faster campaigns; can miss "
                 "borderline winners if floors are aggressive.",
             )
+            _opt_section(
+                "Goals (opt-in, off by default)",
+                "Report-only conflict sentence, or a caveated BEM shut-off goal. "
+                "Neither is on unless you switch it.",
+            )
+            _help_switch(
+                "opt_goal_report",
+                "Print a goal-conflict sentence when Optimize finishes",
+            )
+            _help_switch(
+                "opt_shutoff_pa",
+                "Add BEM shut-off Pa as a fourth goal (caveated)",
+            )
             _help_switch(
                 "opt_bem",
                 "BEM ranking screen — skip CFD below ~32 CFM",
