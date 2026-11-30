@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import shutil
 import time
 from collections.abc import Callable
@@ -638,9 +639,12 @@ def _score_operating_result(
     cfd_ctx: _CfdContext,
     t0: float,
     re_friction: bool = False,
+    motor_match: bool = False,
+    motor_nl_over_rated: float | None = None,
 ) -> ObjectiveResult:
     """Apply motor power derate, system-curve intersection, print knockdown, and pack result."""
     gap_raw = gate_ctx.gap_raw
+    gap_raw["motor_match"] = bool(motor_match)
     m_free, m_load, noise_swl = cfd_ctx.m_free, cfd_ctx.m_load, cfd_ctx.noise_swl
 
     # Flag under-converged solves: near the stall operating point the steady RANS may not
@@ -650,8 +654,20 @@ def _score_operating_result(
     # (affinity: power ∝ RPM³, flow ∝ RPM, pressure ∝ RPM², η ~invariant).
     budget = spec.max_shaft_power_w_leeway
     shaft_rated = max(m_free.shaft_power_w, m_load.shaft_power_w, 1e-9)
-    derate = min(1.0, (budget / shaft_rated) ** (1.0 / 3.0))
-    actual_rpm = target_rpm * derate
+    if motor_match:
+        # Opt-in: intersect the linear motor line, and allow rpm above rated when
+        # torque is below the rated-point budget. Default off. BEM/CFD shut-off
+        # torque inherits the already-high shut-off / falling-power artefact
+        # (leads #62/#64) — do not treat a faster shut-off rpm as measured.
+        from fansim.optimize.motor_curve import motor_operating_rpm
+        omega = target_rpm * (2.0 * math.pi / 60.0)
+        t_rated = shaft_rated / max(omega, 1e-9)
+        actual_rpm = motor_operating_rpm(
+            t_rated, spec, clamp_at_rated=False, nl_over_rated=motor_nl_over_rated)
+        derate = actual_rpm / target_rpm if target_rpm else 1.0
+    else:
+        derate = min(1.0, (budget / shaft_rated) ** (1.0 / 3.0))
+        actual_rpm = target_rpm * derate
     cfm_free = m_free.cfm * derate                       # flow ∝ RPM
     cfm_load = max(m_load.cfm, 0.0) * derate
     over = over_spec_flags(spec, geom_ctx.dia, geom_ctx.depth, geom_ctx.weight_g)
@@ -788,6 +804,8 @@ def evaluate_candidate(
     parallel_mesh: bool = False,
     surf_max_floor: int | None = None,
     re_friction: bool = False,
+    motor_match: bool = False,
+    motor_nl_over_rated: float | None = None,
 ) -> ObjectiveResult:
     """Gate, mesh once, solve at free-delivery and at ``load_pa``, return objectives.
 
@@ -858,4 +876,5 @@ def evaluate_candidate(
         with_noise=with_noise, noise_model=noise_model, refine_op=refine_op,
         print_penalty=print_penalty, gate_ctx=gate_ctx, geom_ctx=geom_ctx,
         cfd_ctx=cfd_ctx, t0=t0, re_friction=re_friction,
+        motor_match=motor_match, motor_nl_over_rated=motor_nl_over_rated,
     )

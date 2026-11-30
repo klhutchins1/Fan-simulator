@@ -33,22 +33,43 @@ def motor_torque_nm(rpm: float, spec: FanSpec) -> float:
     return stall_torque_nm(spec) * (1.0 - rpm / rpm_nl)
 
 
-def motor_operating_rpm(torque_nm_at_rated: float, spec: FanSpec) -> float:
-    """RPM ≤ rated where T_motor(n) = T_cfd · (n/n_rated)²."""
+def motor_operating_rpm(
+    torque_nm_at_rated: float,
+    spec: FanSpec,
+    *,
+    clamp_at_rated: bool = True,
+    nl_over_rated: float | None = None,
+) -> float:
+    """RPM where T_motor(n) = T_cfd · (n/n_rated)².
+
+    Default ``clamp_at_rated=True`` never exceeds ``spec.rpm`` (today's
+    volute / centrifugal / CROR behaviour). Pass ``clamp_at_rated=False``
+    to let a light load run up the motor line toward no-load (axial
+    ``motor_match``). ``nl_over_rated`` defaults to ``NL_OVER_RATED`` (1.15);
+    a one-lab Cybenetics-derived slope is about 1.40 (cite only).
+    """
+    nl = float(NL_OVER_RATED if nl_over_rated is None else nl_over_rated)
+    if nl <= 1.0:
+        raise ValueError("nl_over_rated must be > 1")
     t_cfd = max(float(torque_nm_at_rated), 0.0)
-    t_avail = motor_torque_nm(spec.rpm, spec)
-    if t_cfd <= t_avail:
+    rpm_nl = float(spec.rpm) * nl
+    drop = 1.0 - 1.0 / nl
+    t_stall = spec.max_shaft_power_w_leeway / (_omega(spec.rpm) * drop)
+    t_avail = t_stall * (1.0 - float(spec.rpm) / rpm_nl)
+    if t_cfd <= 0.0:
+        return rpm_nl if not clamp_at_rated else float(spec.rpm)
+    if clamp_at_rated and t_cfd <= t_avail:
         return float(spec.rpm)
-    t_stall = stall_torque_nm(spec)
     # T_cfd x² + (T_stall/NL) x - T_stall = 0, x = n/n_rated
     a = t_cfd
-    b = t_stall / NL_OVER_RATED
+    b = t_stall / nl
     c = -t_stall
     disc = b * b - 4.0 * a * c
     if a <= 0.0 or disc < 0.0:
         return float(spec.rpm)
     x = (-b + math.sqrt(disc)) / (2.0 * a)
-    x = min(max(x, 1e-6), 1.0)
+    xmax = 1.0 if clamp_at_rated else nl
+    x = min(max(x, 1e-6), xmax)
     return float(spec.rpm) * x
 
 

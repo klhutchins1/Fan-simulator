@@ -107,6 +107,16 @@ Evidence: `docs/validation/audits/2026-09-26-audit-01b-direction-fix.md`.
 
 **Published reference:** [a12x25-reference.md](../a12x25-reference.md) — 60.1 CFM free-air @ 0 Pa, 22.9 Pa shut-off @ 2000 RPM, **9** blades.
 
+**Second reference, derived (lead #67):** Cybenetics 25FN4A (2023-04-27,
+https://www.cybenetics.com/evaluations/fans/4/; results provided by Cybenetics) measured 56.11 CFM
+at 2132 rpm in free air and 2.26 mmAq at 1978 rpm at shut-off (100 % PWM, one unit, Long Win
+LW-9266). Fan-law rescaling of those end points to 2000 rpm gives about **52.6 CFM / 22.7 Pa**.
+Against that pair, the grid-converged parametric band ~48–51 CFM (Richardson ≈ 50.8) is **−3 to
+−9 %**, not −15 to −20 % vs 60.1. The lab's expanded U(Q) is about ±3.9 CFM at 52.6 CFM, so part
+of that −3 to −9 % sits inside one-lab uncertainty. The close-ref STL 59.8 CFM run remains −0.5 %
+vs Noctua and would be **+14 % vs 52.6 CFM** — do not collapse both CFD figures into one headline.
+This is a range, not a new official target. The PDF and its table are not stored in the tree.
+
 **Campaign artifacts (local, not in git):**
 - Phase 3.2 P–Q (~1.0 mm tip): `runs/validate_a12x25_phase3/` → [a12x25_phase3_validation_summary.json](a12x25_phase3_validation_summary.json)
 - Mesh ladder + tip A/B: `runs/validate_a12x25_mesh_tip/` → [a12x25_mesh_tip_validation_summary.json](a12x25_mesh_tip_validation_summary.json)
