@@ -10,7 +10,9 @@ Root bending stress under the same load (roadmap §19.17):
 
     M = q L² / 2,   σ = M (t/2) / I
 
-Reject when δ ≥ leftover tip gap (rub / catastrophic leakage risk). Not FEA,
+Reject when δ ≥ leftover tip gap (rub / catastrophic leakage risk), optionally
+tightened by opt-in impeller runout and frame ovality (defaults 0: unchanged).
+Not FEA,
 not coupled OpenFOAM FSI — same order-of-magnitude class as the flutter gate.
 
 Euler-Bernoulli is out of regime for wide plates (span/chord ≲
@@ -42,6 +44,9 @@ class DeflectionReport:
     e_fdm_knockdown: float = 1.0
     beam_aspect: float = float("inf")
     beam_regime_ok: bool = True
+    runout_mm: float = 0.0
+    ovality_mm: float = 0.0
+    min_gap_mm: float = 0.0
 
 @dataclass
 class RootBendingReport:
@@ -213,13 +218,24 @@ def deflection_report(
     *,
     material: str = "PETG",
     load_pa: float = 1.0,
+    runout_mm: float = 0.0,
+    ovality_mm: float = 0.0,
 ) -> DeflectionReport:
-    """Gate: tip deflection must stay strictly below leftover tip gap."""
+    """Gate: tip deflection must stay strictly below the tight-side leftover tip gap.
+
+    ``runout_mm`` / ``ovality_mm`` default to 0 (opt-in). The tight side is
+    ``nominal - runout - ovality``; see ``fansim.structural.tip_gap_ring``.
+    """
+    from fansim.structural.tip_gap_ring import min_gap_mm as tight_gap_mm
+
     gap_raw = float(tip_gap_mm)
     if not (math.isfinite(gap_raw) and gap_raw >= 0.0):
         raise ValueError(f"tip_gap_mm must be finite and >= 0, got {tip_gap_mm!r}")
     delta = tip_deflection_mm(params, material=material, load_pa=load_pa)
-    gap = max(gap_raw, 0.0)
+    nominal = max(gap_raw, 0.0)
+    runout_mm = max(float(runout_mm), 0.0)
+    ovality_mm = max(float(ovality_mm), 0.0)
+    gap = tight_gap_mm(nominal, runout_mm, ovality_mm)
     frac = delta / gap if gap > 1e-9 else float("inf")
     ok = delta < gap
     e_k = _fdm_e_factor(material)
@@ -229,9 +245,11 @@ def deflection_report(
     if not ok:
         reason = (
             f"FSI tip rub risk ({material}): tip deflection {delta:.3f} mm "
-            f">= leftover tip gap {gap:.3f} mm under {float(load_pa):g} Pa hose. "
-            f"Fix: raise tip Thickness, shorten Tip radius, stiffer material, "
-            f"or ease the hose Pa."
+            f">= leftover tip gap {gap:.3f} mm under {float(load_pa):g} Pa hose"
+            + (f" (nominal {nominal:.3f} mm minus runout {runout_mm:.3f} / "
+               f"ovality {ovality_mm:.3f})" if (runout_mm or ovality_mm) else "")
+            + ". Fix: raise tip Thickness, shorten Tip radius, stiffer material, "
+            "or ease the hose Pa, or reduce runout / ovality."
         )
     elif not regime:
         reason = (
@@ -240,4 +258,5 @@ def deflection_report(
         )
     return DeflectionReport(
         ok, delta, gap, frac, float(load_pa), reason, e_k, aspect, regime,
+        runout_mm, ovality_mm, gap,
     )

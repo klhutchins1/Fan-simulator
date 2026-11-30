@@ -206,6 +206,8 @@ def recommend_print_settings(material: str = DEFAULT_MATERIAL) -> dict:
         "heat_deflection_c": mat.heat_deflection_c,
         "material_note": mat.note,
         "blade_suitable": mat.blade_suitable,
+        "runout_mm": 0.0,
+        "ovality_mm": 0.0,
         **BLADE_PRINT_RULES,
     }
 
@@ -542,6 +544,17 @@ def print_readme(name: str, params: BladeParams, material: str, report: Watertig
         f"- Supports: {settings['supports']}",
         f"- Seam: {settings['seam']}   brim: {settings['brim']}",
         f"- Cooling: {settings['cooling']}",
+        "",
+        "## Tip gap, runout and ovality",
+    ]
+    from fansim.structural.tip_gap_ring import format_gap_ring_lines
+    from fansim.fan_bem import DEFAULT_TIP_GAP_MM
+    L += format_gap_ring_lines(
+        float(settings.get("tip_gap_mm", DEFAULT_TIP_GAP_MM)),
+        float(settings.get("runout_mm", 0.0) or 0.0),
+        float(settings.get("ovality_mm", 0.0) or 0.0),
+    )
+    L += [
         "",
         "## Printability",
     ]

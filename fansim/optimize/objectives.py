@@ -226,6 +226,8 @@ def _run_cheap_gates(
     require_mountable: bool,
     tip_gap_mm: float | None,
     t0: float,
+    runout_mm: float = 0.0,
+    ovality_mm: float = 0.0,
 ) -> tuple[_GateContext | None, ObjectiveResult | None]:
     """Run cheap pre-CFD gates: mountability, parameter validity, print, stress, tip gap, FSI."""
     if require_mountable:
@@ -281,6 +283,7 @@ def _run_cheap_gates(
     # FSI tip-rub gate (§7.6): δ ≥ leftover tip gap.
     defl = deflection_report(
         params, tip_gap_mm=remaining, material=material, load_pa=float(load_pa),
+        runout_mm=runout_mm, ovality_mm=ovality_mm,
     )
     gap_raw["tip_deflection_mm"] = float(defl.tip_deflection_mm)
     gap_raw["beam_aspect"] = float(defl.beam_aspect)
@@ -806,6 +809,8 @@ def evaluate_candidate(
     re_friction: bool = False,
     motor_match: bool = False,
     motor_nl_over_rated: float | None = None,
+    runout_mm: float = 0.0,
+    ovality_mm: float = 0.0,
 ) -> ObjectiveResult:
     """Gate, mesh once, solve at free-delivery and at ``load_pa``, return objectives.
 
@@ -837,6 +842,7 @@ def evaluate_candidate(
     gate_ctx, reject = _run_cheap_gates(
         params, spec=spec, material=material, load_pa=load_pa,
         require_mountable=require_mountable, tip_gap_mm=tip_gap_mm, t0=t0,
+        runout_mm=runout_mm, ovality_mm=ovality_mm,
     )
     if reject is not None or gate_ctx is None:
         return reject or _infeasible("cheap gates failed", t0)

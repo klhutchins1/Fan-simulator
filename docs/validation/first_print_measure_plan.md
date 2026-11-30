@@ -100,9 +100,18 @@ point.
    (relative only).
 3. Swap to B on the **same** frame, pose, sleeve and room → same 2000 rpm → 3 × 10 s → noise →
    weight.
-4. Record both in the cockpit (**Record measurement**: `rpm`, `tach_rpm`, `cfm`, `noise_dba`) or
+4. **Feeler-gauge tip gap (about 2 minutes, before or just after the swap):** at one frame
+   position, turn the impeller by hand and record the tightest and widest blade-to-frame
+   feeler (or printed shim) readings — that is impeller runout. Then walk one blade around
+   the frame and record the tightest and widest readings — that is frame out-of-round.
+   Enter both as opt-in `runout_mm` / `frame_ovality_mm` on the design record (defaults are
+   0; 0.15 / 0.10 mm are placeholders only until measured). If the printed article is
+   about 0.2 mm off-centre, loaded-side numbers can look roughly 1.6 CFM / 2 % worse for a
+   reason the default (mean-gap) sim never modelled; do not read that as a bad blade shape
+   until runout is logged.
+5. Record both A and B in the cockpit (**Record measurement**: `rpm`, `tach_rpm`, `cfm`, `noise_dba`) or
    with `scripts/rig_logger.py`. Stamp the export stem / print-id.
-5. Compute k, corrected B and B/A. Then fill in the results section below.
+6. Compute k, corrected B and B/A. Then fill in the results section below.
 
 ## Results (to fill in)
 
