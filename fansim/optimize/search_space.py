@@ -25,6 +25,13 @@ from fansim.geometry.blade import (
     shroud_is_full,
 )
 from fansim.geometry.features import Features
+from fansim.manufacturability.fdm_rules import (
+    DEFAULT_NOZZLE_MM,
+    MIN_WALL_PERIMETERS,
+    TIP_WALL_PERIMETERS,
+    body_wall_mm,
+    tip_wall_mm,
+)
 from fansim.optimize.objective_keys import OBJECTIVE_NAMES
 
 # Fixed printable thickness profile (fraction of chord), root -> tip. Chosen with the chord
@@ -33,6 +40,23 @@ THICKNESS = (0.10, 0.08, 0.06)
 CAMBER_POS = 0.4
 MIN_CHORD = 14.0
 MAX_CHORD = 40.0  # wide enough to reach realistic high-solidity (overlapping) blades
+
+
+def min_printable_chord_mm(
+    nozzle_mm: float = DEFAULT_NOZZLE_MM,
+    thickness: tuple[float, float, float] = THICKNESS,
+) -> float:
+    """Smallest chord (mm) that keeps the fixed thickness profile above the nozzle-scaled walls.
+
+    Mid-body is usually binding: at 0.6 mm, 2 × 0.6 / 0.08 = 15 mm (the old 14 mm mid
+    section is only 1.12 mm, which fails the 1.2 mm body floor).
+    """
+    need = [
+        body_wall_mm(nozzle_mm) / thickness[0],
+        body_wall_mm(nozzle_mm) / thickness[1],
+        tip_wall_mm(nozzle_mm) / thickness[2],
+    ]
+    return max(float(MIN_CHORD), *need)
 
 
 def suggest_features(trial, *, allow_gurney: bool = False) -> Features:
@@ -150,7 +174,8 @@ def suggest_params(trial, with_features: bool = False, space: str = "open",
                    with_winglet: bool = False, max_tip_radius: float | None = None,
                    frame_half_mm: float | None = None,
                    with_shroud: bool = False,
-                   allow_gurney: bool = False) -> BladeParams:
+                   allow_gurney: bool = False,
+                   nozzle_mm: float | None = None) -> BladeParams:
     """Sample a BladeParams from an Optuna trial's search space.
 
     space: 'open' (full), 'guided' (data-driven recipe, docs/design-rules.md), or 'guided_lc'
@@ -163,6 +188,16 @@ def suggest_params(trial, with_features: bool = False, space: str = "open",
     if space not in BOUNDS:
         raise KeyError(f"unknown search space {space!r}; known: {sorted(BOUNDS)}")
     b = BOUNDS[space]
+    nozzle = DEFAULT_NOZZLE_MM if nozzle_mm is None else float(nozzle_mm)
+    chord_floor = min_printable_chord_mm(nozzle)
+
+    def _chord_span(key: str) -> tuple[float, float]:
+        lo, hi = b[key]
+        lo = max(float(lo), chord_floor)
+        if lo > hi:
+            lo = hi
+        return lo, hi
+
     if frame_half_mm is not None and float(frame_half_mm) <= 0.0:
         raise ValueError(f"frame_half_mm must be > 0, got {frame_half_mm}")
     if max_tip_radius is not None and float(max_tip_radius) <= 0.0:
@@ -175,9 +210,9 @@ def suggest_params(trial, with_features: bool = False, space: str = "open",
     stg_mid = trial.suggest_float("stagger_mid", *b["stagger_mid"])
     stg_tip = trial.suggest_float("stagger_tip", *b["stagger_tip"])
 
-    ch_root = trial.suggest_float("chord_root", *b["chord_root"])
-    ch_mid = trial.suggest_float("chord_mid", *b["chord_mid"])
-    ch_tip = trial.suggest_float("chord_tip", *b["chord_tip"])
+    ch_root = trial.suggest_float("chord_root", *_chord_span("chord_root"))
+    ch_mid = trial.suggest_float("chord_mid", *_chord_span("chord_mid"))
+    ch_tip = trial.suggest_float("chord_tip", *_chord_span("chord_tip"))
 
     sweep_mid = trial.suggest_float("sweep_mid", *b["sweep_mid"])
     sweep_tip = trial.suggest_float("sweep_tip", *b["sweep_tip"])
@@ -191,9 +226,17 @@ def suggest_params(trial, with_features: bool = False, space: str = "open",
     # Extended geometry DOFs (opt-in): hub radius, per-station thickness, camber position.
     if with_extended:
         e = EXTENDED
-        th_r = trial.suggest_float("thickness_root", *e["thickness_root"])
-        th_m = trial.suggest_float("thickness_mid", *e["thickness_mid"])
-        th_t = trial.suggest_float("thickness_tip", *e["thickness_tip"])
+        # Keep sampled thickness above the nozzle-scaled wall at the chord floor.
+        def _th_span(key: str, perims: float) -> tuple[float, float]:
+            lo, hi = e[key]
+            need = (perims * nozzle) / max(chord_floor, 1e-6)
+            lo = max(float(lo), need)
+            if lo > hi:
+                lo = hi
+            return lo, hi
+        th_r = trial.suggest_float("thickness_root", *_th_span("thickness_root", MIN_WALL_PERIMETERS))
+        th_m = trial.suggest_float("thickness_mid", *_th_span("thickness_mid", MIN_WALL_PERIMETERS))
+        th_t = trial.suggest_float("thickness_tip", *_th_span("thickness_tip", TIP_WALL_PERIMETERS))
         cpos = trial.suggest_float("camber_pos", *e["camber_pos"])
     else:
         th_r, th_m, th_t, cpos = THICKNESS[0], THICKNESS[1], THICKNESS[2], CAMBER_POS

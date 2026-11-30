@@ -8,7 +8,7 @@ import pytest
 from fansim.geometry.blade import BladeParams, RadialStation
 from fansim.manufacturability import MATERIALS, check_printability
 from fansim.optimize.objectives import INFEASIBLE, evaluate_candidate
-from fansim.optimize.search_space import suggest_params
+from fansim.optimize.search_space import min_printable_chord_mm, suggest_params
 from fansim.structural import centrifugal_root_stress
 
 
@@ -19,7 +19,7 @@ def test_suggest_params_within_bounds():
         assert 5 <= params.n_blades <= 11
         assert len(params.stations) == 3
         for st in params.stations:
-            assert 14.0 <= st.chord <= 40.0
+            assert min_printable_chord_mm() <= st.chord <= 40.0
             assert 15.0 <= st.stagger_deg <= 70.0
             assert 0.0 <= st.lean_deg <= 45.0  # circumferential wrap DOF
 
@@ -38,13 +38,22 @@ def test_printability_accepts_baseline():
 
 def test_printability_allows_thin_tip_edge_but_gates_thin_body():
     # A blade with a solid body but a thin TIP edge (~one extrusion width) is printable — real blades
-    # have thin tips. Radius-aware: 2 walls (0.8 mm) for the body, 1 wall (0.4 mm) for the tip edge.
+    # have thin tips. Radius-aware: 2 walls (body) / 1 wall (tip) at the configured nozzle.
     thin_tip = BladeParams(stations=[
         RadialStation(0.0, 34.0, 26.0, thickness=0.10),   # body ~3.4 mm
         RadialStation(0.5, 44.0, 26.0, thickness=0.08),
-        RadialStation(0.95, 8.0, 22.0, thickness=0.06),   # tip edge ~0.48 mm (> 0.4 one-wall floor)
+        RadialStation(0.95, 8.0, 22.0, thickness=0.06),   # tip edge ~0.48 mm
     ])
-    assert check_printability(thin_tip).printable         # thin tip alone must NOT fail the gate
+    # 0.48 mm is above the old 0.4 mm one-wall floor, but below the 0.6 mm default.
+    assert check_printability(thin_tip, nozzle_mm=0.4).printable
+    assert not check_printability(thin_tip).printable
+    assert not check_printability(thin_tip, nozzle_mm=0.6).printable
+    ok_at_06 = BladeParams(stations=[
+        RadialStation(0.0, 34.0, 26.0, thickness=0.10),
+        RadialStation(0.5, 44.0, 26.0, thickness=0.08),
+        RadialStation(0.95, 12.0, 22.0, thickness=0.06),  # tip 0.72 mm > 0.6
+    ])
+    assert check_printability(ok_at_06).printable
 
     tip_below_one_wall = BladeParams(stations=[
         RadialStation(0.0, 34.0, 26.0, thickness=0.10),

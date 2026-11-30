@@ -1010,7 +1010,7 @@ def _render_fan_geometry_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                             disabled=("e_shroud_thick == 0",),
                         )
                         html.Div(
-                            "0 thickness = off. First thickness step is 0.8 mm (two walls); 1.6 mm is four walls. Height 1.0 covers the full tip; below 1.0 the hoop starts at the trailing edge and BEM still treats it as an open tip. A full ring (height 1.0) disables the winglet automatically — once the tip is fully covered a winglet only adds blockage.",
+                            "0 thickness = off. First thickness step is 1.2 mm at a 0.6 mm nozzle (two walls); 2.4 mm is four walls. Height 1.0 covers the full tip; below 1.0 the hoop starts at the trailing edge and BEM still treats it as an open tip. A full ring (height 1.0) disables the winglet automatically — once the tip is fully covered a winglet only adds blockage.",
                             classes="text-caption mb-1",
                             v_show="ui_mode === 'expert'",
                         )

@@ -21,6 +21,9 @@ from fansim.geometry import build_impeller, export_stl, watertight_report
 from fansim.geometry.blade import BladeParams
 from fansim.geometry.export import WatertightReport, export_step
 from fansim.manufacturability.materials import DEFAULT_MATERIAL, MATERIALS
+from fansim.manufacturability.fdm_rules import (
+    DEFAULT_NOZZLE_MM, body_wall_mm, check_printability, tip_wall_mm,
+)
 from fansim.manufacturability.printability_score import grade_printability
 from fansim.structural.balance import required_counterweight, residual_force, static_unbalance
 
@@ -194,15 +197,20 @@ def balance_summary(params: BladeParams, rpm: float) -> dict:
     }
 
 
-def recommend_print_settings(material: str = DEFAULT_MATERIAL) -> dict:
+def recommend_print_settings(material: str = DEFAULT_MATERIAL,
+                             nozzle_mm: float = DEFAULT_NOZZLE_MM) -> dict:
     """Print-settings recommendation for a fan blade in the given material."""
     material = material if material in MATERIALS else DEFAULT_MATERIAL
     mat = MATERIALS[material]
     nozzle_c, bed_c = PRINT_TEMPS_C.get(material, PRINT_TEMPS_C[DEFAULT_MATERIAL])
+    nozzle_mm = float(nozzle_mm)
     return {
         "material": material,
         "nozzle_c": nozzle_c,
         "bed_c": bed_c,
+        "nozzle_mm": nozzle_mm,
+        "body_wall_mm": body_wall_mm(nozzle_mm),
+        "tip_wall_mm": tip_wall_mm(nozzle_mm),
         "heat_deflection_c": mat.heat_deflection_c,
         "material_note": mat.note,
         "blade_suitable": mat.blade_suitable,
@@ -538,6 +546,9 @@ def print_readme(name: str, params: BladeParams, material: str, report: Watertig
         "## Material & print settings",
         f"- Material: **{settings['material']}** (nozzle {settings['nozzle_c']} °C, bed {settings['bed_c']} °C, "
         f"softens ~{settings['heat_deflection_c']:.0f} °C — {settings['material_note']})",
+        f"- Nozzle diameter: **{settings.get('nozzle_mm', 0):.1f} mm** "
+        f"(printability gate: body ≥ {settings.get('body_wall_mm', 0):.1f} mm / "
+        f"two lines, tip ≥ {settings.get('tip_wall_mm', 0):.1f} mm / one line)",
         f"- Layer height: {settings['layer_height_mm']} mm   walls: {settings['wall_loops']}   "
         f"infill: {settings['infill_pct']}%",
         f"- Orientation: {settings['orientation']}",
@@ -558,11 +569,15 @@ def print_readme(name: str, params: BladeParams, material: str, report: Watertig
         "",
         "## Printability",
     ]
-    grade = grade_printability(params)
+    nozzle_for_gate = settings.get("nozzle_mm", DEFAULT_NOZZLE_MM)
+    grade = grade_printability(params, nozzle_mm=nozzle_for_gate)
     L.append(f"- **{grade.summary}**")
     for f in grade.factors[:3]:
         if f.severity > 0.15:
             L.append(f"  - {f.name} ({f.severity*100:.0f}%): {f.note}")
+    pr = check_printability(params, nozzle_mm=nozzle_for_gate)
+    for w in pr.warnings:
+        L.append(f"  - ⚠ {w}")
     L += [
         "",
         "## Balance",

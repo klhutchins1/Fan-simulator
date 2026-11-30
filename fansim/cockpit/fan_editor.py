@@ -714,7 +714,7 @@ def _bind_geometry_actions(session) -> None:
         notched = _r.random() < 0.4
         state.e_tip_notched = notched
         state.e_tip_notch_depth = round(_r.uniform(0.8, 2.5), 1) if notched else 1.5
-        # Tip shroud ring (off most of the time). Thickness snaps to the UI's 0.8 mm wall steps;
+        # Tip shroud ring (off most of the time). Thickness snaps to the UI's wall steps (first step 1.2 mm at the 0.6 mm default nozzle; absolute floor still 0.8 mm);
         # a full ring auto-disables the winglet downstream in blade_from_flat (§7.5).
         shroud = _r.random() < 0.3
         state.e_shroud_thick = _r.choice([0.8, 1.6]) if shroud else 0.0

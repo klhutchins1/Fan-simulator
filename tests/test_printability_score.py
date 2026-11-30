@@ -35,7 +35,7 @@ def test_easy_design_is_easy_and_low():
 
 def test_thin_walls_need_resin():
     # radius-aware: the tip edge alone no longer forces resin, so make the BODY sub-wall.
-    g = grade_printability(_mk(30, 0.02))  # root 0.68 mm < 0.8 mm min FDM body wall
+    g = grade_printability(_mk(30, 0.02), nozzle_mm=0.4)  # root 0.68 mm < 0.8 mm min FDM body wall at 0.4 mm
     assert g.printer_class == CLASS_RESIN
     assert g.difficulty > 55
 

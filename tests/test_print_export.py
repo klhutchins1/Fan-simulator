@@ -116,6 +116,8 @@ def test_broken_pattern_reports_counterweight():
 def test_print_settings_defaults_and_petg():
     s = recommend_print_settings("PETG")
     assert s["material"] == "PETG" and s["nozzle_c"] == 240 and s["bed_c"] == 80
+    assert s["nozzle_mm"] == 0.6 and s["body_wall_mm"] == 1.2 and s["tip_wall_mm"] == 0.6
+    assert recommend_print_settings("PETG", nozzle_mm=0.4)["body_wall_mm"] == 0.8
     assert s["wall_loops"] >= 1 and s["layer_height_mm"] > 0
     # unknown material falls back to the default
     assert recommend_print_settings("UNOBTANIUM")["material"] == "PETG"

@@ -2,23 +2,9 @@
 from __future__ import annotations
 
 import math
-import sys
-import types
 
 import numpy as np
 import pytest
-
-# Light CAD stubs so fansim.geometry / fan_bem import without a cadquery install.
-class _Any(types.ModuleType):
-    def __getattr__(self, k):
-        return _Any(k)
-
-    def __call__(self, *a, **k):
-        return _Any("x")
-
-
-for _m in ("cadquery", "OCP", "trimesh", "pyvista", "vtk", "manifold3d"):
-    sys.modules.setdefault(_m, _Any(_m))
 
 from fansim.geometry.blade import BladeParams, RadialStation
 from fansim.geometry.features import Features, apply_features, features_from_flat
@@ -149,8 +135,8 @@ def test_printability_against_0p4_and_0p6_nozzle():
     assert min_gurney_height_mm(stock) == pytest.approx(0.04 * tip, rel=1e-3)
     ok_tip, _ = check_gurney_printability(stock, 0.6)
     assert ok_tip
-    # In-tree default nozzle is still 0.4 mm on eeb0e2d (lead #74 is a separate patch).
-    assert DEFAULT_NOZZLE_MM == 0.4
+    # Lead #74 moved the in-tree default nozzle to 0.6 mm. Callers can still pass 0.4.
+    assert DEFAULT_NOZZLE_MM == 0.6
 
 
 def test_serration_conflict_is_a_hard_fail():

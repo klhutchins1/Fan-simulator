@@ -46,7 +46,7 @@ def _clamp01(x: float) -> float:
 
 def grade_printability(params: BladeParams, nozzle_mm: float = DEFAULT_NOZZLE_MM) -> PrintabilityGrade:
     """Graded difficulty + recommended printer class for one impeller design."""
-    min_wall = MIN_WALL_PERIMETERS * nozzle_mm          # ~0.8 mm at a 0.4 mm nozzle
+    min_wall = MIN_WALL_PERIMETERS * nozzle_mm          # 1.2 mm at the 0.6 mm default
     factors: list[DifficultyFactor] = []
     needs_resin = False
     needs_trapped = False
@@ -56,7 +56,7 @@ def grade_printability(params: BladeParams, nozzle_mm: float = DEFAULT_NOZZLE_MM
     #    nudges difficulty and does NOT force resin.
     body_t = min_section_thickness_mm(params, body_only=True)
     overall_t = min_section_thickness_mm(params)
-    wall_sev = _clamp01((1.5 - body_t) / (1.5 - 0.4))     # 1.5 mm -> 0, 0.4 mm -> 1 (body-driven)
+    wall_sev = _clamp01((1.5 - body_t) / (1.5 - 0.4))     # 1.5 mm -> 0, 0.4 mm -> 1 (body-driven scale)
     if body_t < min_wall:
         needs_resin = True
     note = f"body thinnest {body_t:.2f} mm vs {min_wall:.2f} mm min FDM wall"
@@ -98,7 +98,7 @@ def grade_printability(params: BladeParams, nozzle_mm: float = DEFAULT_NOZZLE_MM
             scales.append(min(chord_mean / feat.dimple_rows, span / feat.dimple_cols))
         if scales:
             smallest = min(scales)
-            feat_sev = _clamp01((4.0 * nozzle_mm - smallest) / (4.0 * nozzle_mm))  # <1.6mm ramps up
+            feat_sev = _clamp01((4.0 * nozzle_mm - smallest) / (4.0 * nozzle_mm))  # <4 nozzle widths ramps up
             if smallest < 2.0 * nozzle_mm:                 # finer than ~2 nozzle widths -> resin
                 needs_resin = True
             factors.append(DifficultyFactor(
