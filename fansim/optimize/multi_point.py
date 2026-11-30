@@ -33,6 +33,9 @@ class DutyWeight:
 
 
 # Typical desktop idle / mid / load mix (weights sum to 1).
+# 25 % PWM is 40 % of the weight. With opt-in re_friction, speeds below ~50 % PWM
+# are extrapolated; also, Stock-like shut-off at 25 % PWM can sit below the case
+# 8 Pa hose, so load CFM at that slice may be zero.
 DEFAULT_PC_CYCLE: tuple[DutyWeight, ...] = (
     DutyWeight(25.0, 0.40, "case"),
     DutyWeight(50.0, 0.35, "case"),
@@ -88,9 +91,11 @@ def relative_fan_noise(
     return broadband + 0.35 * loading + power_term, tip_mach, bpf
 
 
-def _thrust_n_from_bem(params: BladeParams, rpm: float, tip_gap_mm: float) -> float:
+def _thrust_n_from_bem(params: BladeParams, rpm: float, tip_gap_mm: float,
+                       re_friction: bool = False) -> float:
     """Crude axial force proxy from free-delivery BEM ΔP × annulus area (ranking only)."""
-    curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, n_points=12)
+    curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, n_points=12,
+                     re_friction=re_friction)
     tip = params.tip_radius / 1000.0
     hub = params.hub_radius / 1000.0
     area = math.pi * (tip * tip - hub * hub)
@@ -105,6 +110,7 @@ def score_multi_point(
     *,
     tip_gap_mm: float = 0.5,
     pwm: PwmRpmTable | None = None,
+    re_friction: bool = False,
 ) -> MultiPointScore:
     """Weighted BEM CFM across a duty×hose cycle."""
     tab = pwm or A12X25_PWM
@@ -124,12 +130,14 @@ def score_multi_point(
         else:
             load_pa, _ = resolve_load(preset=dw.hose)
         try:
-            free, load = bem_screen_cfm(params, rpm, load_pa, tip_gap_mm)
+            free, load = bem_screen_cfm(params, rpm, load_pa, tip_gap_mm,
+                                       re_friction=re_friction)
         except SystemCurveError:
             # Low-PWM shut-off can sit below the hose Pa — treat as zero load CFM.
-            curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, n_points=12)
+            curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, n_points=12,
+                         re_friction=re_friction)
             free, load = float(curve.free_delivery_cfm), 0.0
-        thrust = _thrust_n_from_bem(params, rpm, tip_gap_mm)
+        thrust = _thrust_n_from_bem(params, rpm, tip_gap_mm, re_friction=re_friction)
         # Shaft power from free-delivery BEM point near peak flow.
         op = operating_point(params, rpm, flow_m3s=max(free, 1.0) / CFM_PER_M3S,
                              tip_gap_mm=tip_gap_mm)
@@ -163,6 +171,7 @@ def cfm_at_matched_noise(
     tip_gap_mm: float = 0.5,
     pwm: PwmRpmTable | None = None,
     duties: tuple[float, ...] = (20.0, 40.0, 60.0, 80.0, 100.0),
+    re_friction: bool = False,
 ) -> dict[str, float | None]:
     """Free-delivery CFM at a target relative noise by PWM sweep + linear interp.
 
@@ -173,8 +182,9 @@ def cfm_at_matched_noise(
     rows: list[tuple[float, float, float, float]] = []  # noise, cfm, duty, rpm
     for duty in duties:
         rpm = tab.rpm_at_duty(duty)
-        curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, n_points=12)
-        thrust = _thrust_n_from_bem(params, rpm, tip_gap_mm)
+        curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, n_points=12,
+                         re_friction=re_friction)
+        thrust = _thrust_n_from_bem(params, rpm, tip_gap_mm, re_friction=re_friction)
         peak = max(curve.points, key=lambda p: p.power_w)
         rel, _, _ = relative_fan_noise(
             params, rpm, thrust_n=thrust, shaft_power_w=peak.power_w,

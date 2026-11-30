@@ -167,11 +167,12 @@ def probe_flow_cfm(curve, load_pa: float) -> float:
 
 
 def bem_screen_cfm(params, rpm: float, load_pa: float, tip_gap_mm: float,
-                   *, stator: bool = False) -> tuple[float, float]:
+                   *, stator: bool = False, re_friction: bool = False) -> tuple[float, float]:
     """(BEM free-delivery CFM, BEM system-curve operating CFM)."""
     from fansim.fan_bem import pq_curve
 
-    curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, stator=stator)
+    curve = pq_curve(params, rpm, tip_gap_mm=tip_gap_mm, stator=stator,
+                     re_friction=re_friction)
     q0 = float(curve.free_delivery_cfm)
     if q0 <= 0.0:                     # no pressure rise at all (pq_curve free_status "no_rise")
         return 0.0, 0.0

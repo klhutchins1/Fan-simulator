@@ -35,7 +35,7 @@ import numpy as np
 
 from fansim.cfd.metrics import CFM_PER_M3S
 from fansim.geometry.blade import BladeParams
-from fansim.physics.air import MU_AIR, NU_AIR
+from fansim.physics.air import NU_AIR, kinematic_viscosity
 from fansim.physics.air import RHO_AMCA as RHO_AIR
 from fansim.propeller.polars import cl_cd_table  # table lookup (Re >= 40k)
 
@@ -220,13 +220,18 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
                     n_elem: int = 20, rho: float = RHO_AIR,
                     tip_gap_mm: float | None = None, *, stator: bool = False,
                     geom: _GeomFns | None = None,
-                    pressure_model: str = "euler") -> FanPoint:
+                    pressure_model: str = "euler",
+                    nu: float | None = None,
+                    re_friction: bool = False,
+                    re_friction_law: str = "schlichting") -> FanPoint:
     """Blade-element + Euler performance at one flow rate. Angles are measured from the TANGENTIAL
     (rotation) plane, matching the geometry's stagger convention (chord axial component = sin(stagger)).
 
     ``stator=True`` recovers exit swirl into static pressure (ideal OGV); default loses it as KE.
     ``pressure_model="axial_force"`` (opt-in) takes the static rise from the blades' axial force with
     a post-stall polar; ``stator=True`` is rejected there. The default ``"euler"`` is unchanged.
+    ``re_friction=True`` (opt-in, off by default) scales K_FRICTION / AX_K_FRICTION by
+    cf(Re_0.7)/cf(Re_ref), pinned so Stock at 2000 rpm and sea level is unchanged.
     """
     tip_gap_mm = _effective_tip_gap_mm(params, tip_gap_mm)
     _validate_common(params, rpm, n_elem, rho, tip_gap_mm,
@@ -235,6 +240,19 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
         raise ValueError(f"flow_m3s must be finite and >= 0, got {flow_m3s!r}")
     axial = pressure_model == "axial_force"
     polar = _cl_cd_post_stall if axial else _table_polar
+    if nu is not None:
+        nu_eff = float(nu)
+    elif rho == RHO_AIR:
+        nu_eff = NU_AIR
+    else:
+        nu_eff = kinematic_viscosity(float(rho))
+    k_friction = K_FRICTION
+    ax_k_friction = AX_K_FRICTION
+    if re_friction:
+        from fansim.physics.re_friction import blade_re_070, k_scale
+        scale = k_scale(blade_re_070(params, rpm, nu_eff), law=re_friction_law)
+        k_friction *= scale
+        ax_k_friction *= scale
     hub_r = params.hub_radius / 1000.0
     tip_r = params.tip_radius / 1000.0
     B = int(params.n_blades)
@@ -243,7 +261,6 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
     if area <= 0.0:
         return FanPoint(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, False)
     Vx = flow_m3s / area                                  # mean axial velocity
-    nu = NU_AIR if rho == RHO_AIR else MU_AIR / rho       # kinematic viscosity scales as mu / rho
     chord_fn, stag_fn, camb_fn = geom if geom is not None else _interp_geometry(params)
     from fansim.geometry.blade import station_root_radius
 
@@ -274,7 +291,7 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
             vth_m = 0.5 * vth                             # mean swirl through the row
             phi = math.atan2(Vx, max(U - vth_m, 0.05))    # mean relative flow angle from tangential
             W = math.hypot(Vx, U - vth_m)
-            re = W * c / nu                               # local blade Reynolds number
+            re = W * c / nu_eff                           # local blade Reynolds number
             alpha = beta - phi                            # incidence
             cl, cd = polar(alpha, camb, re)               # Re-aware low-Re polar (§7.2)
             # tangential (rotation-direction) blade force per unit span, all blades (prop-BEMT decomposition)
@@ -302,7 +319,7 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
         if axial and B > 0:
             phi1 = math.atan2(Vx, U)                      # inlet relative flow angle (no swirl yet)
             w1 = math.hypot(Vx, U)
-            cl1, cd1 = polar(beta - phi1, camb, w1 * c / nu)
+            cl1, cd1 = polar(beta - phi1, camb, w1 * c / nu_eff)
             f_x = 0.5 * rho * w1 * w1 * c * B * (cl1 * math.cos(phi1) - cd1 * math.sin(phi1))
             ax_force += AX_SLIP * leak * f_x * dr         # deviation + gap leakage, as for the swirl
         mass += dm
@@ -313,14 +330,14 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
     swirl_loss = 0.0 if stator else (swirl_ke / mass)
     if axial:
         dp_static = (ax_force / area if B > 0 and area > 0 else 0.0) \
-            - AX_K_FRICTION * 0.5 * rho * Vx * Vx        # axial force per annulus area minus friction
+            - ax_k_friction * 0.5 * rho * Vx * Vx         # axial force per annulus area minus friction
         if flow_m3s > 0.0 and power > 0.0:
             # Energy bound: the static rise cannot exceed the shaft work per unit volume (air power
             # <= shaft power). Without it dense 11-blade designs read peak η up to 115 % (QA r4).
             dp_static = min(dp_static, power / flow_m3s)
     else:
         dp_static = dp_total - swirl_loss \
-            - K_FRICTION * 0.5 * rho * Vx * Vx           # endwall/duct/blade friction (grows with flow)
+            - k_friction * 0.5 * rho * Vx * Vx           # endwall/duct/blade friction (grows with flow)
     flow_cfm = float(flow_m3s * CFM_PER_M3S)
     air_power = flow_m3s * max(dp_static, 0.0)
     eff = air_power / power if power > 1e-6 else 0.0
@@ -331,7 +348,10 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
 
 def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int = 20,
              rho: float = RHO_AIR, tip_gap_mm: float | None = None, *,
-             stator: bool = False, pressure_model: str = "euler") -> FanCurve:
+             stator: bool = False, pressure_model: str = "euler",
+             nu: float | None = None,
+             re_friction: bool = False,
+             re_friction_law: str = "schlichting") -> FanCurve:
     """Sweep flow from near-shutoff to past free-delivery -> the fan's P-Q curve + key points."""
     tip_gap_mm = _effective_tip_gap_mm(params, tip_gap_mm)
     _validate_common(params, rpm, n_elem, rho, tip_gap_mm,
@@ -351,7 +371,8 @@ def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int = 
     geom = _interp_geometry(params)
     pts = [operating_point(params, rpm, float(q), n_elem=n_elem, rho=rho,
                            tip_gap_mm=tip_gap_mm, stator=stator, geom=geom,
-                           pressure_model=pressure_model)
+                           pressure_model=pressure_model, nu=nu,
+                           re_friction=re_friction, re_friction_law=re_friction_law)
            for q in flows]
 
     # free delivery: interpolate where static rise crosses 0 (high-flow end; scan from the

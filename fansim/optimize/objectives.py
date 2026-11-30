@@ -172,7 +172,6 @@ def _operating_point_reason(
     )
 
 
-
 def printed_weight_g(stl: Path, material: str) -> tuple[float | None, str | None]:
     """Printed mass [g] from STL volume, or (None, error) if trimesh cannot read volume (O6 / #52)."""
     try:
@@ -638,6 +637,7 @@ def _score_operating_result(
     geom_ctx: _GeometryContext,
     cfd_ctx: _CfdContext,
     t0: float,
+    re_friction: bool = False,
 ) -> ObjectiveResult:
     """Apply motor power derate, system-curve intersection, print knockdown, and pack result."""
     gap_raw = gate_ctx.gap_raw
@@ -667,6 +667,16 @@ def _score_operating_result(
     p_probe_pa = derated_probe_pa(load_pa, derate)
     # Stamp measured free static (affinity λ²) so the fan line matches the free endpoint.
     p_free_pa = max(0.0, float(m_free.static_pressure_rise_pa)) * (derate * derate)
+    if re_friction and derate < 0.995:
+        # Extra Re correction on top of the fan laws (opt-in). Uses the BEM free-CFM
+        # ratio, applied to flow and to stamped pressures (Noctua's L.N.A. shortfall
+        # is similar on both). Not taken from BEM shut-off, which is still too high.
+        from fansim.physics.re_friction import affinity_re_extras
+        q_x, p_x = affinity_re_extras(params, target_rpm, actual_rpm)
+        cfm_free *= q_x
+        cfm_load *= q_x
+        p_probe_pa *= p_x
+        p_free_pa *= p_x
     if p_probe_pa <= p_free_pa:
         return _infeasible(
             f"system-curve: free static {p_free_pa:.1f} Pa ≥ hose probe {p_probe_pa:.1f} Pa "
@@ -777,6 +787,7 @@ def evaluate_candidate(
     rpm: float | None = None,
     parallel_mesh: bool = False,
     surf_max_floor: int | None = None,
+    re_friction: bool = False,
 ) -> ObjectiveResult:
     """Gate, mesh once, solve at free-delivery and at ``load_pa``, return objectives.
 
@@ -846,5 +857,5 @@ def evaluate_candidate(
         params, spec=spec, target_rpm=target_rpm, load_pa=load_pa,
         with_noise=with_noise, noise_model=noise_model, refine_op=refine_op,
         print_penalty=print_penalty, gate_ctx=gate_ctx, geom_ctx=geom_ctx,
-        cfd_ctx=cfd_ctx, t0=t0,
+        cfd_ctx=cfd_ctx, t0=t0, re_friction=re_friction,
     )

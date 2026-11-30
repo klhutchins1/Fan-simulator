@@ -25,3 +25,19 @@ C0_AIR = 343.0        # speed of sound at 20 °C, m/s
 MU_ISA = 1.7894e-5    # dynamic viscosity at 15 °C, Pa·s (ISO 2533:1975 / Sutherland)
 NU_ISA = MU_ISA / RHO_ISA   # kinematic viscosity at 15 °C, m²/s (#112)
 C0_ISA = math.sqrt(GAMMA_AIR * R_AIR * T_ISA_K)  # speed of sound at 15 °C, m/s (~340.29)
+
+
+def kinematic_viscosity(rho: float, *, mu: float | None = None) -> float:
+    """ν = μ/ρ. Default μ is the 20 °C value implied by ``NU_AIR``.
+
+    At ``rho=RHO_AMCA`` this is exactly ``NU_AIR``. Other densities scale as
+    ``NU_AIR * RHO_AMCA / rho``, which matches ``MU_AIR / rho`` while ``NU_AIR``
+    is ``MU_AIR / RHO_AMCA``.
+    """
+    if mu is not None:
+        if float(rho) <= 0.0 or float(mu) <= 0.0:
+            raise ValueError("rho and mu must be positive")
+        return float(mu) / float(rho)
+    if float(rho) <= 0.0:
+        raise ValueError("rho must be positive")
+    return float(NU_AIR) * float(RHO_AMCA) / float(rho)
