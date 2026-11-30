@@ -17,7 +17,12 @@ from fansim.optimize.meanline import (
     cfm_to_m3s,
     cordier_delta_opt,
     de_haller_ratio,
+    centred_hub_radius_range,
+    flow_pressure_coefficients,
+    format_hub_ratio_check,
     format_meanline_seed,
+    hub_backflow_risk,
+    kappa_opt_free_vortex,
     lieblein_df,
     preserve_sign,
     seed_from_duty,
@@ -270,3 +275,60 @@ def test_free_default_unchanged_on_legacy_fixture():
     y = duty.specific_work
     for st in seed.stations:
         assert st.u_mps * st.cu2_mps == pytest.approx(y, rel=1e-5)
+
+
+# --- lead #71: Wang & Kruyt 2022 Eq. 17 (free-vortex hub-to-tip) ---
+
+_RHO_DENVER = 0.943
+_RTIP = 0.0545
+_STOCK_K = 21.5 / 54.5
+
+
+def _htr_phi_psi(cfm, dp_pa, rho=_RHO_DENVER):
+    q = cfm / CFM_PER_M3S
+    return flow_pressure_coefficients(q, dp_pa, 2000.0, _RTIP, rho)
+
+
+def test_kappa_opt_free_vortex_three_scout_duties():
+    # Denver air, 2000 rpm, R_tip 54.5 mm, eta_h 0.85; static ΔP as ψ_tt stand-in.
+    phi, psi = _htr_phi_psi(50, 15)
+    k = kappa_opt_free_vortex(phi, psi)
+    assert k == pytest.approx(0.342, abs=0.005)
+    phi, psi = _htr_phi_psi(35, 22)
+    k = kappa_opt_free_vortex(phi, psi)
+    assert k == pytest.approx(0.513, abs=0.005)
+    # Near free air the stationary point has non-positive ideal η_ts → None (safe).
+    phi, psi = _htr_phi_psi(60, 5)
+    assert kappa_opt_free_vortex(phi, psi) is None
+
+
+def test_hub_backflow_risk_loaded_not_mid_not_freeair():
+    # Stock κ ≈ 0.394 is near-optimal at 50/15 (above opt) and below opt at 35/22.
+    phi, psi = _htr_phi_psi(50, 15)
+    mid = hub_backflow_risk(_STOCK_K, phi, psi)
+    assert mid["in_range"] and mid["kappa_opt"] == pytest.approx(0.342, abs=0.005)
+    assert not mid["risk"]
+    phi, psi = _htr_phi_psi(35, 22)
+    loaded = hub_backflow_risk(_STOCK_K, phi, psi)
+    assert loaded["risk"] and loaded["warning"]
+    phi, psi = _htr_phi_psi(60, 5)
+    free = hub_backflow_risk(_STOCK_K, phi, psi)
+    assert not free["in_range"] and not free["risk"] and free["warning"] is None
+    lines = format_hub_ratio_check(_STOCK_K, phi, psi)
+    assert "out of range" in lines[0]
+
+
+def test_centred_hub_radius_range_opt_in_and_safe_out_of_range():
+    # Default EXTENDED window is 17–28 mm; mid-duty opt 0.342 * 54.5 ≈ 18.6 mm.
+    # 8 mm window, clamped to the 17–28 mm EXTENDED bound.
+    lo, hi = centred_hub_radius_range(0.342, 54.5, width_mm=8.0, lo_mm=17.0, hi_mm=28.0)
+    opt = 0.342 * 54.5
+    assert lo <= opt <= hi
+    assert lo == pytest.approx(17.0)
+    assert hi == pytest.approx(opt + 4.0, abs=0.05)
+    # A mid-band optimum keeps a symmetric 8 mm window.
+    lo2, hi2 = centred_hub_radius_range(0.41, 54.5, width_mm=8.0, lo_mm=17.0, hi_mm=28.0)
+    assert 0.5 * (lo2 + hi2) == pytest.approx(0.41 * 54.5, abs=0.05)
+    assert (hi2 - lo2) == pytest.approx(8.0)
+    # Out of range: do not invent a centre, return the incoming bounds.
+    assert centred_hub_radius_range(None, 54.5) == (17.0, 28.0)

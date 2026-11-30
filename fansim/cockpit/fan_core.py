@@ -134,6 +134,7 @@ def apply_state_defaults(session) -> None:
         {"title": "Forced vortex (Cu ∝ r, uniform Cz)", "value": "forced"},
         {"title": "Controlled vortex (power-law n, SRE Cz)", "value": "controlled"},
     ]
+    state.seed_duty_htr_check = False
     state.seed_duty_msg = ""
     state.opt_trials = 8
     state.opt_shroud = False

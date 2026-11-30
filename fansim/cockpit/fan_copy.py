@@ -297,4 +297,11 @@ OPT_SEARCH_HELP = {
         "Off by default, so today's stamp is unchanged. The Cf rise is an upper bound "
         "(lead #37 laminar chord)."
     ),
+    "seed_duty_htr_check": (
+        "After Seed from duty, also report the free-vortex optimal hub-to-tip ratio "
+        "(Wang & Kruyt 2022 Eq. 17 / Strscheletzky) and a warning-only hub-backflow "
+        "flag if the current hub is smaller. Off by default. Skips near free air, "
+        "where the formula is out of range. Uses static ΔP as a stand-in for total "
+        "pressure. Not a CFD result and not legal advice."
+    )
 }

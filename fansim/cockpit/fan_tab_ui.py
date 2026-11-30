@@ -1577,6 +1577,11 @@ def _render_fan_optimize_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                 disabled=(_action_busy,),
                 classes="mb-1",
             )
+            _help_switch(
+                "seed_duty_htr_check",
+                "Warn if the hub is below the free-vortex optimum (off by default)",
+                classes="mb-1",
+            )
             html.Div(
                 "{{ seed_duty_msg }}",
                 classes="text-caption",

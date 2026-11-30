@@ -590,3 +590,181 @@ def station_magnitudes(seed: MeanlineSeed) -> dict[str, float]:
         out[f"stagger_{name}"] = float(st.stagger_deg)
         out[f"camber_{name}"] = float(st.camber)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Lead #71: free-vortex optimal hub-to-tip ratio (Wang & Kruyt 2022 Eq. 17)
+# ---------------------------------------------------------------------------
+# Formulae restated from Wang & Kruyt, J. Fluids Eng. 144(8):081201 (2022),
+# author copy opened 2026-11-25. ASME copyright: cite, do not copy text.
+# Identical to the Strscheletzky (axially unlimited) backflow criterion (Eck).
+# Applies to a *free-vortex* rotor only (in-tree lead #69 exponent n=0;
+# some literature writes r^n Cu = const with n=1 for the same case).
+# Default pressure coefficient uses the *static* ΔP as a stand-in for ψ_tt;
+# callers may pass a total-pressure value. Out-of-range duties (ideal η_ts ≤ 0,
+# typically near free air) return None and must not warn or centre Optuna.
+
+ETA_H_DEFAULT = 0.85  # hydraulic efficiency assumed in Wang & Kruyt's examples
+KAPPA_OPT_LO = 0.02
+KAPPA_OPT_HI = 0.98
+
+
+def flow_pressure_coefficients(
+    q_m3s: float,
+    dp_pa: float,
+    rpm: float,
+    tip_radius_m: float,
+    rho: float = RHO_AMCA,
+) -> tuple[float, float]:
+    """φ = Q / (U_tip π R_tip²), ψ = ΔP / (½ ρ U_tip²).
+
+    Matches Wang & Kruyt Eq. (15): u_x2 = φ/(1−j²), u_θ2 = ψ_tt/(2 η_h r*).
+    ``dp_pa`` is whatever pressure the caller wants in ψ (static stand-in or total).
+    """
+    if tip_radius_m <= 0.0 or rpm <= 0.0:
+        raise ValueError("tip_radius_m and rpm must be positive")
+    omega = float(rpm) * 2.0 * math.pi / 60.0
+    u_tip = omega * float(tip_radius_m)
+    phi = float(q_m3s) / (math.pi * omega * tip_radius_m ** 3)
+    psi = float(dp_pa) / (0.5 * float(rho) * u_tip * u_tip)
+    return phi, psi
+
+
+def eta_ts_ideal_free_vortex(
+    kappa: float, phi: float, psi_tt: float, eta_h: float = ETA_H_DEFAULT,
+) -> float:
+    """Ideal total-to-static efficiency for a free-vortex rotor (Eq. 16, restated)."""
+    k = float(kappa)
+    if k <= 0.0 or k >= 1.0 or float(psi_tt) == 0.0:
+        return float("nan")
+    ax = (float(phi) / (1.0 - k * k)) ** 2
+    sw = (float(psi_tt) / float(eta_h)) ** 2 * (-math.log(k)) / (2.0 * (1.0 - k * k))
+    return float(eta_h) * (float(psi_tt) - (ax + sw)) / float(psi_tt)
+
+
+def _eq17_rhs(kappa: float) -> float | None:
+    """Right-hand side of Eq. 17; None if the radicand is not positive."""
+    k = float(kappa)
+    if k <= 0.0 or k >= 1.0:
+        return None
+    rad = (1.0 - k * k) ** 2 / (2.0 * k * k) + (1.0 - k * k) * math.log(k)
+    if rad <= 0.0:
+        return None
+    return 0.5 * math.sqrt(rad)
+
+
+def kappa_opt_free_vortex(
+    phi: float,
+    psi_tt: float,
+    eta_h: float = ETA_H_DEFAULT,
+) -> float | None:
+    """Optimal hub-to-tip ratio j_opt for a free-vortex rotor (Eq. 17, bisection).
+
+    Returns None when the stationary point is not a usable design: non-positive
+    φ or ψ_tt, or ideal η_ts at the stationary point ≤ 0 (the formula's
+    breakdown near free air / a tiny pressure coefficient). Callers must not
+    emit ``hub_backflow_risk`` or centre an Optuna range on a None result.
+    """
+    if float(phi) <= 0.0 or float(psi_tt) <= 0.0 or float(eta_h) <= 0.0:
+        return None
+    target = float(eta_h) * float(phi) / float(psi_tt)
+    lo, hi = KAPPA_OPT_LO, KAPPA_OPT_HI
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        rhs = _eq17_rhs(mid)
+        if rhs is None or rhs > target:
+            lo = mid
+        else:
+            hi = mid
+    kappa = 0.5 * (lo + hi)
+    eta = eta_ts_ideal_free_vortex(kappa, phi, psi_tt, eta_h)
+    if not (eta == eta) or eta <= 0.0:
+        return None
+    return kappa
+
+
+def hub_backflow_risk(
+    kappa: float,
+    phi: float,
+    psi_tt: float,
+    eta_h: float = ETA_H_DEFAULT,
+) -> dict:
+    """Warning-only Strscheletzky / Eq. 17 check.
+
+    ``risk`` is True only when κ_opt exists (in-range) and the actual hub-to-tip
+    ratio is below it. Out-of-range duties never warn. This is a different test
+    from the lead #55/#69 ``hub_starved`` flag (SRE Cz2_hub/mean < 0.4) and
+    must not overwrite it.
+    """
+    k_opt = kappa_opt_free_vortex(phi, psi_tt, eta_h)
+    in_range = k_opt is not None
+    risk = bool(in_range and float(kappa) < k_opt)
+    warning = None
+    if risk:
+        warning = (
+            f"Hub-to-tip ratio {float(kappa):.3f} is below the free-vortex "
+            f"optimum {k_opt:.3f} (Wang & Kruyt 2022 Eq. 17 / Strscheletzky). "
+            "Expect a hub dead-water / backflow region at this duty. "
+            "Warning only; free-vortex idealisation; not a CFD result."
+        )
+    return {
+        "kappa_opt": k_opt,
+        "in_range": in_range,
+        "risk": risk,
+        "warning": warning,
+    }
+
+
+def centred_hub_radius_range(
+    kappa_opt: float | None,
+    tip_radius_mm: float,
+    *,
+    width_mm: float = 8.0,
+    lo_mm: float = 17.0,
+    hi_mm: float = 28.0,
+    mount_min_mm: float | None = None,
+) -> tuple[float, float]:
+    """Opt-in Optuna hub-radius window centred on κ_opt * tip.
+
+    Default width is 8 mm, clamped to ``search_space.EXTENDED['hub_radius']``
+    (17–28 mm). An 11 mm window would fill that bound and not actually centre.
+    If ``kappa_opt`` is None (out of range), the incoming (lo, hi) bounds are
+    returned unchanged (after an optional mount-minimum clamp). Off by default
+    at every call site.
+    """
+    lo = float(lo_mm)
+    hi = float(hi_mm)
+    if mount_min_mm is not None:
+        lo = max(lo, float(mount_min_mm))
+    if hi < lo:
+        hi = lo
+    if kappa_opt is None or tip_radius_mm <= 0.0:
+        return (lo, hi)
+    mid = min(max(float(kappa_opt) * float(tip_radius_mm), lo), hi)
+    half = 0.5 * float(width_mm)
+    a = max(lo, mid - half)
+    b = min(hi, mid + half)
+    if b <= a:
+        return (lo, hi)
+    return (a, b)
+
+
+def format_hub_ratio_check(
+    kappa: float,
+    phi: float,
+    psi_tt: float,
+    eta_h: float = ETA_H_DEFAULT,
+) -> list[str]:
+    """Human-readable lines for an opt-in duty-check. Empty if out of range."""
+    chk = hub_backflow_risk(kappa, phi, psi_tt, eta_h)
+    if not chk["in_range"]:
+        return [
+            "Hub-to-tip check skipped: Eq. 17 is out of range at this duty "
+            "(ideal free-vortex η_ts ≤ 0; typical near free air)."
+        ]
+    lines = [
+        f"Free-vortex κ_opt={chk['kappa_opt']:.3f} (Eq. 17); actual κ={float(kappa):.3f}"
+    ]
+    if chk["warning"]:
+        lines.append(chk["warning"])
+    return lines

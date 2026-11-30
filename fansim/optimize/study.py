@@ -216,6 +216,11 @@ def run_study(
     rpm_max: float | None = None,
     wall_ks_mm: float | None = None,
     material: str = "PETG",
+    centre_hub_htr: bool = False,
+    htr_cfm: float | None = None,
+    htr_dp_pa: float | None = None,
+    htr_rpm: float | None = None,
+    htr_rho: float | None = None,
     on_trial=None,
     with_shutoff_pa: bool = False,
     with_goal_report: bool = False,
@@ -251,6 +256,34 @@ def run_study(
             raise SystemExit(f"--mountable: fan model '{fan_model}' has no motor_mount defined.")
         hi = max(lo + 0.1, spec.hub_dia_mm[1] / 2.0)
         hub_range = (lo, hi)
+
+    # Opt-in: centre the sampled hub window on Wang & Kruyt Eq. 17 (lead #71).
+    # Default is off, so today's search range is unchanged. Out-of-range duties
+    # (near free air) leave the incoming bounds alone and never invent a κ_opt.
+    if centre_hub_htr:
+        from fansim.optimize.meanline import (
+            centred_hub_radius_range,
+            flow_pressure_coefficients,
+            kappa_opt_free_vortex,
+        )
+        from fansim.optimize.search_space import EXTENDED
+        from fansim.physics.air import RHO_AMCA
+
+        cfm = htr_cfm
+        dp = htr_dp_pa if htr_dp_pa is not None else float(load_pa)
+        rpm = htr_rpm if htr_rpm is not None else 2000.0
+        rho = float(htr_rho) if htr_rho is not None else RHO_AMCA
+        if cfm is not None and float(cfm) > 0.0 and float(dp) > 0.0 and float(rpm) > 0.0:
+            tip_mm = float(spec.tip_dia_mm[1]) / 2.0
+            from fansim.optimize.meanline import CFM_PER_M3S
+            q = float(cfm) / CFM_PER_M3S
+            phi, psi = flow_pressure_coefficients(q, float(dp), float(rpm), tip_mm / 1000.0, rho)
+            k_opt = kappa_opt_free_vortex(phi, psi)
+            base = hub_range or EXTENDED["hub_radius"]
+            mount_lo = hub_range[0] if mountable and hub_range is not None else None
+            hub_range = centred_hub_radius_range(
+                k_opt, tip_mm, lo_mm=base[0], hi_mm=base[1], mount_min_mm=mount_lo,
+            )
 
     pwm_table = None
     if search_rpm:

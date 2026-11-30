@@ -548,6 +548,8 @@ def _bind_geometry_actions(session) -> None:
         try:
             from fansim.optimize.meanline import (
                 DutyPoint,
+                flow_pressure_coefficients,
+                format_hub_ratio_check,
                 format_meanline_seed,
                 preserve_sign,
                 station_magnitudes,
@@ -555,6 +557,7 @@ def _bind_geometry_actions(session) -> None:
             from fansim.optimize.meanline import (
                 seed_from_duty as _seed,
             )
+            from fansim.physics.air import RHO_AMCA
 
             duty = DutyPoint(
                 cfm=float(state.seed_duty_cfm),
@@ -596,6 +599,16 @@ def _bind_geometry_actions(session) -> None:
             state.e_camber = state.e_camber_mid
             state.edited_stale = True
             state.seed_duty_msg = "\n".join(format_meanline_seed(seed))
+            if bool(getattr(state, "seed_duty_htr_check", False)):
+                tip_m = float(state.e_tip_radius) / 1000.0
+                kap = float(state.e_hub_radius) / float(state.e_tip_radius)
+                phi, psi = flow_pressure_coefficients(
+                    duty.q_m3s, duty.dp_pa, duty.rpm, tip_m, RHO_AMCA,
+                )
+                extra = format_hub_ratio_check(kap, phi, psi)
+                if extra:
+                    state.seed_duty_msg = state.seed_duty_msg + "\n" + "\n".join(extra)
+
             state.preview_msg = (
                 "Seeded stagger/camber magnitudes from duty (§20.4; signs/handedness kept). "
                 "Press Preview."
