@@ -254,9 +254,12 @@ def _run_cheap_gates(
     # WARNING, not a reject (user decision 2026-10-08): the Euler-Bernoulli beam model is
     # order-of-magnitude (§19.18) and unverified against printed blades. Stamped on the result;
     # revisit once print/measure data exists (roadmap §23.40).
-    vibration_warning = (
-        "" if flutter.ok else f"⚠ vibration risk (unverified until prints): {flutter.reason}"
-    )
+    if not flutter.ok:
+        vibration_warning = f"⚠ vibration risk (unverified until prints): {flutter.reason}"
+    elif getattr(flutter, "campbell_watch", False):
+        vibration_warning = f"⚠ vibration watch (unverified until prints): {flutter.reason}"
+    else:
+        vibration_warning = ""
 
     if tip_gap_mm is None:
         tip_gap_mm = OPTIMIZER_TIP_GAP_MM
@@ -272,6 +275,18 @@ def _run_cheap_gates(
         "f1_hz": float(flutter.f1_hz),
         "bpf_hz": float(flutter.bpf_hz),
         "f1_bpf_margin": float(flutter.margin),
+        "bpf_ok": bool(getattr(flutter, "bpf_ok", flutter.ok)),
+        "campbell_ok": bool(getattr(flutter, "campbell_ok", flutter.ok)),
+        "campbell_watch": bool(getattr(flutter, "campbell_watch", False)),
+        "n_struts": int(getattr(flutter, "n_struts", 4)),
+        "campbell_crossings": [
+            {"engine_order": int(c.engine_order), "rpm": float(c.rpm),
+             "severity": str(c.severity), "in_window": bool(c.in_window)}
+            for c in getattr(flutter, "crossings", ())
+            if getattr(c, "in_window", False) or (
+                getattr(c, "severity", "") == "strong" and getattr(c, "at_or_below_hi", False)
+            )
+        ],
         "vibration_warning": vibration_warning,
         **SCREENING_GRID_STAMP,
     }
@@ -290,7 +305,7 @@ def _run_cheap_gates(
     gap_raw["beam_regime_ok"] = bool(defl.beam_regime_ok and flutter.beam_regime_ok)
     if defl.reason and "WARN" in defl.reason:
         gap_raw["beam_regime_warn"] = defl.reason
-    elif flutter.reason and "WARN" in flutter.reason:
+    elif (not flutter.beam_regime_ok) or (flutter.reason and "WARN beam regime" in flutter.reason):
         gap_raw["beam_regime_warn"] = flutter.reason
     if not defl.ok:
         return None, _infeasible(defl.reason, t0, raw=gap_raw)

@@ -386,13 +386,16 @@ def reject_hint(reason: str) -> str:
     """Turn a gate rejection into an actionable hint about which sliders drive it."""
     r = reason.lower()
     # (over-power no longer rejects -- it derates RPM; only the hard geometry limits reject)
-    if "vibration" in r or "resonance" in r or "blade-pass" in r or "bpf" in r:
+    if ("vibration" in r or "resonance" in r or "blade-pass" in r or "bpf" in r
+            or "engine order" in r or "campbell" in r or "strut" in r):
         return (
-            "↳ Plain English: blades whoosh past a fixed point at the blade-pass rate (BPF). "
-            "If that rate is too close to how the blade likes to flex, it can buzz. "
-            "This check runs before CFD. Fastest fix: fewer Blades. Next: Thickness mid up, "
-            "or Tip radius down. (Not a full FEA — cheap gate; "
-            "estimate, not validated (resonance check, not flutter).)"
+            "↳ Plain English: each spinning blade is kicked by the frame struts "
+            "(4×, 8×, 12× shaft speed with 4 struts), not by the blade-pass tone. "
+            "If a kick lands on the blade's natural bend anywhere in the 450–2000 rpm "
+            "PWM range, it can buzz. This check runs before CFD. Fastest fix: raise "
+            "Thickness mid, or shorten Tip radius — dropping Blades does not change "
+            "what one blade feels. (Not a full FEA — cheap Campbell check; "
+            "estimate, not validated.)"
         )
     if "stalls at this hose" in r:
         return ("↳ the fan's CFD static-pressure ceiling is below this hose, so the loaded solve "

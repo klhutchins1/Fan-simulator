@@ -221,7 +221,10 @@ def test_flutter_report_bpf_and_margin():
     assert r.bpf_hz == pytest.approx(7 * 3000 / 60)
     assert r.rpm_hz == pytest.approx(50.0)
     assert r.margin == pytest.approx(r.f1_hz / r.bpf_hz)
-    assert r.ok == (r.margin >= 1.2)
+    assert r.bpf_ok == (r.margin >= 1.2)
+    assert r.ok == r.campbell_ok
+    # Prismatic PETG also has 4x/8x strong crossings in 450-2000 rpm.
+    assert r.ok is False
     n = max_blades_for_margin(r.f1_hz, 3000)
     assert n * 50 * 1.2 <= r.f1_hz < (n + 1) * 50 * 1.2
     assert not flutter_report(prismatic(n=7, rpm=3000), "TPU").ok
@@ -229,7 +232,9 @@ def test_flutter_report_bpf_and_margin():
 
 def test_flutter_is_resonance_gate_not_flutter():
     import fansim.structural.flutter as fl
-    assert "not flutter" in " ".join(fl.__doc__.split()).replace("not flutter derivatives","not flutter")     # module name overstates: only f1 vs BPF is computed
+    assert "not flutter" in " ".join(fl.__doc__.split()).replace("not flutter derivatives","not flutter")     # module name overstates: Campbell / first-bending check, not flutter derivatives
+    blob = " ".join(fl.__doc__.split()).lower()
+    assert "engine order" in blob or "campbell" in blob
 
 
 # ---- structural.balance ------------------------------------------------------------------------
