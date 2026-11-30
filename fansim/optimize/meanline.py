@@ -2,7 +2,8 @@
 
 From target Q / ΔP / RPM produce:
   * dimensionless specific speed & diameter (Cordier / Balje form),
-  * free- or forced-vortex triangles → per-station stagger & camber *magnitudes*,
+  * free-, forced-, or opt-in controlled-vortex (power-law) triangles → per-station
+    stagger & camber *magnitudes*,
   * cheap Lieblein diffusion-factor and de Haller ratio gates (no CFD).
 
 **Freeze:** emit magnitudes only. Handedness and sign come from the existing editor /
@@ -26,6 +27,16 @@ STAGGER_DEG_MIN = 15.0
 STAGGER_DEG_MAX = 55.0
 CAMBER_MIN = 0.0
 CAMBER_MAX = 0.15
+
+# Hub-outlet starvation threshold, same as lead #55 (Cz2_hub / mean Cz).
+HUB_CZ_STARVE = 0.4
+# Default power-law exponent for vortex="controlled" (Vad 2001 band ~0.7–0.9).
+CONTROLLED_N_DEFAULT = 0.8
+# Warning-only tip check, compared to the public wording of US9004860B2 claim 1
+# (r/R_tip = 0.95 → tip). Not legal advice and not a freedom-to-operate opinion.
+TIP_GUARD_R_OVER_RTIP = 0.95
+TIP_CAMBER_RISE = 0.10
+TIP_BLADE_ANGLE_RISE_RAD = 0.01
 
 # Cordier optimal-line fit for mixed/axial machines (Balje / Cordier chart, SI form).
 # δ_opt ≈ A · σ^B — used only as a sizing *hint*, not a hard design rule.
@@ -207,6 +218,10 @@ class MeanlineSeed:
     note: str = (
         "§20.4 meanline seed — magnitudes only; Lieblein/de Haller are cheap gates, not CFD"
     )
+    vortex_n: float | None = None
+    hub_cz_ratio: float | None = None
+    hub_starved: bool = False
+    warnings: list[str] = field(default_factory=list)
 
 
 def _cu2_distribution(
@@ -216,8 +231,10 @@ def _cu2_distribution(
     omega: float,
     r_m: float,
     r_mid_m: float,
+    vortex_n: float = CONTROLLED_N_DEFAULT,
+    k: float | None = None,
 ) -> float:
-    """Exit swirl Cu2 [m/s] for axial inlet (Cu1=0), free or forced vortex."""
+    """Exit swirl Cu2 [m/s] for axial inlet (Cu1=0), free / forced / controlled vortex."""
     if vortex == "free":
         # r·Cu = Y/ω = const → Cu2 = Y / U = Y / (ω r)
         return y / max(omega * r_m, 1e-12)
@@ -225,7 +242,127 @@ def _cu2_distribution(
         # Cu = λ r with λ from mid-radius Euler work: Y = ω λ r_mid²
         lam = y / max(omega * r_mid_m * r_mid_m, 1e-12)
         return lam * r_m
-    raise ValueError(f"vortex must be 'free' or 'forced', got {vortex!r}")
+    if vortex == "controlled":
+        # r·Cu = K (r/rm)^n  (n=0 free, n=2 solid-body; Vad 2001 power-law form, restated)
+        n = float(vortex_n)
+        if n < 0.0 or n > 2.0:
+            raise ValueError(f"vortex_n must be in [0, 2], got {n}")
+        kk = (y / max(omega, 1e-12)) if k is None else float(k)
+        return kk * ((r_m / max(r_mid_m, 1e-12)) ** n) / max(r_m, 1e-12)
+    raise ValueError(f"vortex must be 'free', 'forced', or 'controlled', got {vortex!r}")
+
+
+def _trapz(y: list[float], x: list[float]) -> float:
+    s = 0.0
+    for i in range(len(x) - 1):
+        s += 0.5 * (y[i] + y[i + 1]) * (x[i + 1] - x[i])
+    return s
+
+
+def _lin_interp(xs: list[float], ys: list[float], x: float) -> float:
+    if x <= xs[0]:
+        return ys[0]
+    if x >= xs[-1]:
+        return ys[-1]
+    for i in range(len(xs) - 1):
+        if xs[i] <= x <= xs[i + 1]:
+            t = (x - xs[i]) / (xs[i + 1] - xs[i] or 1e-12)
+            return ys[i] + t * (ys[i + 1] - ys[i])
+    return ys[-1]
+
+
+def solve_sre_power_law(
+    *,
+    hub_m: float,
+    tip_m: float,
+    omega: float,
+    q_m3s: float,
+    y: float,
+    n: float,
+    n_r: int = 401,
+) -> tuple[list[float], float, list[float], list[float], float]:
+    """Simple radial equilibrium for r·Cu2 = K (r/rm)^n (axial inlet, no losses).
+
+    d(Cz2²)/dr = 2 (ω − Cu2/r) d(r·Cu2)/dr  (NASA SP-36 form, as in lead #55).
+    K is iterated so the flow-averaged Euler work equals Y. Hub Cz2 is chosen so
+    the outlet still carries Q. Returns (r, cz1, cu2, cz2, K).
+    """
+    if n < 0.0 or n > 2.0:
+        raise ValueError(f"vortex_n must be in [0, 2], got {n}")
+    if tip_m <= hub_m:
+        raise ValueError("tip_m must exceed hub_m")
+    cz1 = q_m3s / (math.pi * (tip_m * tip_m - hub_m * hub_m))
+    rm = 0.5 * (hub_m + tip_m)
+    n_r = max(int(n_r), 5)
+    r = [hub_m + i * (tip_m - hub_m) / (n_r - 1) for i in range(n_r)]
+    k = y / max(omega, 1e-12)
+    cu2: list[float] = [0.0] * n_r
+    cz2: list[float] = [cz1] * n_r
+    for _ in range(60):
+        rcu = [k * ((ri / rm) ** n) for ri in r]
+        cu2 = [rcu[i] / r[i] for i in range(n_r)]
+        # analytic d(r·Cu)/dr = K n r^{n-1} / rm^n  (0 when n=0)
+        if abs(n) < 1e-15:
+            deriv = [0.0] * n_r
+        else:
+            deriv = [k * n * (ri ** (n - 1.0)) / (rm ** n) for ri in r]
+        dcz2sq = [2.0 * (omega - cu2[i] / r[i]) * deriv[i] for i in range(n_r)]
+        integ = [0.0] * n_r
+        for i in range(n_r - 1):
+            integ[i + 1] = integ[i] + 0.5 * (dcz2sq[i] + dcz2sq[i + 1]) * (r[i + 1] - r[i])
+        lo, hi = 0.0, 5.0 * cz1
+        for _bis in range(80):
+            h = 0.5 * (lo + hi)
+            cz2 = [math.sqrt(max(h * h + integ[i], 0.0)) for i in range(n_r)]
+            q = _trapz([cz2[i] * 2.0 * math.pi * r[i] for i in range(n_r)], r)
+            if q < q_m3s:
+                lo = h
+            else:
+                hi = h
+        ybar = _trapz(
+            [omega * rcu[i] * cz2[i] * 2.0 * math.pi * r[i] for i in range(n_r)], r
+        ) / max(q_m3s, 1e-12)
+        k *= y / max(ybar, 1e-12)
+    return r, cz1, cu2, cz2, k
+
+
+def _chord_at_r(r_m: float, hub_m: float, tip_m: float, chords: dict[float, float]) -> float:
+    """Linear interpolation of chord in r_frac (root / mid / tip)."""
+    rf = (r_m - hub_m) / (tip_m - hub_m)
+    keys = sorted(chords)
+    return _lin_interp(keys, [chords[k] for k in keys], rf)
+
+
+def tip_camber_angle_guard(
+    *,
+    camber_095: float,
+    camber_tip: float,
+    stagger_095_deg: float,
+    stagger_tip_deg: float,
+) -> dict:
+    """Warning-only comparison with the public wording of US9004860B2 claim 1.
+
+    The in-tree blade angle is stagger from the *rotation plane*. This is not legal
+    advice and not a freedom-to-operate opinion. A warning is not a clearance.
+    """
+    cam_rise = float(camber_tip) / max(float(camber_095), 1e-12) - 1.0
+    d_stag = math.radians(float(stagger_tip_deg) - float(stagger_095_deg))
+    trips = bool(cam_rise >= TIP_CAMBER_RISE and d_stag >= TIP_BLADE_ANGLE_RISE_RAD)
+    warning = None
+    if trips:
+        warning = (
+            "Warning (not legal advice): tip camber is "
+            f"{100.0 * cam_rise:.1f}% above the r/R_tip={TIP_GUARD_R_OVER_RTIP:.2f} "
+            f"station and stagger (from the rotation plane) rises {d_stag:.4f} rad "
+            "over that last 5% of radius. Compare with the public wording of "
+            "US9004860B2 claim 1; this is not a freedom-to-operate opinion."
+        )
+    return {
+        "camber_rise_frac": cam_rise,
+        "d_stagger_rad": d_stag,
+        "trips": trips,
+        "warning": warning,
+    }
 
 
 def velocity_triangle_station(
@@ -282,8 +419,15 @@ def seed_from_duty(
     chord_mid_mm: float,
     chord_tip_mm: float,
     vortex: str = "free",
+    vortex_n: float = CONTROLLED_N_DEFAULT,
 ) -> MeanlineSeed:
-    """Build Cordier numbers + per-station stagger/camber magnitudes and gates."""
+    """Build Cordier numbers + per-station stagger/camber magnitudes and gates.
+
+    ``vortex="controlled"`` is opt-in (default remains ``"free"``). It uses a
+    power-law r·Cu2 = K (r/rm)^n and solves outlet Cz from simple radial
+    equilibrium; triangles use the mean of inlet and outlet Cz. Forced and free
+    seeds keep today's uniform-Cz behaviour.
+    """
     if duty.cfm <= 0.0 or duty.dp_pa <= 0.0 or duty.rpm <= 0.0:
         raise ValueError("duty CFM, ΔP, and RPM must be positive")
     hub_m = float(hub_radius_mm) / 1000.0
@@ -302,20 +446,86 @@ def seed_from_duty(
         0.5: float(chord_mid_mm) / 1000.0,
         1.0: float(chord_tip_mm) / 1000.0,
     }
+    warnings: list[str] = []
+    hub_cz_ratio: float | None = None
+    hub_starved = False
+    n_used: float | None = None
+    sre_r = sre_cu = sre_cz2 = None
+    sre_k = None
+    if vortex == "controlled":
+        n_used = float(vortex_n)
+        sre_r, _cz1, sre_cu, sre_cz2, sre_k = solve_sre_power_law(
+            hub_m=hub_m, tip_m=tip_m, omega=omega, q_m3s=q, y=y, n=n_used,
+        )
+        hub_cz_ratio = sre_cz2[0] / max(cz, 1e-12)
+        hub_starved = bool(hub_cz_ratio < HUB_CZ_STARVE)
+        if hub_starved:
+            warnings.append(
+                f"Hub outlet Cz is {hub_cz_ratio:.2f}× the mean "
+                f"(threshold {HUB_CZ_STARVE:.2f}); n≥1 typically starves the hub on this duty."
+            )
+        warnings.append(
+            "Caveat (Vad & Horváth, ASME GT2008-50333, abstract only; the paper is not "
+            "CC BY): CVD rotors tend to stall earlier than free-vortex designs; forward "
+            "sweep is a published remedy. Pair with the existing sickle/sweep controls."
+        )
     stations: list[StationTriangle] = []
     for rf, ch in chords.items():
         r = hub_m + rf * (tip_m - hub_m)
-        cu2 = _cu2_distribution(vortex, y=y, omega=omega, r_m=r, r_mid_m=r_mid)
+        if vortex == "controlled":
+            cu2 = _lin_interp(sre_r, sre_cu, r)
+            cz_st = 0.5 * (cz + _lin_interp(sre_r, sre_cz2, r))
+        else:
+            cu2 = _cu2_distribution(vortex, y=y, omega=omega, r_m=r, r_mid_m=r_mid)
+            cz_st = cz
         stations.append(
             velocity_triangle_station(
                 r_frac=rf,
                 r_m=r,
                 omega=omega,
-                cz=cz,
+                cz=cz_st,
                 cu2=cu2,
                 chord_m=ch,
                 n_blades=int(n_blades),
             )
+        )
+    # Tip-camber / blade-angle warning (r/R_tip = 0.95 → tip). Evaluated on the
+    # seed distribution, including free/forced, so a later camber interpolate
+    # can be compared the same way.
+    r_095 = TIP_GUARD_R_OVER_RTIP * tip_m
+    rf_095 = (r_095 - hub_m) / (tip_m - hub_m)
+    ch_095 = _chord_at_r(r_095, hub_m, tip_m, chords)
+    if vortex == "controlled":
+        cu_095 = _lin_interp(sre_r, sre_cu, r_095)
+        cz_095 = 0.5 * (cz + _lin_interp(sre_r, sre_cz2, r_095))
+        cu_tip = _lin_interp(sre_r, sre_cu, tip_m)
+        cz_tip = 0.5 * (cz + _lin_interp(sre_r, sre_cz2, tip_m))
+    else:
+        cu_095 = _cu2_distribution(vortex, y=y, omega=omega, r_m=r_095, r_mid_m=r_mid)
+        cz_095 = cz
+        cu_tip = _cu2_distribution(vortex, y=y, omega=omega, r_m=tip_m, r_mid_m=r_mid)
+        cz_tip = cz
+    st_095 = velocity_triangle_station(
+        r_frac=rf_095, r_m=r_095, omega=omega, cz=cz_095, cu2=cu_095,
+        chord_m=ch_095, n_blades=int(n_blades),
+    )
+    st_tip = velocity_triangle_station(
+        r_frac=1.0, r_m=tip_m, omega=omega, cz=cz_tip, cu2=cu_tip,
+        chord_m=chords[1.0], n_blades=int(n_blades),
+    )
+    guard = tip_camber_angle_guard(
+        camber_095=st_095.camber,
+        camber_tip=st_tip.camber,
+        stagger_095_deg=st_095.stagger_deg,
+        stagger_tip_deg=st_tip.stagger_deg,
+    )
+    if guard["warning"]:
+        warnings.append(guard["warning"])
+    if vortex == "forced":
+        warnings.append(
+            "Forced seed keeps uniform axial Cz (in-tree behaviour; not consistent "
+            "with simple radial equilibrium — QA #69). Use vortex='controlled' with "
+            "n=2 for an SRE-consistent solid-body swirl."
         )
     return MeanlineSeed(
         duty=duty,
@@ -326,6 +536,10 @@ def seed_from_duty(
         tip_d_suggest_m=tip_d_sug,
         cz_mps=cz,
         stations=stations,
+        vortex_n=n_used,
+        hub_cz_ratio=hub_cz_ratio,
+        hub_starved=hub_starved,
+        warnings=warnings,
     )
 
 
@@ -351,6 +565,18 @@ def format_meanline_seed(seed: MeanlineSeed) -> list[str]:
             f"  {tag}: stagger {st.stagger_deg:.1f}°  camber {st.camber:.3f}  "
             f"σ_sol={st.solidity:.2f}  {' '.join(gates)}"
         )
+    if seed.vortex == "controlled" and seed.vortex_n is not None:
+        lines[0] = lines[0].replace(
+            "(controlled-vortex)", f"(controlled-vortex n={seed.vortex_n:g})"
+        )
+        if seed.hub_cz_ratio is not None:
+            flag = " STARVED" if seed.hub_starved else ""
+            lines.append(
+                f"  hub Cz2 / mean = {seed.hub_cz_ratio:.2f}×{flag}  "
+                f"(starve < {HUB_CZ_STARVE:.2f})"
+            )
+    for w in seed.warnings:
+        lines.append(w)
     lines.append(seed.note)
     return lines
 

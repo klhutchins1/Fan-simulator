@@ -128,9 +128,11 @@ def apply_state_defaults(session) -> None:
     state.seed_duty_pa = 15.0
     state.seed_duty_rpm = 2000.0
     state.seed_duty_vortex = "free"
+    state.seed_duty_vortex_n = 0.8
     state.seed_duty_vortex_items = [
         {"title": "Free vortex (r·Cu = const)", "value": "free"},
-        {"title": "Forced vortex (Cu ∝ r)", "value": "forced"},
+        {"title": "Forced vortex (Cu ∝ r, uniform Cz)", "value": "forced"},
+        {"title": "Controlled vortex (power-law n, SRE Cz)", "value": "controlled"},
     ]
     state.seed_duty_msg = ""
     state.opt_trials = 8

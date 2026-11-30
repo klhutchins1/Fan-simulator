@@ -1557,6 +1557,16 @@ def _render_fan_optimize_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                 items="seed_duty_vortex_items",
                 classes="mb-2",
             )
+            v3.VTextField(
+                label="Power-law n (controlled)",
+                v_model=("seed_duty_vortex_n",),
+                type="number",
+                density="compact",
+                variant="outlined",
+                hide_details=True,
+                classes="mb-2",
+                v_show="seed_duty_vortex === 'controlled'",
+            )
             v3.VBtn(
                 "Apply stagger/camber seed",
                 size="small",

@@ -21,6 +21,7 @@ from fansim.optimize.meanline import (
     lieblein_df,
     preserve_sign,
     seed_from_duty,
+    tip_camber_angle_guard,
     solidity,
     specific_diameter,
     specific_speed,
@@ -175,3 +176,97 @@ def test_format_mentions_section():
     text = "\n".join(format_meanline_seed(seed))
     assert "§20.4" in text
     assert "stagger" in text
+
+
+def _stock_seed(vortex="free", vortex_n=0.8):
+    # Stock annulus + scout nearest-station chords (not the test_meanline 18.5/55 / B=7 fixture).
+    duty = DutyPoint(cfm=50.0, dp_pa=15.0, rpm=2000.0)
+    return seed_from_duty(
+        duty,
+        hub_radius_mm=21.5,
+        tip_radius_mm=54.5,
+        n_blades=9,
+        chord_root_mm=17.75,
+        chord_mid_mm=25.12,
+        chord_tip_mm=33.53,
+        vortex=vortex,
+        vortex_n=vortex_n,
+    )
+
+
+def test_controlled_n0_matches_free_on_stock():
+    free = _stock_seed("free")
+    cvd = _stock_seed("controlled", 0.0)
+    assert cvd.hub_cz_ratio == pytest.approx(1.0, abs=1e-3)
+    assert not cvd.hub_starved
+    for a, b in zip(free.stations, cvd.stations):
+        assert a.cu2_mps == pytest.approx(b.cu2_mps, rel=1e-4)
+        assert a.stagger_deg == pytest.approx(b.stagger_deg, abs=0.05)
+        assert a.de_haller == pytest.approx(b.de_haller, abs=1e-3)
+
+
+def test_controlled_n08_stock_duty_gates():
+    seed = _stock_seed("controlled", 0.8)
+    root, _mid, tip = seed.stations
+    assert root.de_haller == pytest.approx(0.725, abs=0.01)
+    assert (root.stagger_deg - tip.stagger_deg) == pytest.approx(14.2, abs=0.3)
+    assert seed.hub_cz_ratio == pytest.approx(0.49, abs=0.02)
+    assert not seed.hub_starved
+    text = "\n".join(format_meanline_seed(seed))
+    assert "stall earlier" in text
+    assert "US9004860B2" not in text or "not legal advice" in text
+    # n=0.8 does not trip the warning guard (camber and stagger both fall toward the tip).
+    assert all("tip camber" not in w for w in seed.warnings)
+
+
+def test_controlled_n1_starves_hub():
+    seed = _stock_seed("controlled", 1.0)
+    assert seed.hub_cz_ratio < 0.4
+    assert seed.hub_starved
+
+
+def test_forced_seed_still_uniform_cz():
+    seed = _stock_seed("forced")
+    assert all(abs(st.cz_mps - seed.cz_mps) < 1e-12 for st in seed.stations)
+    text = "\n".join(format_meanline_seed(seed))
+    assert "uniform axial Cz" in text
+
+
+def test_tip_camber_angle_guard_trips_only_when_both_hold():
+    # Neither condition: no trip.
+    g = tip_camber_angle_guard(
+        camber_095=0.050, camber_tip=0.049,
+        stagger_095_deg=20.0, stagger_tip_deg=19.5,
+    )
+    assert not g["trips"]
+    # Camber +10% but angle falls: no trip.
+    g = tip_camber_angle_guard(
+        camber_095=0.040, camber_tip=0.048,
+        stagger_095_deg=20.0, stagger_tip_deg=19.0,
+    )
+    assert not g["trips"]
+    # Both: camber +20%, stagger +0.02 rad (~1.15°).
+    g = tip_camber_angle_guard(
+        camber_095=0.040, camber_tip=0.048,
+        stagger_095_deg=20.0, stagger_tip_deg=21.15,
+    )
+    assert g["trips"]
+    assert "not legal advice" in g["warning"]
+
+
+def test_free_default_unchanged_on_legacy_fixture():
+    duty = DutyPoint(cfm=50.0, dp_pa=15.0, rpm=2000.0)
+    seed = seed_from_duty(
+        duty,
+        hub_radius_mm=18.5,
+        tip_radius_mm=55.0,
+        n_blades=7,
+        chord_root_mm=34.0,
+        chord_mid_mm=44.0,
+        chord_tip_mm=38.0,
+    )
+    assert seed.vortex == "free"
+    assert seed.vortex_n is None
+    y = duty.specific_work
+    for st in seed.stations:
+        assert st.u_mps * st.cu2_mps == pytest.approx(y, rel=1e-5)

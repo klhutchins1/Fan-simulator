@@ -562,6 +562,7 @@ def _bind_geometry_actions(session) -> None:
                 rpm=float(state.seed_duty_rpm),
             )
             vortex = str(getattr(state, "seed_duty_vortex", "free") or "free")
+            vortex_n = float(getattr(state, "seed_duty_vortex_n", 0.8) or 0.8)
             seed = _seed(
                 duty,
                 hub_radius_mm=float(state.e_hub_radius),
@@ -571,6 +572,7 @@ def _bind_geometry_actions(session) -> None:
                 chord_mid_mm=float(state.e_chord_mid),
                 chord_tip_mm=float(state.e_chord_tip),
                 vortex=vortex,
+                vortex_n=vortex_n,
             )
             mags = station_magnitudes(seed)
             state.e_stagger_root = round(
