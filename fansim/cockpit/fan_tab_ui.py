@@ -1159,6 +1159,11 @@ def _render_fan_assess_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                     "FDM wall roughness (ks≈0.1 mm)",
                     classes="mb-2",
                 )
+                _help_switch(
+                    "assess_fdm_layer_ks",
+                    "Map ks from print layer height (off by default)",
+                    classes="mb-2",
+                )
                 with v3.VRow(no_gutters=True, classes="mt-2 align-center"):
                     with v3.VCol(cols=6, classes="pr-1"):
                         _help_select(

@@ -278,6 +278,14 @@ OPT_SEARCH_HELP = {
     "assess_wall_ks": (
         "Models FDM print roughness (~0.1 mm sand grain) on impeller + frame/stator; casing "
         "stays smooth. Used by Assess and Optimize. When to use: an assumed 5 % print loss, not yet measured. "
-        "Cost: same solve time. Risk: slightly lower predicted CFM vs smooth walls."
+        "Cost: same solve time. Risk: slightly lower predicted CFM vs smooth walls. "
+        "The skin-friction rise is an upper bound at these chord Reynolds numbers "
+        "(much of the blade may stay laminar; lead #37)."
+    ),
+    "assess_fdm_layer_ks": (
+        "When FDM wall roughness is also on, replace the flat 0.10 mm ks with a layer-height "
+        "and face-angle map (default 0.12 mm layer at a 25° face, same order as 0.10 mm). "
+        "Off by default, so today's stamp is unchanged. The Cf rise is an upper bound "
+        "(lead #37 laminar chord)."
     ),
 }

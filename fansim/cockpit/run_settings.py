@@ -28,6 +28,7 @@ class RunSettings:
     parent_id: str
     place_op: str
     selected_trial: int | None
+    use_layer_ks: bool = False
 
     @property
     def load_pa(self) -> float:
@@ -39,6 +40,7 @@ def capture(state, active_spec: Callable[[], Any]) -> RunSettings:
     return RunSettings(
         preset=str(getattr(state, "assess_preset", None) or "case"),
         wall_ks=bool(getattr(state, "assess_wall_ks", False)),
+        use_layer_ks=bool(getattr(state, "assess_fdm_layer_ks", False)),
         refine_op=bool(getattr(state, "assess_refine_op", False)),
         material=str(getattr(state, "assess_material", None) or "PETG"),
         fan_model=str(getattr(state, "fan_model", None) or "a12x25"),

@@ -7,9 +7,13 @@ from pathlib import Path
 import pytest
 
 from fansim.cfd.wall_roughness import (
+    DEFAULT_LAYER_HEIGHT_MM,
     FDM_WALL_KS_MM,
     ROUGH_CS,
+    fdm_ks_mm,
+    ks_plus,
     nut_wall_bc,
+    resolve_wall_ks_mm,
     wall_ks_m,
 )
 from fansim.geometry.blade import BladeParams, RadialStation
@@ -122,3 +126,30 @@ def test_tip_section_thickness_reads_tip_station():
         RadialStation(1.0, 35.0, 20.0, thickness=0.11),
     ])
     assert tip_section_thickness(p) == pytest.approx(0.11)
+
+
+def test_fdm_ks_mm_scales_with_layer_and_angle():
+    # Independent re-derivation bands (lead #70) at 16° / 40° faces.
+    k12 = [fdm_ks_mm(0.12, a) * 1e3 for a in (16.0, 40.0)]  # µm
+    k20 = [fdm_ks_mm(0.20, a) * 1e3 for a in (16.0, 40.0)]
+    k30 = [fdm_ks_mm(0.30, a) * 1e3 for a in (16.0, 40.0)]
+    assert 130.0 < k12[0] < 145.0 and 50.0 < k12[1] < 65.0
+    assert 220.0 < k20[0] < 240.0 and 90.0 < k20[1] < 105.0
+    assert 330.0 < k30[0] < 360.0 and 135.0 < k30[1] < 155.0
+    # Default 0.12 mm / 25° is same order as the in-tree 0.10 mm constant.
+    mid = fdm_ks_mm(DEFAULT_LAYER_HEIGHT_MM, 25.0)
+    assert mid == pytest.approx(0.12, abs=0.01)
+
+
+def test_resolve_wall_ks_defaults_keep_existing_stamp():
+    assert resolve_wall_ks_mm(wall_ks=False) is None
+    assert resolve_wall_ks_mm(wall_ks=True) == pytest.approx(FDM_WALL_KS_MM)
+    # Opt-in layer mapping off unless asked.
+    assert resolve_wall_ks_mm(wall_ks=True, use_layer_ks=False, layer_height_mm=0.30) == pytest.approx(FDM_WALL_KS_MM)
+    ks = resolve_wall_ks_mm(wall_ks=True, use_layer_ks=True, layer_height_mm=0.12, face_angle_deg=25.0)
+    assert ks == pytest.approx(fdm_ks_mm(0.12, 25.0))
+
+
+def test_ks_plus_known():
+    # Ks = 0.10 mm, u_τ = 0.8 m/s, sea ν = 1.5e-5 → 5.333
+    assert ks_plus(0.10, 0.8, 1.5e-5) == pytest.approx(0.10e-3 * 0.8 / 1.5e-5)

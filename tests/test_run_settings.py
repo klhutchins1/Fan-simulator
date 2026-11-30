@@ -51,3 +51,10 @@ def test_stamp_records_the_snapshot_hose():
 
 def test_run_settings_is_a_dataclass_snapshot():
     assert RunSettings.__dataclass_params__.frozen
+
+
+def test_use_layer_ks_defaults_off_and_is_frozen():
+    s = capture(_state(), lambda: None)
+    assert s.use_layer_ks is False
+    s2 = capture(_state(assess_fdm_layer_ks=True, assess_wall_ks=True), lambda: None)
+    assert s2.use_layer_ks is True and s2.wall_ks is True

@@ -44,8 +44,13 @@ def cockpit_optimization_argv(
     rpm_max: float | None,
 ) -> list[str]:
     """Argv for cockpit Optimize. Never ranks with synthetic_label (R1.11 / UI-31)."""
-    from fansim.cfd.wall_roughness import FDM_WALL_KS_MM
+    from fansim.cfd.wall_roughness import DEFAULT_LAYER_HEIGHT_MM, resolve_wall_ks_mm
 
+    ks = resolve_wall_ks_mm(
+        wall_ks=bool(state.assess_wall_ks),
+        use_layer_ks=bool(getattr(state, "assess_fdm_layer_ks", False)),
+        layer_height_mm=DEFAULT_LAYER_HEIGHT_MM,
+    )
     return optimization_argv(
         trials=trials,
         out=out,
@@ -67,7 +72,7 @@ def cockpit_optimization_argv(
         search_rpm=search_rpm,
         rpm_min=rpm_min,
         rpm_max=rpm_max,
-        wall_ks_mm=FDM_WALL_KS_MM if state.assess_wall_ks else None,
+        wall_ks_mm=ks,
         material=str(state.assess_material or "PETG"),
         goal_report=bool(getattr(state, "opt_goal_report", False)),
         shutoff_pa=bool(getattr(state, "opt_shutoff_pa", False)),

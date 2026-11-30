@@ -137,9 +137,13 @@ def bind(session) -> None:
 
     def _blocking_eval(flat, features, workdir, rs: RunSettings):
         """Run the CFD with the settings captured when Run was pressed (25.11), never live state."""
-        from fansim.cfd.wall_roughness import FDM_WALL_KS_MM
+        from fansim.cfd.wall_roughness import DEFAULT_LAYER_HEIGHT_MM, resolve_wall_ks_mm
 
-        ks = FDM_WALL_KS_MM if rs.wall_ks else None
+        ks = resolve_wall_ks_mm(
+            wall_ks=rs.wall_ks,
+            use_layer_ks=bool(getattr(rs, "use_layer_ks", False)),
+            layer_height_mm=DEFAULT_LAYER_HEIGHT_MM,
+        )
         return evaluate_candidate_isolated(
             flat,
             features,

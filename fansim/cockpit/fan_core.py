@@ -101,6 +101,7 @@ def apply_state_defaults(session) -> None:
     state.assess_preset_items = assess_preset_items()
     state.assess_refine_op = False
     state.assess_wall_ks = False
+    state.assess_fdm_layer_ks = False
     state.assess_material = DEFAULT_MATERIAL
     state.assess_material_items = [
         {"title": f"{k} — {MATERIALS[k].note}" if MATERIALS[k].note else k, "value": k}
