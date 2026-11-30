@@ -16,6 +16,7 @@ from fansim.cockpit.fan_widgets import help_select, help_switch, opt_section, sl
 from fansim.cockpit.figures import filter_fitting_designs, scatter_figure
 from fansim.cockpit.tab_shell import VTK_VIEW_STYLE, render_action_row
 from fansim.fan_spec import published_scatter_point
+from fansim.geometry.gurney import GURNEY_CAPTION
 from fansim.optimize.presets import assess_load
 
 _RUNNING_TESTS = "pytest" in sys.modules
@@ -1083,6 +1084,12 @@ def _render_fan_geometry_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                         _slider("Dimple depth", "e_dim_amp", 0.0, 0.35, 0.05, unit="t")
                         _slider("Dimple rows", "e_dim_rows", 0, 6, 1)
                         _slider("Dimple cols", "e_dim_cols", 0, 6, 1)
+                        _slider("Gurney h/c", "e_gurney_h", 0.0, 0.03, 0.0025, unit="c")
+                        _slider("Gurney from", "e_gurney_r0", 0.0, 1.0, 0.05, unit="span")
+                        html.Div(
+                            GURNEY_CAPTION,
+                            classes="text-caption text-medium-emphasis mb-2",
+                        )
 
 
 def _render_fan_assess_panel(ctx: CockpitCtx, _action_busy: str) -> None:

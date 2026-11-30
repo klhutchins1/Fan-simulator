@@ -16,6 +16,7 @@ import optuna
 
 from fansim.cfd.metrics import CFD_VERSION
 from fansim.geometry.blade import SHROUD_DEFAULT_MM, BladeParams, apply_notched_tips, apply_sickle
+from fansim.geometry.gurney import gurney_allowed_for_search
 from fansim.optimize.objectives import evaluate_candidate
 from fansim.optimize.search_space import (
     OBJECTIVE_DIRECTIONS,
@@ -300,16 +301,18 @@ def run_study(
         surr_models = [None, None]  # [free, load]
 
     def objective(trial: optuna.Trial):
+        allow_gurney = gurney_allowed_for_search(load_pa=load_pa)
         if base_params is not None:
             # Feature-isolation study: fix the base geometry, vary only the feature layer.
             params = copy.deepcopy(base_params)
-            params.features = suggest_features(trial)
+            params.features = suggest_features(trial, allow_gurney=allow_gurney)
         else:
             params = suggest_params(trial, with_features=with_features, space=space,
                                     with_spacing=with_spacing, with_extended=with_extended,
                                     hub_radius_range=hub_range, with_winglet=with_winglet,
                                     with_shroud=with_shroud,
-                                    max_tip_radius=max_tip_radius)
+                                    max_tip_radius=max_tip_radius,
+                                    allow_gurney=allow_gurney)
         if with_sickle:
             sickle_mm = suggest_sickle(trial)
             apply_sickle(params, sickle_mm)

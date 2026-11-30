@@ -105,6 +105,18 @@ def grade_printability(params: BladeParams, nozzle_mm: float = DEFAULT_NOZZLE_MM
                 "Fine features", feat_sev,
                 f"smallest feature ~{smallest:.2f} mm vs ~{2*nozzle_mm:.1f} mm FDM detail limit"))
 
+    # 4b) Gurney lip (lead #77) — a 0.5–0.9 mm trailing-edge tab can sit under two
+    #     nozzle widths. Hard-fail lives in fdm_rules; here it only nudges difficulty.
+    from fansim.geometry.gurney import gurney_is_on, min_gurney_height_mm, gurney_detail_warning
+    if gurney_is_on(params):
+        h = min_gurney_height_mm(params)
+        note = gurney_detail_warning(params, nozzle_mm) or (
+            f"Gurney lip {h:.2f} mm vs ~{2*nozzle_mm:.1f} mm FDM detail limit")
+        if h < 2.0 * nozzle_mm:
+            needs_resin = needs_resin or (h < nozzle_mm)
+            feat_sev = _clamp01((2.0 * nozzle_mm - h) / max(2.0 * nozzle_mm, 1e-6))
+            factors.append(DifficultyFactor("Gurney lip", feat_sev, note))
+
     # 5) Overlap / trapped regions — overlap (solidity > 1) is NORMAL for a high-pressure fan and
     #    prints fine with ordinary supports; only EXTREME overlap makes channels supports can't reach.
     sol = blade_solidity(params)

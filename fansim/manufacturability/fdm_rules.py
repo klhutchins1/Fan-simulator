@@ -71,6 +71,10 @@ def check_printability(
         return PrintabilityReport(False, overall, tip_wall,
                                   f"tip edge {tip_t:.2f} mm < one extrusion width {tip_wall:.2f} mm "
                                   f"(round the tip less, or thicken the tip)")
+    from fansim.geometry.gurney import check_gurney_printability
+    ok, reason = check_gurney_printability(params, nozzle_mm)
+    if not ok:
+        return PrintabilityReport(False, overall, nozzle_mm, reason)
     return PrintabilityReport(True, overall, body_wall)
 
 

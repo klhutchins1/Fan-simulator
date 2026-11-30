@@ -35,9 +35,15 @@ MIN_CHORD = 14.0
 MAX_CHORD = 40.0  # wide enough to reach realistic high-solidity (overlapping) blades
 
 
-def suggest_features(trial) -> Features:
+def suggest_features(trial, *, allow_gurney: bool = False) -> Features:
     """Sample a bio-inspired feature layer. Zero waves/amplitude => that feature is off,
-    so the search can discover a smooth blade is best if features do not help."""
+    so the search can discover a smooth blade is best if features do not help.
+
+    ``allow_gurney`` is True only for high-static (heatsink / radiator) searches;
+    otherwise the Gurney height stays 0 (lead #77, off by default).
+    """
+    from fansim.geometry.gurney import DEFAULT_R_FROM, DEFAULT_R_TO, MAX_H_FRAC
+    gurney_h = trial.suggest_float("gurney_h_frac", 0.0, MAX_H_FRAC) if allow_gurney else 0.0
     return Features(
         tubercle_amp=trial.suggest_float("tubercle_amp", 0.0, 0.10),
         tubercle_waves=trial.suggest_int("tubercle_waves", 0, 8),
@@ -46,6 +52,9 @@ def suggest_features(trial) -> Features:
         dimple_amp=trial.suggest_float("dimple_amp", 0.0, 0.35),
         dimple_rows=trial.suggest_int("dimple_rows", 0, 6),
         dimple_cols=trial.suggest_int("dimple_cols", 0, 6),
+        gurney_h_frac=gurney_h,
+        gurney_r_from=DEFAULT_R_FROM,
+        gurney_r_to=DEFAULT_R_TO,
     )
 
 
@@ -140,7 +149,8 @@ def suggest_params(trial, with_features: bool = False, space: str = "open",
                    hub_radius_range: tuple[float, float] | None = None,
                    with_winglet: bool = False, max_tip_radius: float | None = None,
                    frame_half_mm: float | None = None,
-                   with_shroud: bool = False) -> BladeParams:
+                   with_shroud: bool = False,
+                   allow_gurney: bool = False) -> BladeParams:
     """Sample a BladeParams from an Optuna trial's search space.
 
     space: 'open' (full), 'guided' (data-driven recipe, docs/design-rules.md), or 'guided_lc'
@@ -224,7 +234,7 @@ def suggest_params(trial, with_features: bool = False, space: str = "open",
     else:
         tip = None
 
-    features = suggest_features(trial) if with_features else Features()
+    features = suggest_features(trial, allow_gurney=allow_gurney) if with_features else Features()
     kw = {}
     if hub is not None:
         kw["hub_radius"] = hub

@@ -240,6 +240,11 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
         raise ValueError(f"flow_m3s must be finite and >= 0, got {flow_m3s!r}")
     axial = pressure_model == "axial_force"
     polar = _cl_cd_post_stall if axial else _table_polar
+    # Opt-in Gurney (lead #77): Traub lift shift, no assumed drag. Default-off is a
+    # no-op. BEM efficiency is untrusted while the flap is on (see
+    # fansim.geometry.gurney.report_bem_efficiency); do not advertise an eta gain.
+    from fansim.geometry.gurney import wrap_polar_for_gurney
+    polar = wrap_polar_for_gurney(polar, params)
     if nu is not None:
         nu_eff = float(nu)
     elif rho == RHO_AIR:

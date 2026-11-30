@@ -44,6 +44,7 @@ EDITOR_VARS = (
     "e_root_embed", "e_section_family", "e_spacing",
     "e_tub_amp", "e_tub_waves", "e_ser_amp", "e_ser_waves", "e_dim_amp",
     "e_dim_rows", "e_dim_cols",
+    "e_gurney_h", "e_gurney_r0",
 )
 
 
@@ -200,6 +201,8 @@ def _bind_editor_serialization(session, station_payload: list, angles_payload: l
         state.e_dim_amp = float(p.get("dimple_amp", feat.dimple_amp))
         state.e_dim_rows = int(p.get("dimple_rows", feat.dimple_rows))
         state.e_dim_cols = int(p.get("dimple_cols", feat.dimple_cols))
+        state.e_gurney_h = float(p.get("gurney_h_frac", feat.gurney_h_frac))
+        state.e_gurney_r0 = float(p.get("gurney_r_from", feat.gurney_r_from))
 
     def edit_flat() -> dict:
         shroud = normalize_shroud_thick_mm(state.e_shroud_thick)
@@ -403,6 +406,8 @@ def _bind_editor_serialization(session, station_payload: list, angles_payload: l
             dimple_amp=state.e_dim_amp,
             dimple_rows=dr,
             dimple_cols=dc,
+            gurney_h_frac=float(getattr(state, "e_gurney_h", 0.0) or 0.0),
+            gurney_r_from=float(getattr(state, "e_gurney_r0", 0.5) or 0.5),
         )
 
 
@@ -419,6 +424,10 @@ def _bind_editor_serialization(session, station_payload: list, angles_payload: l
             "dimple_amp": f.dimple_amp,
             "dimple_rows": f.dimple_rows,
             "dimple_cols": f.dimple_cols,
+            "gurney_h_frac": f.gurney_h_frac,
+            "gurney_r_from": f.gurney_r_from,
+            "gurney_r_to": f.gurney_r_to,
+            "gurney_eta": f.gurney_eta,
         }
 
     def _editor_sig() -> dict:
@@ -631,6 +640,7 @@ def _bind_geometry_actions(session) -> None:
         state.e_dim_amp = round(random.uniform(0.10, 0.35), 2) if on["dim"] else 0.0
         state.e_dim_rows = random.randint(2, 6) if on["dim"] else 0
         state.e_dim_cols = random.randint(2, 6) if on["dim"] else 0
+        state.e_gurney_h = 0.0  # stay off; high-static opt-in only (lead #77)
         active = ", ".join(k for k, v in on.items() if v)
         state.preview_msg = f"🎲 Randomized features ({active}). Press Preview to see it."
         state.flush()

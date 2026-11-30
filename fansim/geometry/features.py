@@ -33,6 +33,12 @@ class Features:
     dimple_amp: float = 0.0        # depression depth, fraction of local thickness
     dimple_rows: int = 0           # dimples along the chord
     dimple_cols: int = 0           # dimples along the span
+    # Optional Gurney flap (trailing-edge pressure-side lip). All defaults keep the
+    # feature off so existing Feature() / catalog rows are unchanged (lead #77).
+    gurney_h_frac: float = 0.0     # lip height as a fraction of local chord; 0 = off
+    gurney_r_from: float = 0.5     # span start (0 = hub); default outer half-span
+    gurney_r_to: float = 1.0       # span end (1 = tip)
+    gurney_eta: float = 0.5        # Traub low-Re effectiveness; uncalibrated at PC-fan Re
 
     @property
     def active(self) -> bool:
@@ -40,6 +46,7 @@ class Features:
             (self.tubercle_amp > 0 and self.tubercle_waves > 0)
             or (self.serration_amp > 0 and self.serration_waves > 0)
             or (self.dimple_amp > 0 and self.dimple_rows > 0 and self.dimple_cols > 0)
+            or (self.gurney_h_frac > 0)
         )
 
     # Loft resolution per feature wave. Kept modest (~6/wave) so featured geometry stays
@@ -108,12 +115,28 @@ def apply_features(
         else:
             b = b * factor  # keep thickness safely positive
 
+    if feat.gurney_h_frac > 0:
+        # Short pressure-side lip at the trailing edge (Gurney flap). In the
+        # airfoil frame, b > 0 is the upper / suction surface and b < 0 is the
+        # lower / pressure surface. The bump is a loft, so the solid stays watertight.
+        lo = max(0.0, min(1.0, float(feat.gurney_r_from)))
+        hi = max(0.0, min(1.0, float(feat.gurney_r_to)))
+        if lo > hi:
+            lo, hi = hi, lo
+        if lo - 1e-12 <= r_frac <= hi + 1e-12:
+            t_frac = 0.02
+            w = np.clip((x - (1.0 - t_frac)) / t_frac, 0.0, 1.0)
+            h = float(feat.gurney_h_frac) * float(chord)
+            pressure = b <= 0.0
+            b = np.where(pressure, b - h * w, b)
+
     return a, b
 
 
 # --- spliced features_from_flat (recovery) ---
 FEATURE_FLAT_KEYS = ("tubercle_amp", "tubercle_waves", "serration_amp",
-                     "serration_waves", "dimple_amp", "dimple_rows", "dimple_cols")
+                     "serration_waves", "dimple_amp", "dimple_rows", "dimple_cols",
+                     "gurney_h_frac", "gurney_r_from", "gurney_r_to", "gurney_eta")
 
 
 def features_from_flat(flat: dict | None) -> Features:
