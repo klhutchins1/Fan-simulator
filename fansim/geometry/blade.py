@@ -162,6 +162,10 @@ class BladeParams:
     # UNEVEN, statically balanced pattern (fansim.structural.balance.balanced_uneven_spacing) to
     # spread the blade-pass tone. Must have length n_blades. See [[fan-sim-uneven-spacing]].
     blade_angles_deg: list[float] | None = None
+    # Uniform azimuth offset [deg] applied on top of equal or custom spacing.
+    # 0 (default) keeps today's frozen-rotor alignment. Used to average a few
+    # MRF clocking positions on finalists (lead #68); not a search variable.
+    clock_deg: float = 0.0
     tip_notch_count: int = 0  # 0 = off; stamped 3 by apply_notched_tips
     tip_notch_depth_mm: float = 0.0  # TE bite, mm; 0 = off
     # When True, intersect each lofted blade with a cylinder of radius tip_radius so the tip
@@ -1167,6 +1171,9 @@ def build_impeller_parts(params: BladeParams):
         if len(angles) != params.n_blades:
             raise ValueError(
                 f"blade_angles_deg has {len(angles)} entries, expected n_blades={params.n_blades}")
+    clock = float(getattr(params, "clock_deg", 0.0) or 0.0)
+    if abs(clock) > 1e-12:
+        angles = [(a + clock) % 360.0 for a in angles]
     blades = [blade.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1), a) for a in angles]
     return hub, blades, _shroud_solid(params)
 

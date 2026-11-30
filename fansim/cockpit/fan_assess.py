@@ -421,6 +421,13 @@ def bind(session) -> None:
                     cap = score_caption(d.extra)
                     if cap:
                         state.assess_msg += f"\n{cap}"
+                    try:
+                        from fansim.cfd.clocking import clocking_warning
+                        warn = clocking_warning(int(params.n_blades))
+                        if warn:
+                            state.assess_msg += f"\n{warn}"
+                    except Exception:
+                        pass
                     await _bake_viz_for_design(d)
                     if state.assess_cancel:
                         state.assess_msg = "⏹ Assess cancelled."
