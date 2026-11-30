@@ -526,20 +526,37 @@ def fan01_direction(stl_mm: str | Path) -> tuple[str, int]:
 class CharacteristicPoint:
     q_m3s: float
     p_chamber_pa: float
-    shaft_power_w: float
+    shaft_power_w: float  # watts (η_ts = Q·Δp/P; see validation/reference/fan01/README.md)
+
+
+def _shaft_power_from_csv_row(row: dict) -> float:
+    """Shaft power in watts. Prefers ``shaft_power_w``; accepts the older derived header."""
+    if row.get("shaft_power_w") not in (None, ""):
+        return float(row["shaft_power_w"])
+    if row.get("shaft_power_w_or_as_named") not in (None, ""):
+        return float(row["shaft_power_w_or_as_named"])
+    raise KeyError(
+        "characteristic.csv must have shaft_power_w "
+        "(or the legacy header shaft_power_w_or_as_named)"
+    )
 
 
 def load_characteristic(
     csv_path: str | Path = DEFAULT_CHARACTERISTIC_CSV,
 ) -> list[CharacteristicPoint]:
-    """Load ``characteristic.csv`` (20 measured points), sorted by ascending flow."""
+    """Load ``characteristic.csv`` (20 measured points), sorted by ascending flow.
+
+    The third column is shaft power in watts (confirmed by η_ts = Q·Δp_chamber/P ≈ 53%
+    at design, and by FAN-01 dataset v6 renaming ``P_shaft_in_Nm`` → ``P_shaft_in_W``
+    with no measured-value change). Numeric values are the v4 extract already in-tree.
+    """
     rows: list[CharacteristicPoint] = []
     with open(csv_path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             rows.append(CharacteristicPoint(
                 q_m3s=float(row["volumetric_flow_m3_s"]),
                 p_chamber_pa=float(row["p_chamber_static_pa"]),
-                shaft_power_w=float(row["shaft_power_w_or_as_named"]),
+                shaft_power_w=_shaft_power_from_csv_row(row),
             ))
     rows.sort(key=lambda r: r.q_m3s)
     return rows

@@ -325,3 +325,54 @@ def test_pq_curve_shutoff_extrapolated_flag(monkeypatch):
     assert c_fb.shutoff_dp_pa == pytest.approx(12.0, abs=1e-9)
 
 
+# --- BEM power / efficiency curve shape (lead #72) --------------------------------
+# These are expected to fail on the default Euler BEM: shaft power is m-dot*U*swirl and
+# collapses as flow -> 0. They stay xfail until a low-flow / stall-recirculation power
+# term is added. "Design" power is interpolated at 75% of free delivery (the reference
+# used in the #72 scout). The first pq_curve point is the near-shut-off sample
+# (the sweep starts at 0.02*q_max, not Q = 0). Stock recipe: a12x25_reference.yaml (v3).
+
+
+def _stock_v3():
+    from fansim.geometry.config import load_blade_params
+
+    return load_blade_params("config/problems/a12x25_reference.yaml")
+
+
+def _interp(x, xs, ys):
+    for a, b, ya, yb in zip(xs, xs[1:], ys, ys[1:]):
+        if a <= x <= b or b <= x <= a:
+            if b == a:
+                return ya
+            return ya + (x - a) / (b - a) * (yb - ya)
+    raise ValueError(f"{x} is outside [{xs[0]}, {xs[-1]}]")
+
+
+@pytest.mark.xfail(reason=(
+    "BEM shaft power is mass-flow x U x swirl (fansim/fan_bem.py) and collapses as Q -> 0; "
+    "FAN-01 measured shut-off power is 1.04x design-point power (lead #72 / #62). "
+    "Default Euler model, Stock 2000 rpm."
+), strict=True)
+def test_stock_shutoff_power_at_least_0_8_of_design():
+    """Near-shut-off power (first curve point) >= 0.8x power at 75% of free flow."""
+    c = pq_curve(_stock_v3(), 2000.0)
+    assert c.free_delivery_cfm > 0.0 and c.points
+    qs = [p.flow_cfm for p in c.points]
+    ws = [p.power_w for p in c.points]
+    p_design = _interp(0.75 * c.free_delivery_cfm, qs, ws)
+    assert p_design > 0.0
+    assert ws[0] / p_design >= 0.8
+
+
+@pytest.mark.xfail(reason=(
+    "BEM peak efficiency sits near shut-off (~22% of free flow on Stock) because shaft "
+    "power collapses at low flow; FAN-01 peaks at design flow (~68% of the last measured "
+    "point) (lead #72). Default Euler model, Stock 2000 rpm."
+), strict=True)
+def test_stock_peak_efficiency_flow_between_40_and_90_percent_of_free():
+    c = pq_curve(_stock_v3(), 2000.0)
+    assert c.free_delivery_cfm > 0.0
+    frac = c.peak_eff_cfm / c.free_delivery_cfm
+    assert 0.40 <= frac <= 0.90
+
+
