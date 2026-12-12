@@ -2,7 +2,7 @@
   "units": {
     "acoustics.annoyance": {
       "date": "2026-12-11",
-      "fingerprint": "9e4178009f791618",
+      "fingerprint": "5f4531f875d6b0c5",
       "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
@@ -140,7 +140,7 @@
     },
     "physics.re_friction": {
       "date": "2026-12-11",
-      "fingerprint": "a59c705a04db645f",
+      "fingerprint": "c376d421ed1a9275",
       "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },

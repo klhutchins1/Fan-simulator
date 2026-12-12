@@ -109,9 +109,9 @@ class ObjectiveResult:
     raw: dict = field(default_factory=dict)
     runtime_s: float = 0.0
 
-    def as_tuple(self, with_noise: bool = False, with_shutoff_pa: bool = False):
+    def as_tuple(self, with_noise: bool = False, with_shutoff_pa: bool = False) -> tuple[float, ...]:
         """Objective tuple: (cfm_free, cfm_load, efficiency[, shutoff_pa][, noise_swl])."""
-        base = (self.cfm_free, self.cfm_load, self.efficiency)
+        base: tuple[float, ...] = (self.cfm_free, self.cfm_load, self.efficiency)
         if with_shutoff_pa:
             base = base + (self.shutoff_pa,)
         return base + (self.noise_swl,) if with_noise else base

@@ -28,6 +28,7 @@ not taken from the paper.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 
 import numpy as np
 
@@ -92,8 +93,8 @@ def bark_band_spl(
     df = float(f[1] - f[0])
     if cutoff_hz is not None:
         psd = np.where(f <= float(cutoff_hz), psd, 0.0)
-    out = np.empty(len(ZWICKER_BARK_EDGES_HZ) - 1, dtype=float)
-    for i, (lo, hi) in enumerate(zip(ZWICKER_BARK_EDGES_HZ[:-1], ZWICKER_BARK_EDGES_HZ[1:])):
+    out: np.ndarray = np.empty(len(ZWICKER_BARK_EDGES_HZ) - 1, dtype=float)
+    for i, (lo, hi) in enumerate(pairwise(ZWICKER_BARK_EDGES_HZ)):
         m = (f >= lo) & (f < hi)
         energy = float(psd[m].sum() * df)
         spl = 10.0 * np.log10(max(energy, 1e-30) / PREF_PA**2)

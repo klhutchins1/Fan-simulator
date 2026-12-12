@@ -19,7 +19,7 @@ This term vanishes as Q → 0 and does not explain the high BEM shut-off.
 from __future__ import annotations
 
 import math
-from typing import Callable
+from collections.abc import Callable
 
 from fansim.physics.air import NU_AIR
 
@@ -99,7 +99,7 @@ def stock_re_ref() -> float:
         root = Path(fansim.__file__).resolve().parents[1]
         params = load_blade_params(root / "config/problems/a12x25_reference.yaml")
         return blade_re_070(params, 2000.0, NU_AIR)
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         # eeb0e2d Stock fallback (r=0.0446 m, c=0.028323 m at 70 % span).
         r_m, c_m = 0.0446, 0.028323263198458574
         u = (2000.0 * 2.0 * math.pi / 60.0) * r_m
@@ -129,9 +129,14 @@ def affinity_re_extras(
     from fansim.physics.air import RHO_AMCA
 
     rho_eff = float(RHO_AMCA if rho is None else rho)
-    kw = dict(re_friction=True, re_friction_law=law, nu=nu, rho=rho_eff, n_points=12)
-    c0 = pq_curve(params, float(rpm_ref), **kw)
-    c1 = pq_curve(params, float(rpm), **kw)
+    c0 = pq_curve(
+        params, float(rpm_ref),
+        re_friction=True, re_friction_law=law, nu=nu, rho=rho_eff, n_points=12,
+    )
+    c1 = pq_curve(
+        params, float(rpm),
+        re_friction=True, re_friction_law=law, nu=nu, rho=rho_eff, n_points=12,
+    )
     lam = float(rpm) / float(rpm_ref)
     if c0.free_delivery_cfm <= 0.0 or lam <= 0.0:
         return 1.0, 1.0
