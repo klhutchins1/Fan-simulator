@@ -21,6 +21,7 @@ from fansim.cockpit.placement import fit_envelope, measure_flat, nominal_fits_sp
 from fansim.fan_spec import get_fan_spec  # noqa: E402
 from fansim.manufacturability.mount_gauge import write_print_fit_sidecars  # noqa: E402
 from fansim.manufacturability.angle_check import write_check_card  # noqa: E402
+from fansim.manufacturability.straightener import write_straightener_stl  # noqa: E402
 from fansim.manufacturability.print_export import (  # noqa: E402
     balance_summary,
     export_print_ready,
@@ -46,6 +47,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--out", default=None, help="output directory (default exports/…)")
     ap.add_argument("--no-fit", action="store_true",
                     help="skip fit_envelope (export raw Stock tip/hub — may not fit frame)")
+    ap.add_argument("--straightener", action="store_true",
+                    help="also write an opt-in plain sleeve swirl-straightener STL "
+                         "(fixed square grid; not part of the default kit)")
     return ap
 
 
@@ -134,6 +138,8 @@ def main() -> int:
     print(f"STL: {stl}")
     print(f"sheet: {out_dir / 'print_sheet.md'}")
     write_check_card(out_dir / "blade_angle_check_card.md", params, name=f"{spec.name} Stock")
+    if args.straightener:
+        write_straightener_stl(out_dir / "sleeve_straightener.stl")
     print(f"angle card: {out_dir / 'blade_angle_check_card.md'}")
     print(f"checklist: {out_dir / 'mount_checklist.md'}")
     print(f"mount_fits={rep.mount_fits}  gauge mount_ok={gauge.mount_ok} frame_ok={gauge.frame_ok}")

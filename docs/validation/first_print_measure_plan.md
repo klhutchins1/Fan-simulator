@@ -109,8 +109,10 @@ point.
    about 0.2 mm off-centre, loaded-side numbers can look roughly 1.6 CFM / 2 % worse for a
    reason the default (mean-gap) sim never modelled; do not read that as a bad blade shape
    until runout is logged.
-5. Record both A and B in the cockpit (**Record measurement**: `rpm`, `tach_rpm`, `cfm`, `noise_dba`) or
-   with `scripts/rig_logger.py`. Stamp the export stem / print-id.
+5. Record both A and B in the cockpit (**Record measurement**: `rpm`, `tach_rpm`, `cfm`, `noise_dba`,
+   and `straightener=yes/no`) or with `scripts/rig_logger.py`. Stamp the export stem / print-id.
+   If a printed sleeve straightener is in use, keep it in for A, B **and** C
+   (same grid, same place: ≥ 1 fan diameter downstream, ~1 sleeve diameter before the vane).
 6. Compute k, corrected B and B/A. Then fill in the results section below.
 
 ## Results (to fill in)

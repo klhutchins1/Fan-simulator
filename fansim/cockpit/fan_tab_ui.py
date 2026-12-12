@@ -445,6 +445,15 @@ def _render_fan_library_subtab(ctx: CockpitCtx, _action_busy: str) -> None:
                                 variant="outlined",
                                 hide_details=True,
                             )
+                    v3.VSelect(
+                        label="Sleeve straightener (optional)",
+                        v_model=("meas_straightener",),
+                        items=("meas_straightener_choices",),
+                        density="compact",
+                        variant="outlined",
+                        hide_details=True,
+                        classes="mb-2",
+                    )
                     with v3.VRow(no_gutters=True):
                         with v3.VCol(cols=6, classes="pr-1"):
                             v3.VTextField(

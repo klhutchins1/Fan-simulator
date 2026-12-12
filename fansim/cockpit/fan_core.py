@@ -213,6 +213,8 @@ def apply_state_defaults(session) -> None:
     state.declutter = False
     state.fits_only = True
     state.show_stock = True
+    state.meas_straightener = ""
+    state.meas_straightener_choices = ["", "yes", "no"]
     state.meas_dz_r35 = None
     state.meas_dz_r55 = None
     state.meas_dz_r80 = None

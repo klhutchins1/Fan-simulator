@@ -43,6 +43,7 @@ class MeasuredPoint:
     tach_rpm: float | None = None  # measured tach if distinct from commanded rpm
     ambient_c: float | None = None
     humidity_pct: float | None = None
+    straightener: str = ""     # "yes" / "no" / "" — sleeve grid in the duct (lead #82)
     # Optional as-printed blade angle (lead #80). Empty list = no re-prediction.
     blade_angle_readings: list[dict] = field(default_factory=list)
     cfm_free_at_measured_angle: float | None = None
@@ -76,7 +77,8 @@ def load_measurements(path: str | Path) -> list[MeasuredPoint]:
                 source=row.get("source", "") or "", notes=row.get("notes", "") or "",
                 restriction_id=row.get("restriction_id", "") or "",
                 dp_pa=num("dp_pa"), tach_rpm=num("tach_rpm"),
-                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct")))
+                ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct"),
+                straightener=(row.get("straightener", "") or "").strip()))
     return out
 
 

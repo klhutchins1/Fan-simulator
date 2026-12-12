@@ -57,7 +57,16 @@ fixture* identical between stock impeller vs printed designs.
    `CFM ≈ V_ft/min × area_ft²` (meter does this if you enter area correctly).  
    Measure area with a ruler (ID of sleeve), enter it once, **never change** between designs.  
    Average 5–10 s; take 3 repeats; record mean.  
-   Absolute CFM will be biased; **A/B vs stock impeller on the same setup** is what calibrates.
+   Absolute CFM will be biased; **A/B vs stock impeller on the same setup** is what calibrates.  
+   Optional printed swirl straightener (plain fixed square grid in a plain sleeve — export with
+   `scripts/export_a12x25_print_ready.py --straightener`; default kit is unchanged): sit the grid
+   **≥ 1 fan diameter** downstream of the outlet and about **one sleeve diameter** before the vane.
+   Keep the same grid in for genuine A, printed B, **and** candidate C, and record
+   `straightener=yes` (or `no`) in Record measurement. A short, coarse grid (about 12–20 mm
+   cells, L ≈ cell width) costs a few percent of flow; a fine wind-tunnel honeycomb can cost
+   much more. The Stock jet leaves at about 21° of swirl at free air (36° at 75 % flow), above
+   the ~10° honeycomb comfort limit, so some cell stall is expected — the grid is still the
+   honest way to compare designs whose swirl differs.
 
 5. **Noise (you already have the app)**  
    Phone on a stand **1.0 m** on the fan centerline, same height as hub, same room, screens off

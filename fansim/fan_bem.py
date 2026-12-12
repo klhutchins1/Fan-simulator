@@ -216,6 +216,7 @@ class FanPoint:
     efficiency: float            # static air power / shaft power
     power_w: float               # shaft power
     converged: bool = True       # False if any element's swirl iteration hit its cap (N_ITER_MAX)
+    exit_swirl_deg: float | None = None  # mass-weighted atan2(Vtheta, Vx); read-only (lead #82)
 
 
 @dataclass
@@ -357,6 +358,7 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
 
     dp0_num = 0.0        # mass-weighted Euler total-pressure rise
     swirl_ke = 0.0       # mass-weighted swirl dynamic head (lost without a stator)
+    swirl_ang = 0.0      # mass-weighted exit swirl atan2(Vtheta, Vx), lead #82 readout
     ax_force = 0.0       # useful blade axial force over the span [N] (axial_force model)
     power = 0.0
     mass = 0.0
@@ -412,6 +414,7 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
         vth_eff = SLIP * leak * vth                       # deviation + leakage -> useful swirl
         dp0_num += rho * U * vth_eff * dm                 # useful Euler total-pressure rise
         swirl_ke += 0.5 * rho * vth_eff * vth_eff * dm    # swirl dynamic head (lost, no stator)
+        swirl_ang += math.degrees(math.atan2(vth_eff, Vx)) * dm
         power += dm * U * vth                             # shaft work (full blade force; deviation = loss)
         if axial and B > 0:
             phi1 = math.atan2(Vx, U)                      # inlet relative flow angle (no swirl yet)
@@ -422,7 +425,7 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
         mass += dm
 
     if mass <= 0:
-        return FanPoint(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, converged)
+        return FanPoint(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, converged, None)
     dp_total = dp0_num / mass
     swirl_loss = 0.0 if stator else (swirl_ke / mass)
     if axial:
@@ -439,8 +442,10 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
     air_power = flow_m3s * max(dp_static, 0.0)
     eff = air_power / power if power > 1e-6 else 0.0
     # Full precision here (#50); cockpit/export format for display.
+    swirl_out = (swirl_ang / mass) if mass > 0 else None
     return FanPoint(flow_cfm, float(flow_m3s), float(dp_static), float(dp_total),
-                    float(eff), float(power), converged)
+                    float(eff), float(power), converged,
+                    None if swirl_out is None else round(swirl_out, 1))
 
 
 def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int = 20,
