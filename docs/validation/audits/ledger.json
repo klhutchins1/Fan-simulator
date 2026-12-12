@@ -96,6 +96,12 @@
       "report": "docs/review/2026-11-26-rv3-structural-acoustics.md",
       "verdict": "PASS"
     },
+    "cfd.rotor_disk": {
+      "date": "2026-12-11",
+      "fingerprint": "58a295c70bc01c56",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
     "cfd.sanity_checks": {
       "date": "2026-12-11",
       "fingerprint": "451ab51e3d7cc194",
@@ -116,7 +122,7 @@
     },
     "cror.interaction": {
       "date": "2026-12-11",
-      "fingerprint": "998f1a99deb16195",
+      "fingerprint": "c89be1c90bb0fce8",
       "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },

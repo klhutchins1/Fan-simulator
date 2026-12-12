@@ -493,3 +493,10 @@ units:
     source: {kind: derivation, ref: "lead 79 prereg docs/validation/audits/2026-12-11-lead79-tongue-gap-prereg.md"}
     checks: [tests/test_tongue_gap.py]
     depends_on: []
+
+  - id: cfd.rotor_disk
+    targets: ["fansim.cfd.rotor_disk"]
+    claim: "Opt-in OpenFOAM v2406 rotorDisk fvOption text writer; isolated, does not replace MRF (lead 81)"
+    source: {kind: derivation, ref: "lead 81 prereg docs/validation/audits/2026-12-11-lead81-rotor-disk-prereg.md"}
+    checks: [tests/test_rotor_disk.py]
+    depends_on: []

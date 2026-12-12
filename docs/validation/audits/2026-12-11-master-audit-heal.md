@@ -38,3 +38,7 @@ After rebasing onto `origin/master` (tongue-gap, tip-stall, BPM BL, CROR interac
 also register `acoustics.bpm_bl`, `cfd.tip_stall`, `cror.interaction`, `volute.tongue_gap`, and
 extend `fan.bem_prescreen` / `propeller.neuralfoil_polars` targets for the new symbols. Re-prove
 all CHANGED/NEW units again.
+
+## Rebase after leads 81–95
+
+Register `cfd.rotor_disk` (only new PHYSICS_PACKAGES symbols). Re-prove `cror.interaction` after C0_AIR import.
