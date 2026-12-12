@@ -34,6 +34,9 @@ class CrorParams:
     rear: BladeParams = field(default_factory=lambda: BladeParams(
         n_blades=9, stations=_default_stations(stagger=40.0)))
     axial_gap_mm: float = 8.0  # clear space between front TE band and rear LE band
+    # Rear/front speed ratio. 1.0 keeps today's omega_rear = -omega_front.
+    # 0.85–1.15 is the optional two-motor knob (Nouri et al. 2012, cite only).
+    rear_rpm_ratio: float = 1.0
 
     def __post_init__(self) -> None:
         # CROR builds its own hub/stack; the PC-fan hub-face clip does not apply to its rotors.

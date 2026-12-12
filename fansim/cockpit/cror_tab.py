@@ -216,6 +216,7 @@ def _bind_cror_actions(ctx: CockpitCtx) -> None:
                     (
                         f"Proxy noise {nz['rel_dba']:.0f} (rel) · front BPF {nz['front_bpf_hz']:.0f} Hz · "
                         f"rear {nz['rear_bpf_hz']:.0f} Hz"
+                        + (f" · interaction {nz['interaction_verdict']}" if nz.get("interaction_verdict") else "")
                     ),
                 ]
                 state.cror_msg = "✓ Preview ready (thinned to depth cap)."
@@ -294,6 +295,7 @@ def _bind_cror_actions(ctx: CockpitCtx) -> None:
                     (
                         f"Proxy noise {nz['rel_dba']:.0f} (rel) · front BPF {nz['front_bpf_hz']:.0f} Hz · "
                         f"rear {nz['rear_bpf_hz']:.0f} Hz"
+                        + (f" · interaction {nz['interaction_verdict']}" if nz.get("interaction_verdict") else "")
                     ),
                 ]
                 state.cror_msg = f"✓ Thinned stack depth {d1:.1f} mm"

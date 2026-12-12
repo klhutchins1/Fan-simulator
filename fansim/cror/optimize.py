@@ -79,8 +79,14 @@ def _proxy_perf(params: CrorParams, rpm: float) -> dict:
     }
 
 
-def suggest_cror(trial, *, tip_radius: float = 55.0, hub_radius: float = 18.0) -> CrorParams:
-    """Sample dual-rotor Design knobs (§14.5)."""
+def suggest_cror(trial, *, tip_radius: float = 55.0, hub_radius: float = 18.0,
+                 avoid_loud_interaction_pairs: bool = False) -> CrorParams:
+    """Sample dual-rotor Design knobs (§14.5).
+
+    ``avoid_loud_interaction_pairs`` is off by default. When on, low-order
+    |m|<=1 pairs (equal counts, 5/10, 6/11, …) are pruned; 7/9 and high-order
+    watches such as 5/7 stay allowed.
+    """
     from fansim.cror.params_io import cror_params_from_flat
 
     flat = {
@@ -110,6 +116,10 @@ def suggest_cror(trial, *, tip_radius: float = 55.0, hub_radius: float = 18.0) -
         flat[f"{pref}thickness_tip"] = max(0.04, flat[f"{pref}thickness_mid"] - 0.02)
         flat[f"{pref}camber_root"] = flat[f"{pref}camber_mid"]
         flat[f"{pref}camber_tip"] = flat[f"{pref}camber_mid"]
+    if avoid_loud_interaction_pairs:
+        from fansim.cror.interaction import is_loud_low_order_pair
+        if is_loud_low_order_pair(int(flat["n_front"]), int(flat["n_rear"])):
+            raise optuna.TrialPruned()
     return cror_params_from_flat(flat, tip_radius=tip_radius, hub_radius=hub_radius)
 
 
@@ -134,6 +144,7 @@ def run_cror_study(
     max_depth_mm: float = 25.0,
     seed: int = 0,
     tip_radius: float = 55.0,
+    avoid_loud_interaction_pairs: bool = False,
 ):
     """NSGA-II: maximize (thrust_g, eff) subject to depth ≤ ``max_depth_mm`` via soft gate."""
     study = optuna.create_study(
@@ -142,7 +153,10 @@ def run_cror_study(
     )
 
     def objective(trial):
-        params = suggest_cror(trial, tip_radius=tip_radius)
+        params = suggest_cror(
+            trial, tip_radius=tip_radius,
+            avoid_loud_interaction_pairs=avoid_loud_interaction_pairs,
+        )
         params = thin_cror_for_frame(params, max_depth_mm=max_depth_mm)
         perf = _proxy_perf(params, rpm)
         if perf["depth_mm"] > max_depth_mm + 0.5:

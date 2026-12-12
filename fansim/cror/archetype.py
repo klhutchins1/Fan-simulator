@@ -22,6 +22,11 @@ class CrorArchetype(Archetype):
         stag = trial.suggest_float("cror_stagger", 28.0, 48.0)
         from fansim.cror.geometry import _default_stations
         from fansim.geometry.blade import BladeParams
+        if kwargs.get("avoid_loud_interaction_pairs"):
+            import optuna
+            from fansim.cror.interaction import is_loud_low_order_pair
+            if is_loud_low_order_pair(n_f, n_r):
+                raise optuna.TrialPruned()
         front = BladeParams(n_blades=n_f, stations=_default_stations(stagger=stag))
         rear = BladeParams(n_blades=n_r, stations=_default_stations(stagger=stag))
         return CrorParams(front=front, rear=rear, axial_gap_mm=gap)

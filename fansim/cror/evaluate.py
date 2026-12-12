@@ -51,7 +51,7 @@ def dual_mrf_dict(params: CrorParams, omega_front: float) -> dict:
         "rear_z_min": lay["rear_z_min_mm"] * MM_TO_M,
         "rear_z_max": lay["rear_z_max_mm"] * MM_TO_M,
         "omega_front": float(omega_front),
-        "omega_rear": -float(omega_front),
+        "omega_rear": -float(omega_front) * float(getattr(params, "rear_rpm_ratio", 1.0) or 1.0),
     }
 
 
@@ -72,7 +72,7 @@ def cfd_dual_mrf_dict(params: CrorParams, omega_signed: float) -> dict:
         "rear_z_min": -lay["front_z_max_mm"] * MM_TO_M,
         "rear_z_max": -lay["front_z_min_mm"] * MM_TO_M,
         "omega_front": -float(omega_signed),
-        "omega_rear": float(omega_signed),
+        "omega_rear": float(omega_signed) * float(getattr(params, "rear_rpm_ratio", 1.0) or 1.0),
     }
 
 

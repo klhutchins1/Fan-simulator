@@ -122,7 +122,8 @@ def cror_params_from_flat(
                    hub_radius=hub, tip_radius=tip)
     rear = _blade(flat, prefix="r_", n_blades=n_r, sign=-1.0,
                   hub_radius=hub, tip_radius=tip)
-    return CrorParams(front=front, rear=rear, axial_gap_mm=gap)
+    ratio = float(flat.get("rear_rpm_ratio", 1.0) or 1.0)
+    return CrorParams(front=front, rear=rear, axial_gap_mm=gap, rear_rpm_ratio=ratio)
 
 
 def cror_flat_from_params(params: CrorParams) -> dict:
@@ -163,6 +164,7 @@ def cror_flat_from_params(params: CrorParams) -> dict:
         "n_rear": int(params.rear.n_blades),
         "f_n_blades": int(params.front.n_blades),
         "r_n_blades": int(params.rear.n_blades),
+        "rear_rpm_ratio": float(getattr(params, "rear_rpm_ratio", 1.0) or 1.0),
     }
     out.update(pack(params.front, "f_"))
     out.update(pack(params.rear, "r_"))

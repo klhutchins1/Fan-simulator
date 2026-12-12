@@ -7,6 +7,7 @@ import math
 import numpy as np
 
 from fansim.cror.geometry import CrorParams
+from fansim.cror.interaction import interaction_report
 from fansim.propeller.bemt import analyze
 from fansim.propeller.noise import estimate_prop_noise
 
@@ -23,7 +24,7 @@ def estimate_cror_noise(params: CrorParams, rpm: float) -> dict:
     rel = 10.0 * math.log10(i_f + i_r)
     # Rear stagger is signed for opposite spin; BEMT CT sign follows that convention.
     # Noise ranking uses |thrust| (delivery magnitude), not the signed prop convention.
-    return {
+    out = {
         "rel_dba": round(rel, 1),
         "front_rel_dba": nf["rel_dba"],
         "rear_rel_dba": nr["rel_dba"],
@@ -34,6 +35,25 @@ def estimate_cror_noise(params: CrorParams, rpm: float) -> dict:
         "thrust_g": abs(front_perf.thrust_g) + abs(rear_perf.thrust_g),
         "analogy": "cror_tip_speed_proxy",
     }
+    # Interaction tones are stamped only; rel_dba stays the incoherent own-rotor sum.
+    ratio = float(getattr(params, "rear_rpm_ratio", 1.0) or 1.0)
+    r_tip_m = max(float(params.front.tip_radius), 1.0) * 1e-3
+    ix = interaction_report(
+        int(params.front.n_blades), int(params.rear.n_blades),
+        float(rpm), float(rpm) * ratio, r_tip_m=r_tip_m,
+    )
+    out["rear_rpm_ratio"] = ratio
+    out["interaction_verdict"] = ix.verdict
+    out["interaction_penalty_db"] = round(ix.penalty_db, 2)
+    out["interaction_max_radiation"] = round(ix.max_radiation, 3)
+    out["interaction_min_abs_m"] = int(ix.min_abs_m)
+    out["interaction_reason"] = ix.reason
+    out["interaction_tones"] = [
+        {"n1": t.n1, "n2": t.n2, "freq_hz": round(t.freq_hz, 1),
+         "m": t.mode_m, "radiation": round(t.radiation, 3), "cut_on": t.cut_on}
+        for t in ix.tones
+    ]
+    return out
 
 
 def cror_fwh_from_proxy(params: CrorParams, rpm: float, *, r_obs: float = 1.0) -> dict:
