@@ -45,7 +45,7 @@ R2.5a–c Volute vs EPJ). What ships validated: the axial Fan tab (M0, M1) and t
 ### Work outside the repo: Windows PC rescue (W1)
 
 - **W1 Get every stranded piece on the Windows PC into the repo.** Lane: Kimball + Cursor (Windows). CPU: none.
-  Status: `needs Kimball` (Windows-only drives `T:/Projects/*` are unreachable from Linux).
+  Status: `needs Kimball` (Windows-only drives `T:/Projects/*` are unreachable from Linux). Checklist: [`P3_3_WINDOWS_HANDOFF.md`](P3_3_WINDOWS_HANDOFF.md).
   - Check: `scripts/stray_work.py` must list nothing on the Windows PC.
   - **`T:/Projects/fansim-merge-master` (`stock-outline`):** 17 local commits + uncommitted files; commit, push, add a board task.
   - **`T:/Projects/fansim-a0c-wake` (`r22a-wake-aspect`):** ~500 uncommitted lines in `scripts/prop_section_2d.py` + test; commit & push so v0.1.1 A0c work is not lost.
