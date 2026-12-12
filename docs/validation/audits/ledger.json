@@ -116,7 +116,7 @@
     },
     "cror.interaction": {
       "date": "2026-12-11",
-      "fingerprint": "7f1416f78f0a9498",
+      "fingerprint": "998f1a99deb16195",
       "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
