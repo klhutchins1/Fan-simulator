@@ -68,6 +68,8 @@ def volute_opt_rows_from_study(study) -> list[dict]:
                 "volute_proxy": t.user_attrs.get("volute_proxy", "geometry"),
                 "rpm": t.user_attrs.get("rpm"),
                 "orig_trial": int(t.number),
+                "t_over_d2": t.user_attrs.get("t_over_d2"),
+                "tongue_gap_verdict": t.user_attrs.get("tongue_gap_verdict"),
             },
             "stl_path": None,
             "workdir": None,

@@ -252,7 +252,8 @@ def _bind_volute_actions(ctx: CockpitCtx) -> None:
             return
         try:
             flat = ctx._volute_flat_from_state()
-            volute_params_from_flat(flat)
+            from fansim.volute.tongue_gap import badge_line
+            state.volute_tongue_badge = badge_line(volute_params_from_flat(flat))
         except Exception as exc:  # noqa: BLE001
             state.volute_msg = f"⚠ Invalid params: {exc}"
             state.flush()
@@ -288,7 +289,8 @@ def _bind_volute_actions(ctx: CockpitCtx) -> None:
             return
         try:
             flat = ctx._volute_flat_from_state()
-            volute_params_from_flat(flat)
+            from fansim.volute.tongue_gap import badge_line
+            state.volute_tongue_badge = badge_line(volute_params_from_flat(flat))
         except Exception as exc:  # noqa: BLE001
             state.volute_msg = f"⚠ Invalid params: {exc}"
             state.flush()
@@ -330,7 +332,8 @@ def _bind_volute_actions(ctx: CockpitCtx) -> None:
             return
         try:
             flat = ctx._volute_flat_from_state()
-            volute_params_from_flat(flat)
+            from fansim.volute.tongue_gap import badge_line
+            state.volute_tongue_badge = badge_line(volute_params_from_flat(flat))
         except Exception as exc:  # noqa: BLE001
             state.volute_msg = f"⚠ Invalid params: {exc}"
             state.flush()
@@ -435,10 +438,11 @@ def _bind_volute_actions(ctx: CockpitCtx) -> None:
             try:
                 _, pareto = await loop.run_in_executor(
                     None,
-                    lambda: run_volute_study(
+                    lambda floor=(0.03 if state.volute_tongue_floor else None): run_volute_study(
                         n_trials=trials,
                         rpm=rpm,
                         out_dir=out_dir,
+                        min_t_over_d2=floor,
                     ),
                 )
             except Exception as exc:  # noqa: BLE001
@@ -502,11 +506,16 @@ def _bind_volute_actions(ctx: CockpitCtx) -> None:
         if "outlet_height_mm" in p:
             state.volute_out_h = float(p["outlet_height_mm"])
         o = row.get("objectives") or {}
+        from fansim.volute.params_io import volute_params_from_flat as _from_flat
+        from fansim.volute.tongue_gap import badge_line as _badge_line
+        loaded = _from_flat(p)
+        state.volute_tongue_badge = _badge_line(loaded)
         state.volute_readout = [
             (
                 f"#{tid}  capacity {o.get('capacity_proxy', 0):.1f}  ·  "
                 f"head {o.get('head_proxy', 0):.2f}  (proxy — not CFM)"
             ),
+            state.volute_tongue_badge,
             f"Loaded from {row.get('extra', {}).get('source_run', '')}",
         ]
         state.volute_geo_ready = False
@@ -569,6 +578,9 @@ def setup_volute_tab(ctx: CockpitCtx) -> None:
     state.volute_opt_busy = False
     state.volute_trials = 80
     state.volute_resume = False
+    state.volute_tongue_floor = False
+    from fansim.volute.tongue_gap import badge_line as _tongue_badge_line
+    state.volute_tongue_badge = _tongue_badge_line(_v0)
     state.volute_geo_ready = False
     _volute_last = latest_volute_opt_dir(_volute_runs)
     state.volute_last_opt = str(_volute_last) if _volute_last else ""
@@ -727,6 +739,16 @@ def _render_volute_design(ctx: CockpitCtx) -> None:
             "Press Preview first to build the 3-D mesh and unlock Assess / Export STLs.",
             classes="text-caption text-medium-emphasis mt-1",
             v_show="!volute_geo_ready",
+        )
+        html.Div(
+            "{{ volute_tongue_badge }}",
+            classes="text-caption mt-2",
+        )
+        v3.VCheckbox(
+            label="Reject tight tongue gaps (t/D2 below 0.03)",
+            v_model=("volute_tongue_floor",),
+            density="compact",
+            hide_details=True,
         )
         html.Div(
             "{{ volute_msg }}",

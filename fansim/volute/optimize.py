@@ -14,6 +14,7 @@ import optuna
 
 from fansim.volute.geometry import VoluteParams
 from fansim.volute.params_io import volute_params_to_flat
+from fansim.volute.tongue_gap import floor_rejects, tongue_gap_stamps
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
@@ -88,6 +89,7 @@ def run_volute_study(
     rpm: float = 3000.0,
     out_dir: str | Path | None = None,
     study_name: str = "volute",
+    min_t_over_d2: float | None = None,
 ):
     """NSGA-II maximizing (capacity_proxy, head_proxy). Persists when ``out_dir`` is set.
 
@@ -115,6 +117,13 @@ def run_volute_study(
     def objective(trial):
         try:
             params = suggest_volute(trial)
+            gap = tongue_gap_stamps(params)
+            trial.set_user_attr("t_over_d2", gap["t_over_d2"])
+            trial.set_user_attr("tongue_gap_verdict", gap["tongue_gap_verdict"])
+            if floor_rejects(float(gap["t_over_d2"]), min_t_over_d2):
+                trial.set_user_attr("feasible", False)
+                trial.set_user_attr("reason", "tongue gap below t/D2 floor")
+                raise optuna.TrialPruned("tongue gap below t/D2 floor")
             cap, head = volute_proxy_scores(params, rpm=float(rpm))
         except Exception as exc:  # noqa: BLE001
             trial.set_user_attr("feasible", False)

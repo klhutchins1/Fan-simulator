@@ -13,7 +13,11 @@ VOLUTE_DESC = {
     "volute_clearance": "Tip-to-scroll radial clearance (mm).",
     "volute_wall": "Volute casing wall thickness (mm).",
     "volute_tongue_angle": "Cutwater tongue angular thickness (deg).",
-    "volute_tongue_clear": "Tongue tip clearance outside r_in (mm).",
+    "volute_tongue_clear": (
+        "Tongue tip clearance outside r_in (mm). "
+        "Together with scroll clearance this is the tongue gap t/D2. "
+        "The badge is uncalibrated; a tight gap is not rejected unless you turn the floor on."
+    ),
     "volute_tongue_fillet": "Tongue tip fillet radius (mm).",
     "volute_out_w": "Outlet width (mm).",
     "volute_out_l": "Outlet length (mm).",

@@ -23,6 +23,7 @@ from fansim.optimize.system_curve import (
 from fansim.volute.case import build_volute_case
 from fansim.volute.domain import DEFAULT_VOLUTE_RPM, domain_for_volute
 from fansim.volute.geometry import VOLUTE_HONESTY, VoluteParams, export_volute_stls
+from fansim.volute.tongue_gap import tongue_gap_stamps
 
 
 def evaluate_volute(
@@ -199,6 +200,7 @@ def evaluate_volute(
             "derate": derate,
             **motor_curve_stamps(run_spec),
             **print_stamps,
+            **tongue_gap_stamps(params),
         },
         runtime_s=round(time.time() - t0, 1),
     )
