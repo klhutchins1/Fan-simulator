@@ -264,20 +264,20 @@ units:
     targets:
       - "fansim.structural.deflection"
       - "fansim.manufacturability.materials"
-    claim: "Uniform-pressure cantilever tip deflection q L^4/(8 E I) with FDM E knockdown 0.7 (prismatic-beam, SI-consistent, materials inside datasheet ranges)"
-    source: {kind: derivation, ref: "Euler-Bernoulli cantilever (Roark); Audit #5 closed-form + Hermite FE; material TDS ranges in the test"}
+    claim: "Cantilever tip deflection q L^4/(8 E I) and tapered root bending M = dP * int c(s) s ds at root station with section-family shape factors (plate 1/1, NACA 0.6809/0.4706), FDM E knockdown 0.7, and isotropic RESIN adhesion 1.0"
+    source: {kind: derivation, ref: "Euler-Bernoulli cantilever (Roark); Audit #5 closed-form + Hermite FE; material TDS ranges; P1C #123 prereg"}
     checks: [tests/audit/test_structural_audit.py, tests/test_deflection.py]
 
   - id: structural.centrifugal
     targets: ["fansim.structural.stress"]
-    claim: "Root centrifugal stress of a uniform rotating bar rho w^2 (R^2 - r^2)/2 in MPa, safety factor vs 0.6 x yield"
-    source: {kind: derivation, ref: "Timoshenko, Strength of Materials; Audit #5 closed form + numerical integral"}
+    claim: "Tapered rotating-blade root centrifugal stress (rho w^2 / A_root) * int A(r) r dr in MPa (reduces to rho w^2 (R^2 - r^2)/2 for prismatic), SF vs 0.6 x yield (1.0 for isotropic RESIN)"
+    source: {kind: derivation, ref: "Timoshenko, Strength of Materials; Audit #5 closed form + numerical integral; P1C #123 prereg"}
     checks: [tests/audit/test_structural_audit.py]
     depends_on: [structural.deflection]
 
   - id: structural.flutter
     targets: ["fansim.structural.flutter"]
-    claim: "First bending frequency of a uniform cantilever (1.875^2/2pi) sqrt(EI/(rho A L^4)); pass/fail follows frame-strut Campbell engine orders (S, 2S strong; 3S/1-4 watch), not blade-pass (lead 76; not aeroelastic flutter)"
+    claim: "First bending frequency of a uniform cantilever (1.875^2/2pi) sqrt(EI/(rho A L^4)) with section K_A/K_I (#123); pass/fail follows frame-strut Campbell engine orders (S, 2S strong; 3S/1-4 watch), not blade-pass (lead 76; not aeroelastic flutter)"
     source: {kind: derivation, ref: "Euler-Bernoulli cantilever modes (Blevins); Campbell engine-order rule (Moss 1987 NTRS 19870016951 rule, not text); Audit #5 Hermite FE eigenvalue; lead 76 prereg"}
     checks: [tests/audit/test_structural_audit.py, tests/test_flutter.py]
     depends_on: [structural.deflection]

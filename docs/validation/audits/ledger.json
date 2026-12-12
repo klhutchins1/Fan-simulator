@@ -224,26 +224,26 @@
     },
     "structural.balance": {
       "date": "2026-12-11",
-      "fingerprint": "423f061754bb2ca7",
-      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "fingerprint": "2ff17ea5bb0e59e6",
+      "report": "docs/validation/audits/2026-11-28-structural-p1c-123-prereg.md",
       "verdict": "PASS"
     },
     "structural.centrifugal": {
       "date": "2026-12-11",
-      "fingerprint": "1a317a0c801359ba",
-      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "fingerprint": "a5f01c358e744902",
+      "report": "docs/validation/audits/2026-11-28-structural-p1c-123-prereg.md",
       "verdict": "PASS"
     },
     "structural.deflection": {
       "date": "2026-12-11",
-      "fingerprint": "2320421745c00351",
-      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "fingerprint": "f55b32315f043777",
+      "report": "docs/validation/audits/2026-11-28-structural-p1c-123-prereg.md",
       "verdict": "PASS"
     },
     "structural.flutter": {
       "date": "2026-12-11",
-      "fingerprint": "5a8d46ccda920494",
-      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "fingerprint": "b35e839078ab28e5",
+      "report": "docs/validation/audits/2026-11-28-structural-p1c-123-prereg.md",
       "verdict": "PASS"
     },
     "structural.tip_gap_ring": {
