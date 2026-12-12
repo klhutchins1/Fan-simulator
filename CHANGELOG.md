@@ -22,5 +22,7 @@
   0.0139 PASS; static ``C_P`` remains a known FAIL (−20.2 %).
 - Geometry thickness-about-camber and radius-fraction alignment (Epic #169 P1A / `#116`/`#117`, PR #181).
 - Acoustics CV-force / proxies / tonal close-out (Epic #169 P1D / `#124`/`#125`, PR #189).
+- Home "How it works" step 1 starts at fan hub & motor fit, not the blade (GitHub `#171`, PR #190).
+- Linux clean-clone release export re-verified (R4.1 / P3.2): 1597/1724 files, 62 passed / 2 skipped, cockpit HTTP 200, `PROVEN=43`.
 
 Assess on the screening mesh is for ranking. This list does not treat that mesh as a grid-converged airflow number. No printed measurement has been accepted.
