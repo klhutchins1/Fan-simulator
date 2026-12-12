@@ -22,9 +22,10 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-C_SOUND = 343.0
+from fansim.physics.air import C0_AIR as C_SOUND
+
 # Scout / Audit-07 CROR envelope; callers should pass the actual tip radius.
 DEFAULT_R_TIP_M = 0.0575
 DEFAULT_FMAX_HZ = 2500.0

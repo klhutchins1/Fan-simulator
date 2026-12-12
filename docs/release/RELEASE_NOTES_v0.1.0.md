@@ -34,7 +34,7 @@ validation scoreboard [`docs/validation/scoreboard.md`](../validation/scoreboard
   - Machine-checked validation scoreboard (`docs/validation/scoreboard.md`, tested on every CI run).
   - Physics regression snapshot (`tests/data/physics_snapshot.json`) pinning BEM, BEMT, structural, acoustics,
     and air constants against unintended drift.
-  - 34-unit physics audit ledger (`fansim/audit/registry.yaml`, enforced with `scripts/audit_status.py --strict`).
+  - 43-unit physics audit ledger (`fansim/audit/registry.yaml`, enforced with `scripts/audit_status.py --strict`).
 
 ---
 

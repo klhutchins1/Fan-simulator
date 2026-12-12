@@ -314,11 +314,15 @@ def test_print_penalty_fsi_factor_bounds_and_monotone():
 
 
 def test_fdm_min_wall_is_thickness_times_chord_in_mm():
-    p = prismatic(chord_mm=10.0, t_frac=0.05)           # 0.5 mm wall < 0.8 mm body floor
+    # Lead 74: default nozzle is 0.6 mm → body floor 1.2 mm (was 0.8 mm at 0.4 mm).
+    p = prismatic(chord_mm=10.0, t_frac=0.05)           # 0.5 mm wall < 1.2 mm body floor
     rep = check_printability(p)
     assert rep.min_section_thickness_mm == pytest.approx(0.5)
     assert not rep.printable
-    assert check_printability(prismatic(chord_mm=10.0, t_frac=0.10)).printable
+    assert not check_printability(prismatic(chord_mm=10.0, t_frac=0.10)).printable  # 1.0 < 1.2
+    assert check_printability(prismatic(chord_mm=10.0, t_frac=0.12)).printable       # 1.2 == floor
+    # Explicit 0.4 mm nozzle still uses the old 0.8 mm floor.
+    assert check_printability(prismatic(chord_mm=10.0, t_frac=0.10), nozzle_mm=0.4).printable
 
 
 def test_stock_wide_plate_stamps_beam_regime_warn():

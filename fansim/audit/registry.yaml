@@ -254,9 +254,10 @@ units:
     targets:
       - "fansim.fan_bem:operating_point"
       - "fansim.fan_bem:pq_curve"
-    claim: "Axial-fan BEM never beats momentum theory, gives zero static rise at its free delivery, and ranks designs like CFD (RANKING-ONLY screening). Opt-in axial_force model: static rise = blade axial force / annulus area with a Viterna post-stall polar; Stock fit 59.8 CFM / 22.1 Pa; paddles and wrong-hand blades are not fans (QA-4)"
-    source: {kind: datasheet, ref: "Audit #4: CFD v5 Stock v1/v2 + re-scored designs; Euler turbomachinery + blade-element theory; QA rules a/b/b2/c/d 2026-10-09"}
-    checks: [tests/audit/test_fan_bem_audit.py, tests/test_math_consistency.py, tests/test_fan_bem.py]
+      - "fansim.fan_bem:printed_te_mm"
+    claim: "Axial-fan BEM never beats momentum theory, gives zero static rise at its free delivery, and ranks designs like CFD (RANKING-ONLY screening). Opt-in axial_force model: static rise = blade axial force / annulus area with a Viterna post-stall polar; Stock fit 59.8 CFM / 22.1 Pa; paddles and wrong-hand blades are not fans (QA-4). Opt-in printed_te_mm blunt-TE path (lead 86) defaults off."
+    source: {kind: datasheet, ref: "Audit #4: CFD v5 Stock v1/v2 + re-scored designs; Euler turbomachinery + blade-element theory; QA rules a/b/b2/c/d 2026-10-09; lead 86 prereg"}
+    checks: [tests/audit/test_fan_bem_audit.py, tests/test_math_consistency.py, tests/test_fan_bem.py, tests/test_bem_te_thickness.py]
     depends_on: [physics.air_properties, cfd.cfm_from_outlet_flow, propeller.polars]
 
   - id: structural.deflection
@@ -276,8 +277,8 @@ units:
 
   - id: structural.flutter
     targets: ["fansim.structural.flutter"]
-    claim: "First bending frequency of a uniform cantilever (1.875^2/2pi) sqrt(EI/(rho A L^4)) vs blade-pass frequency (resonance gate, not aeroelastic flutter)"
-    source: {kind: derivation, ref: "Euler-Bernoulli cantilever modes (Blevins, Formulas for Natural Frequency and Mode Shape); Audit #5 Hermite FE eigenvalue"}
+    claim: "First bending frequency of a uniform cantilever (1.875^2/2pi) sqrt(EI/(rho A L^4)); pass/fail follows frame-strut Campbell engine orders (S, 2S strong; 3S/1-4 watch), not blade-pass (lead 76; not aeroelastic flutter)"
+    source: {kind: derivation, ref: "Euler-Bernoulli cantilever modes (Blevins); Campbell engine-order rule (Moss 1987 NTRS 19870016951 rule, not text); Audit #5 Hermite FE eigenvalue; lead 76 prereg"}
     checks: [tests/audit/test_structural_audit.py, tests/test_flutter.py]
     depends_on: [structural.deflection]
 
@@ -375,9 +376,11 @@ units:
     targets:
       - "fansim.propeller.neuralfoil_polars:section_neuralfoil"
       - "fansim.propeller.neuralfoil_polars:naca4_name"
-    claim: "Optional NeuralFoil NACA4 backend: NF-native alpha [-25,25] deg; Viterna-Corrigan to +/-180 deg (CD_MAX at 90); stall onset 12 deg (opt-in; not default)"
-    source: {kind: derivation, ref: "NeuralFoil/AeroSandbox + NREL Viterna-Corrigan; §20.2"}
-    checks: [tests/test_neuralfoil_polars.py]
+      - "fansim.propeller.neuralfoil_polars:last_analysis_confidence"
+      - "fansim.propeller.neuralfoil_polars:section_te_boundary_layer"
+    claim: "Optional NeuralFoil NACA4 backend: NF-native alpha [-25,25] deg; Viterna-Corrigan to +/-180 deg (CD_MAX at 90); stall onset 12 deg (opt-in; not default). TE boundary-layer helper for BPM (lead 92) is opt-in."
+    source: {kind: derivation, ref: "NeuralFoil/AeroSandbox + NREL Viterna-Corrigan; §20.2; lead 92 prereg"}
+    checks: [tests/test_neuralfoil_polars.py, tests/test_bpm_bl.py]
     depends_on: [physics.air_properties]
 
   - id: propeller.noise
@@ -434,3 +437,66 @@ units:
     source: {kind: derivation, ref: "Ladson NASA TM-4074 (rung A0); audit 2026-10-17-prop-cfd-fix-prereg + 2026-10-20-rulings-r18-r19-rungA + 2026-11-06-ruling-rung-a0-cgrid"}
     checks: [tests/test_prop_section_2d.py]
     depends_on: [physics.air_properties]
+
+  - id: acoustics.annoyance
+    targets: ["fansim.acoustics.annoyance"]
+    claim: "Opt-in Bark-band high-frequency annoyance rank (pa_hfreq_rank) and FW-H cutoff warning; ranking-only, off by default (lead 73)"
+    source: {kind: derivation, ref: "Zwicker bark edges; lead 73 prereg docs/validation/audits/2026-11-30-lead73-annoyance-rank-prereg.md"}
+    checks: [tests/test_annoyance.py]
+    depends_on: []
+
+  - id: cfd.clocking
+    targets: ["fansim.cfd.clocking"]
+    claim: "Four-strut frozen-rotor clocking bookkeeping: m = gcd(blades, 4), repeat angle, immune/worst/between bands, finalist positions (lead 68; no CFD)"
+    source: {kind: derivation, ref: "lead 68 prereg docs/validation/audits/2026-11-30-lead68-mrf-clocking-prereg.md"}
+    checks: [tests/test_clocking.py]
+    depends_on: []
+
+  - id: physics.re_friction
+    targets: ["fansim.physics.re_friction"]
+    claim: "Opt-in Re-scaled BEM friction correction; default off; Stock at 2000 rpm with switch on matches switch off (lead 65)"
+    source: {kind: derivation, ref: "Schlichting cf; lead 65 prereg docs/validation/audits/2026-11-30-lead65-re-friction-prereg.md"}
+    checks: [tests/test_re_friction.py]
+    depends_on: [physics.air_properties, fan.bem_prescreen]
+
+  - id: structural.tip_gap_ring
+    targets: ["fansim.structural.tip_gap_ring"]
+    claim: "Analytic circumferential tip-gap extrema g(theta) with runout and ovality; uniform ring when both are 0 (lead 75)"
+    source: {kind: derivation, ref: "lead 75 prereg docs/validation/audits/2026-11-30-lead75-tip-gap-ring-prereg.md"}
+    checks: [tests/test_tip_gap_ring.py]
+    depends_on: []
+
+  - id: acoustics.bpm_bl
+    targets: ["fansim.acoustics.bpm_bl"]
+    claim: "Opt-in BPM trailing-edge displacement-thickness helper (NeuralFoil TE BL); defaults off / zero-alpha path (lead 92)"
+    source: {kind: derivation, ref: "BPM TE noise scaling; lead 92 prereg docs/validation/audits/2026-12-11-lead92-bpm-delta-star-prereg.md"}
+    checks: [tests/test_bpm_bl.py]
+    depends_on: [propeller.neuralfoil_polars]
+
+  - id: cfd.tip_stall
+    targets: ["fansim.cfd.tip_stall"]
+    claim: "Opt-in tip-stall warning metrics; off unless FANSIM_TIP_STALL=1 (lead 84)"
+    source: {kind: derivation, ref: "lead 84 prereg docs/validation/audits/2026-12-11-lead84-tip-stall-prereg.md"}
+    checks: [tests/test_tip_stall.py]
+    depends_on: [cfd.sanity_checks]
+
+  - id: cror.interaction
+    targets: ["fansim.cror.interaction"]
+    claim: "Opt-in CROR interaction-tone bookkeeping; default 7/9 stays quiet (lead 78)"
+    source: {kind: derivation, ref: "lead 78 prereg docs/validation/audits/2026-12-11-lead78-cror-interaction-prereg.md"}
+    checks: [tests/test_cror_interaction.py]
+    depends_on: [cror.noise]
+
+  - id: volute.tongue_gap
+    targets: ["fansim.volute.tongue_gap"]
+    claim: "Volute tongue-gap badge and optional t/D2 floor (defaults off) (lead 79)"
+    source: {kind: derivation, ref: "lead 79 prereg docs/validation/audits/2026-12-11-lead79-tongue-gap-prereg.md"}
+    checks: [tests/test_tongue_gap.py]
+    depends_on: []
+
+  - id: cfd.rotor_disk
+    targets: ["fansim.cfd.rotor_disk"]
+    claim: "Opt-in OpenFOAM v2406 rotorDisk fvOption text writer; isolated, does not replace MRF (lead 81)"
+    source: {kind: derivation, ref: "lead 81 prereg docs/validation/audits/2026-12-11-lead81-rotor-disk-prereg.md"}
+    checks: [tests/test_rotor_disk.py]
+    depends_on: []
