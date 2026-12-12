@@ -70,6 +70,10 @@ def feature_vector(src: BladeParams | dict) -> np.ndarray:
     return np.array([float(d[k]) for k in FEATURE_KEYS], dtype=float)
 
 
-def would_skip(mu: float, sigma: float, floor: float) -> bool:
-    """True when the GP is confident free-delivery CFM is below the floor (kappa=1)."""
-    return float(floor) > 0.0 and (float(mu) + float(sigma)) < float(floor)
+def would_skip(mu: float, sigma: float, floor: float, kappa: float = 1.0) -> bool:
+    """True when the GP is confident free-delivery CFM is below the floor (kappa=1).
+
+    ``kappa`` (lead #90) scales sigma: skip when mu + kappa*sigma < floor. Default 1.0 is
+    today's rule. A conformal-calibrated kappa is only passed when opted in.
+    """
+    return float(floor) > 0.0 and (float(mu) + float(kappa) * float(sigma)) < float(floor)

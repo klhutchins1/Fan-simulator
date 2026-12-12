@@ -334,6 +334,7 @@ def _run_prescreens(
     surrogate: Any,
     surrogate_load: Any,
     t0: float,
+    surrogate_kappa: float = 1.0,
 ) -> ObjectiveResult | None:
     """Run BEM exploit guard, near-stall stamp, BEM pre-screen, and GP surrogate pre-screen."""
     # --- Exploit guard (QA-4): always on, ~0.1 s. Refuse blades the axial-force BEM says cannot
@@ -390,9 +391,10 @@ def _run_prescreens(
             mu, sigma = float(mu[0]), float(sigma[0])
             gap_raw[raw_mu] = mu
             gap_raw["surr_std"] = sigma
-            if would_skip(mu, sigma, surrogate_prescreen_cfm):
+            if would_skip(mu, sigma, surrogate_prescreen_cfm, kappa=surrogate_kappa):
+                _k = "" if float(surrogate_kappa) == 1.0 else f" (k={float(surrogate_kappa):.2f})"
                 return _infeasible(
-                    f"surrogate-prescreen: {mu:.0f}+/-{sigma:.0f} CFM {label} < "
+                    f"surrogate-prescreen: {mu:.0f}+/-{sigma:.0f} CFM {label}{_k} < "
                     f"{surrogate_prescreen_cfm:.0f} (skipped CFD)",
                     t0, raw=gap_raw)
         except Exception as exc:  # noqa: BLE001 - stamp; do not fall through to CFD (§9.6)
@@ -810,6 +812,7 @@ def evaluate_candidate(
     surrogate_prescreen_cfm: float = 0.0,
     surrogate=None,
     surrogate_load=None,
+    surrogate_kappa: float = 1.0,
     refine_op: bool = False,
     print_penalty: bool = True,
     wall_ks_mm: float | None = None,
@@ -868,6 +871,7 @@ def evaluate_candidate(
         bem_prescreen_cfm=bem_prescreen_cfm, stator=stator,
         surrogate_prescreen_cfm=surrogate_prescreen_cfm,
         surrogate=surrogate, surrogate_load=surrogate_load, t0=t0,
+        surrogate_kappa=surrogate_kappa,
     )
     if prescreen_reject is not None:
         return prescreen_reject

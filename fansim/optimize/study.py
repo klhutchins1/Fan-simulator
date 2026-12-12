@@ -212,6 +212,7 @@ def run_study(
     surrogate_db: str | Path | None = None,
     surrogate_boost: bool = False,
     surrogate_nn: bool = False,
+    surrogate_conformal: bool | None = None,
     search_rpm: bool = False,
     rpm_min: float | None = None,
     rpm_max: float | None = None,
@@ -300,6 +301,34 @@ def run_study(
         # Mutable cells so the trial closure can rebind models after online refit.
         surr_models = [None, None]  # [free, load]
 
+    # Lead #90 (opt-in): leave-one-out conformal check of the screen's sigma. Off unless
+    # surrogate_conformal=True or FANSIM_SURROGATE_CONFORMAL is truthy. Info-only readout;
+    # the skip multiplier changes only when the calibration is usable (else k=1 + warning).
+    surr_kappa = 1.0
+    if surrogate_prescreen_cfm > 0.0:
+        from fansim.surrogate.conformal import conformal_enabled, loo_conformal_kappa
+        if surrogate_conformal is None:
+            surrogate_conformal = conformal_enabled()
+        if surrogate_conformal:
+            screen_xy = (surr_load_xy if surr_models[1] is not None else surr_free_xy)
+            screen_model = surr_models[1] if surr_models[1] is not None else surr_models[0]
+            if screen_model is None or screen_xy[0] is None:
+                print("surrogate-conformal: no fitted screen; keeping k=1")
+            else:
+                try:
+                    cal = loo_conformal_kappa(
+                        screen_xy[0], screen_xy[1], sided="upper",
+                        model_factory=lambda: type(screen_model)())
+                except Exception as exc:  # noqa: BLE001 - info-only; never break the study
+                    cal = None
+                    print(f"surrogate-conformal: WARNING calibration failed "
+                          f"({type(exc).__name__}: {exc}); keeping k=1")
+                if cal is not None:
+                    surr_kappa = cal.k
+                    print("surrogate-conformal: " + cal.readout())
+                    for w in cal.warnings:
+                        print("surrogate-conformal: WARNING " + w)
+
     def objective(trial: optuna.Trial):
         allow_gurney = gurney_allowed_for_search(load_pa=load_pa)
         if base_params is not None:
@@ -335,6 +364,7 @@ def run_study(
                                     tip_gap_mm=tip_gap_mm,
                                     surrogate_prescreen_cfm=surrogate_prescreen_cfm,
                                     surrogate=surr_models[0], surrogate_load=surr_models[1],
+                                    surrogate_kappa=surr_kappa,
                                     refine_op=refine_op, stator=stator,
                                     stator_stack=stator_stack,
                                     stator_stagger_deg=stator_kw.get("stagger_deg"),

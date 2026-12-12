@@ -491,6 +491,7 @@ def run_surrogate_guided(
     verify_fn: VerifyFn | None = None,
     verify_cfd: bool = False,
     stub_labels: bool = False,
+    conformal: bool | None = None,
     fan_model: str = "a12x25",
     procs: int = 8,
     base_cell: float = 0.005,
@@ -573,7 +574,32 @@ def run_surrogate_guided(
         pool = nsga_on_surrogate(
             models, space=space, n_trials=n_nsga, seed=seed + rnd, fan_model=fan_model,
         )
-        top = select_top_k(pool, top_k, kappa=kappa)
+        kappa_used = kappa
+        # Lead #90 (opt-in): LOO conformal check of the cfm_free sigma behind the UCB pick.
+        # Changes kappa only when opted in AND the calibration is usable; else k stays as given.
+        if conformal is None:
+            from fansim.surrogate.conformal import conformal_enabled
+            conformal = conformal_enabled()
+        if conformal and "cfm_free" in models:
+            from fansim.surrogate.conformal import loo_conformal_kappa
+            _m = models["cfm_free"]
+            try:
+                cal = loo_conformal_kappa(
+                    X, np.asarray(y_fit["cfm_free"], float), sided="upper",
+                    model_factory=lambda: type(_m)())
+            except Exception as exc:  # noqa: BLE001 - info-only; never break the search
+                cal = None
+                notes.append(f"round {rnd}: conformal WARNING calibration failed "
+                             f"({type(exc).__name__}: {exc}); kappa unchanged")
+            if cal is not None:
+                line = f"round {rnd}: conformal (info): " + cal.readout()
+                if not cal.fallback:
+                    kappa_used = cal.k
+                    line += f"; UCB kappa {kappa:g} -> {kappa_used:.2f}"
+                notes.append(line)
+                for w in cal.warnings:
+                    notes.append(f"round {rnd}: conformal WARNING {w}")
+        top = select_top_k(pool, top_k, kappa=kappa_used)
         last_top = top
         notes.append(f"round {rnd}: NSGA pool={len(pool)} top_k={len(top)}")
 
