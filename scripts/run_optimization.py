@@ -150,6 +150,11 @@ def build_parser() -> argparse.ArgumentParser:
                     help="opt-in sand-grain roughness on printed impeller/frame/stator walls (mm).")
     ap.add_argument("--material", default="PETG",
                     help="print material for stress / weight gates (default PETG).")
+    ap.add_argument("--seed-from", action="append", default=None, metavar="stock|PARETO.json",
+                    help="opt-in (lead 94): evaluate these known-good designs first and let NSGA-II "
+                         "breed from them (repeatable; at most 4 seeds). Not with --surrogate-guided.")
+    ap.add_argument("--seed-out-of-range", choices=["reject", "clip"], default="reject",
+                    help="what to do with a seed outside the search bounds (default: reject it).")
     return ap
 
 
@@ -158,6 +163,9 @@ def main() -> int:
 
     out = Path(args.out)
     space = args.space or ("guided" if args.guided else "open")
+    if args.seed_from and args.surrogate_guided:
+        print("ERROR: --seed-from is not wired into --surrogate-guided (use the run_study path).")
+        return 2
     from fansim.optimize.presets import resolve_load
     preset = None if args.preset in (None, "legacy") else args.preset
     load_pa, preset_name = resolve_load(preset=preset, load_pa=args.load_pa)
@@ -246,7 +254,8 @@ def main() -> int:
                       material=args.material,
                       min_sol_mid=min_sol_mid, min_sol_tip=min_sol_tip, on_trial=_progress,
                       with_shutoff_pa=(args.objective == "shutoff_pa"),
-                      with_goal_report=bool(args.goal_report))
+                      with_goal_report=bool(args.goal_report),
+                      seed_designs=args.seed_from, seed_out_of_range=args.seed_out_of_range)
 
     pareto = pareto_summary(study)
     (out / "pareto.json").write_text(json.dumps(pareto, indent=2), encoding="utf-8")

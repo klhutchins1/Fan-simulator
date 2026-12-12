@@ -277,6 +277,7 @@ def nsga_on_surrogate(
     hub_tip: Mapping[str, float] | None = None,
     fan_model: str | None = None,
     frame_half_mm: float | None = None,
+    seed_designs: Sequence[Mapping] | None = None,
 ) -> list[SurrogateCandidate]:
     """NSGA-II maximizing surrogate μ for (cfm_free, cfm_load, efficiency)."""
     import optuna
@@ -293,6 +294,12 @@ def nsga_on_surrogate(
         directions=["maximize"] * len(obj_names),
         sampler=sampler,
     )
+    if seed_designs:   # Lead 94 (opt-in): known-good designs first, as generation 0
+        from fansim.optimize.seed_designs import enqueue_seeds, flat_to_seed, warn_seed_report
+        _b = {k: (lo, hi, k == "n_blades") for k, (lo, hi) in bounds.items()}
+        warn_seed_report(enqueue_seeds(
+            study, [flat_to_seed(f, _b, label=f"seed{i}") for i, f in enumerate(seed_designs)],
+            population_size=int(population_size)))
 
     def _suggest(trial: optuna.Trial) -> dict:
         p = dict(ht)

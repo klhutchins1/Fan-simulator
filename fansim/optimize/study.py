@@ -226,6 +226,8 @@ def run_study(
     on_trial=None,
     with_shutoff_pa: bool = False,
     with_goal_report: bool = False,
+    seed_designs: list[str] | None = None,
+    seed_out_of_range: str = "reject",
 ) -> optuna.Study:
     from fansim.fan_spec import get_fan_spec, mount_min_hub_radius
     from fansim.manufacturability.materials import DEFAULT_MATERIAL, MATERIALS
@@ -328,6 +330,20 @@ def run_study(
                     print("surrogate-conformal: " + cal.readout())
                     for w in cal.warnings:
                         print("surrogate-conformal: WARNING " + w)
+
+    # Lead 94 (opt-in): evaluate known-good designs first AND let NSGA-II breed from them.
+    if seed_designs and len(study.trials) == 0:   # a resumed study keeps its own history
+        from fansim.optimize.seed_designs import (
+            enqueue_seeds, optimizer_bounds, prepare_seeds, warn_seed_report)
+        _bounds = optimizer_bounds(
+            space, with_features=with_features, with_spacing=with_spacing,
+            with_extended=with_extended, hub_radius_range=hub_range, with_winglet=with_winglet,
+            with_shroud=with_shroud, with_sickle=with_sickle, stator=stator or stator_stack,
+            max_tip_radius=max_tip_radius)
+        _specs = prepare_seeds(seed_designs, _bounds, on_out_of_range=seed_out_of_range)
+        warn_seed_report(enqueue_seeds(study, _specs, population_size=16))
+    elif seed_designs:
+        print("seed-from: study already has trials (resumed); seeds not enqueued")
 
     def objective(trial: optuna.Trial):
         allow_gurney = gurney_allowed_for_search(load_pa=load_pa)
