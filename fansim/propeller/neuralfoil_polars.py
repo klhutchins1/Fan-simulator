@@ -153,3 +153,69 @@ def section_neuralfoil(
     stalled = abs(a_deg) >= STALL_ALPHA_DEG
     cl_cap = abs(cl_stall)
     return cl, cd, stalled, cl_cap
+
+
+# --- Trailing-edge boundary layer (research lead #92, opt-in input stage for a BPM noise term) ---
+# NeuralFoil returns theta, H and ue/vinf at ``Data.N`` = 32 mid-point stations per side. The last
+# one sits at x/c = 0.984375 (cell mid-point), NOT exactly at the trailing edge; displacement
+# thickness is ``delta* = theta * H``. Nothing in the BEM / polar path calls this function.
+def section_te_boundary_layer(
+    alpha_deg: float,
+    camber: float,
+    re: float,
+    thickness: float = 0.12,
+    *,
+    camber_pos: float = 0.4,
+    n_crit: float = 9.0,
+    model_size: str = _MODEL_SIZE,
+    extrapolate_to_te: bool = False,
+) -> dict | None:
+    """Trailing-edge BL of a NACA-4 section from NeuralFoil, chord-normalised, or ``None``.
+
+    Returns ``dstar_upper`` / ``dstar_lower`` (delta*/c on the convex / concave side), ``theta_*``,
+    ``H_*``, ``xtr_upper`` / ``xtr_lower`` (transition x/c, 1.0 = still laminar at the edge),
+    ``confidence`` (NeuralFoil's analysis_confidence, a convergence classifier, not an error bar),
+    ``cl`` and ``x_te_station``. With ``extrapolate_to_te`` the last two stations are extended
+    linearly to x/c = 1 (clamped to >= the last station's value).
+    """
+    if re is None or float(re) <= 0.0 or not neuralfoil_available():
+        return None
+    try:
+        import aerosandbox as asb
+        import neuralfoil as nf
+
+        naca = naca4_name(camber, thickness, camber_pos=camber_pos)
+        out = nf.get_aero_from_airfoil(
+            asb.Airfoil(naca), alpha=float(alpha_deg), Re=float(re),
+            n_crit=float(n_crit), model_size=model_size,
+        )
+        n = int(nf.bl_x_points.size)
+        xs = np.asarray(nf.bl_x_points, float)
+
+        def side(prefix: str) -> tuple[float, float, float]:
+            th = np.array([float(np.ravel(out[f"{prefix}_bl_theta_{i}"])[0]) for i in (n - 2, n - 1)])
+            hh = np.array([float(np.ravel(out[f"{prefix}_bl_H_{i}"])[0]) for i in (n - 2, n - 1)])
+            ds = th * hh
+            if extrapolate_to_te:
+                slope = (ds[1] - ds[0]) / (xs[-1] - xs[-2])
+                d_te = max(ds[1], ds[1] + slope * (1.0 - xs[-1]))
+            else:
+                d_te = ds[1]
+            return float(d_te), float(th[1]), float(hh[1])
+
+        du, tu, hu = side("upper")
+        dl, tl, hl = side("lower")
+        res = {
+            "dstar_upper": du, "dstar_lower": dl, "theta_upper": tu, "theta_lower": tl,
+            "H_upper": hu, "H_lower": hl,
+            "xtr_upper": float(np.ravel(out["Top_Xtr"])[0]),
+            "xtr_lower": float(np.ravel(out["Bot_Xtr"])[0]),
+            "confidence": float(np.ravel(out["analysis_confidence"])[0]),
+            "cl": float(np.ravel(out["CL"])[0]),
+            "x_te_station": float(xs[-1]) if not extrapolate_to_te else 1.0,
+        }
+    except Exception:  # noqa: BLE001 - optional backend must never break a caller
+        return None
+    if not all(np.isfinite(v) for v in res.values()) or res["dstar_upper"] <= 0 or res["dstar_lower"] <= 0:
+        return None
+    return res
