@@ -47,7 +47,7 @@ def _render_fan_results_subtab(ctx: CockpitCtx, study_designs: list, user_design
     on_plotly_click = ctx.fan_on_plotly_click
     hub_designs = ctx.fan_hub_designs
     active_spec = ctx.fan_active_spec
-    with html.Div(v_show="fan_subtab === 'results'"):
+    with html.Div(v_show="fan_subtab === 'results'", id="tour-fan-curve"):
         v3.VSwitch(
             v_model=("fits_only",),
             density="compact",
@@ -445,6 +445,34 @@ def _render_fan_library_subtab(ctx: CockpitCtx, _action_busy: str) -> None:
                                 variant="outlined",
                                 hide_details=True,
                             )
+                    v3.VTextField(
+                        label="Fan unit (optional: A genuine / B printed / R reference)",
+                        v_model=("meas_fan_unit",),
+                        density="compact",
+                        variant="outlined",
+                        hide_details=True,
+                        classes="mb-2",
+                    )
+                    with v3.VRow(no_gutters=True):
+                        with v3.VCol(cols=6, classes="pr-1"):
+                            v3.VTextField(
+                                label="Card opening (optional)",
+                                v_model=("meas_card_open",),
+                                type="number",
+                                density="compact",
+                                variant="outlined",
+                                hide_details=True,
+                                classes="mb-2",
+                            )
+                        with v3.VCol(cols=6, classes="pl-1"):
+                            v3.VTextField(
+                                label="Tuft note (optional)",
+                                v_model=("meas_tuft",),
+                                density="compact",
+                                variant="outlined",
+                                hide_details=True,
+                                classes="mb-2",
+                            )
                     v3.VSelect(
                         label="Sleeve straightener (optional)",
                         v_model=("meas_straightener",),
@@ -719,6 +747,7 @@ def _render_fan_design_top(ctx: CockpitCtx, show_fan_about, _action_busy: str) -
                     "tooltip": "Build the 3D impeller mesh from the current sliders and check hub/frame fit (~seconds, no CFD).",
                 },
                 "score": {
+                    "id": "tour-assess",
                     "label": "Assess (~30–40 min)",
                     "color": "success",
                     "size": "small",
@@ -728,6 +757,7 @@ def _render_fan_design_top(ctx: CockpitCtx, show_fan_about, _action_busy: str) -
                     "tooltip": "Run 3D OpenFOAM CFD on the current Design sliders to score airflow, pressure, efficiency, and noise.",
                 },
                 "optimize": {
+                    "id": "tour-optimize",
                     "label": "Optimize (hours)",
                     "color": "success",
                     "size": "small",
@@ -1140,7 +1170,7 @@ def _render_fan_assess_panel(ctx: CockpitCtx, _action_busy: str) -> None:
     score_multi_point_bem = ctx.fan_score_multi_point_bem
     on_sweep = ctx.fan_on_sweep
     cancel_sweep = ctx.fan_cancel_sweep
-    with v3.VExpansionPanel(title="Assess settings"):
+    with v3.VExpansionPanel(title="Assess settings", id="tour-preset"):
         with v3.VExpansionPanelText():
             html.Div(
                 "Assess checks printability / stress (blade vibration is an estimate, not validated (resonance check, not flutter)), then runs "
@@ -1149,6 +1179,34 @@ def _render_fan_assess_panel(ctx: CockpitCtx, _action_busy: str) -> None:
                 "Export STL is under the 3-D view.",
                 classes="text-caption text-medium-emphasis mb-2",
                 v_show="ui_mode === 'expert'",
+            )
+            from fansim.optimize.g2_stretch import stretch_line
+            from fansim.optimize.outlet_accessory import info_line
+
+            _help_switch(
+                "g2_stretch",
+                "Show NF-A12x25 G2 spec stretch (info only)",
+                classes="mb-0",
+            )
+            html.Div(
+                stretch_line(True) or "",
+                classes="text-caption mb-2",
+                v_show="g2_stretch",
+            )
+            _help_switch(
+                "outlet_flare",
+                "Show abrupt outlet-flare estimate (info only)",
+                classes="mb-0",
+            )
+            html.Div(
+                info_line("case", enabled=True) or "",
+                classes="text-caption mb-2",
+                v_show="outlet_flare && (assess_preset === 'case' || assess_preset === 'legacy')",
+            )
+            html.Div(
+                info_line("radiator", enabled=True) or "",
+                classes="text-caption mb-2",
+                v_show="outlet_flare && (assess_preset === 'heatsink' || assess_preset === 'radiator')",
             )
             _help_select(
                 "assess_preset",
@@ -1392,6 +1450,54 @@ def _render_fan_optimize_panel(ctx: CockpitCtx, _action_busy: str) -> None:
             _help_switch("opt_resume", "Continue the last Optimize run",
                          classes="mb-0")
             html.Div("{{ opt_resume_caption }}", classes="text-caption mb-2")
+            _help_switch(
+                "dashboard_feasible_only",
+                "hide infeasible trials (uses a copy of study.db)",
+                classes="mb-0",
+            )
+
+            def _open_optuna_dashboard():
+                import subprocess
+                import sys
+                from pathlib import Path
+
+                from fansim.optimize.dashboard import feasible_copy
+
+                root = Path(ctx.runs_root)
+                found = sorted(
+                    root.glob("cockpit_opt_*/study.db"),
+                    key=lambda p: p.stat().st_mtime,
+                    reverse=True,
+                )
+                if not found:
+                    ctx.state.opt_msg = "No study.db yet. Run Optimize first."
+                    ctx.state.flush()
+                    return
+                db = found[0]
+                if ctx.state.dashboard_feasible_only:
+                    db = feasible_copy(db, db.with_name(db.stem + ".feasible.db"))
+                subprocess.Popen(
+                    [
+                        sys.executable,
+                        "-m",
+                        "fansim.optimize.dashboard",
+                        str(db),
+                        "--host",
+                        "127.0.0.1",
+                        "--port",
+                        "8081",
+                    ]
+                )
+                ctx.state.opt_msg = "Optuna Dashboard: http://127.0.0.1:8081"
+                ctx.state.flush()
+
+            v3.VBtn(
+                "Open run in Optuna Dashboard",
+                size="small",
+                variant="tonal",
+                classes="mb-2",
+                click=(_open_optuna_dashboard,),
+            )
             _opt_section(
                 "Geometry stamps",
                 "Optional part shapes stamped onto every trial "
@@ -1798,6 +1904,7 @@ def _render_fan_right_col(ctx: CockpitCtx, _action_busy: str):
                 with v3.VCol(cols=4, classes="text-right"):
                     v3.VBtn(
                         "Export STL",
+                        id="tour-export",
                         size="small",
                         color="primary",
                         click=(export_stl_current,),

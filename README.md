@@ -42,7 +42,9 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
   + convergence gating. Runs isolated in a subprocess so a solver/geometry crash can't take down the app.
 - Multi-objective **optimizer** (Optuna NSGA-II): airflow (free + loaded) + efficiency, optional noise;
   guided/extended search spaces; a **`--mountable`** constraint that only searches hubs big enough to fit
-  the real motor.
+  the real motor. An optional viewer (`pip install fansim[dashboard]`, then
+  `python -m fansim.optimize.dashboard <run>`) opens that run's `study.db` on 127.0.0.1:8081.
+  It is not installed by default and it does not change a score.
 - **GPU noise tier** (FluidX3D LBM): control-volume-force Curle dipole → blade-pass tone (rpm × blades)
   plus sound-level estimates (not validated); transient shut-off pressure.
 - **Cockpit** (Trame/PyVista): browse the design space, load any design from the unified catalog, edit

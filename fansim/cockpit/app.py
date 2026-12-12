@@ -109,6 +109,10 @@ def build_server(run_dir: str | Path, study_name: str | None = None):
     _serve_dirs = {EXPORTS_URL_PREFIX: str(_exports)}
     if _CTRL_IMG_DIR.is_dir():
         _serve_dirs[CONTROL_IMAGES_URL_PREFIX] = str(_CTRL_IMG_DIR)
+    from fansim.cockpit.tour import TOUR_DIR, TOUR_URL_PREFIX
+
+    if TOUR_DIR.is_dir():
+        _serve_dirs[TOUR_URL_PREFIX] = str(TOUR_DIR)
     server.enable_module({"serve": _serve_dirs})
 
     # Fan plotter only at startup; Mixed/Volute/Prop construct on first visit (§12.3).
@@ -185,6 +189,21 @@ def build_server(run_dir: str | Path, study_name: str | None = None):
                 " if (s === 'simple' || s === 'expert') { ui_mode = s; } } catch (e) {}"))
             _client.ClientStateChange(value="ui_mode", change=(
                 "try { window.localStorage.setItem('fansim.ui_mode', ui_mode); } catch (e) {}"))
+            from fansim.cockpit.tour import TOUR_URL_PREFIX
+
+            v3.VBtn(
+                "Replay tour",
+                size="small",
+                variant="text",
+                click="tour_replay = (tour_replay || 0) + 1",
+            )
+            html.Link(rel="stylesheet", href=f"{TOUR_URL_PREFIX}/driver.css")
+            html.Script(src=f"{TOUR_URL_PREFIX}/driver.js.iife.js")
+            html.Script(src=f"{TOUR_URL_PREFIX}/fansim_tour.js")
+            _client.ClientTriggers(mounted=(
+                "try { if (window.fansimTour) window.fansimTour.maybe(); } catch (e) {}"))
+            _client.ClientStateChange(value="tour_replay", change=(
+                "try { if (window.fansimTour) window.fansimTour.start(); } catch (e) {}"))
         state.trame__title = "Fan Simulator"
         with layout.content:
             with v3.VContainer(fluid=True, classes="pa-2") as _tabs_box:

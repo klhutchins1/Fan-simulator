@@ -215,6 +215,13 @@ def apply_state_defaults(session) -> None:
     state.show_stock = True
     state.meas_straightener = ""
     state.meas_straightener_choices = ["", "yes", "no"]
+    state.meas_fan_unit = ""
+    state.meas_card_open = None
+    state.meas_tuft = ""
+    state.g2_stretch = False
+    state.outlet_flare = False
+    state.dashboard_feasible_only = False
+    state.tour_replay = 0
     state.meas_dz_r35 = None
     state.meas_dz_r55 = None
     state.meas_dz_r80 = None

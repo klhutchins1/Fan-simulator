@@ -41,7 +41,10 @@ fixture* identical between stock impeller vs printed designs.
    Log both `rpm` (setpoint) and `tach_rpm` (measured).
 
 2. **Real mount (commercial frame + motor)**  
-   Strip the stock A12x25 impeller; keep **frame + motor + wiring**.  
+   Measure the genuine impeller first (article A, full repeat set). Then strip the
+   stock A12x25 impeller; keep **frame + motor + wiring**. The impeller does not go back
+   on — the bearing seal is broken — so do not plan an A-B-A-B on this motor.
+   A second fan is a recommendation on the BOM (row 3b), not an order.  
    Print the impeller from cockpit **Export print STL** (Fit hub/frame **on**).  
    Dry-fit: tip OD ≤ **109 mm** inside **110 mm** frame ID (~**0.5 mm** radial tip gap);
    depth ≤ **25 mm**. If the printed cup binds, caliper the motor boss and re-export

@@ -96,10 +96,13 @@ point.
 ## Session checklist (with `validation/rig.md` §First session recipe)
 
 1. Tach and anemometer on hand (buy list: rig.md §Shopping list, ~$45–60).
-2. A on the donor frame → set 2000 rpm by tach → 3 × 10 s anemometer readings → noise at 1 m
-   (relative only).
-3. Swap to B on the **same** frame, pose, sleeve and room → same 2000 rpm → 3 × 10 s → noise →
-   weight.
+2. Measure genuine A to the end of its repeats **before** the impeller comes off.
+   The strip is one-way: the genuine impeller does not go back on that motor.
+   A second NF-A12x25 is a written recommendation only (BOM row 3b); nothing here orders one.
+   A on the donor frame → set 2000 rpm by tach → 3 × 10 s anemometer readings → noise at 1 m
+   (relative only). Finish A, then strip, then print B.
+3. B on the **same** frame, pose, sleeve and room → same 2000 rpm → 3 × 10 s → noise →
+   weight. Do not alternate A and B on one motor.
 4. **Feeler-gauge tip gap (about 2 minutes, before or just after the swap):** at one frame
    position, turn the impeller by hand and record the tightest and widest blade-to-frame
    feeler (or printed shim) readings — that is impeller runout. Then walk one blade around
@@ -123,3 +126,4 @@ point.
 | B printed Stock v3 | | | | | | |
 
 B/A = ____ (prediction 0.91, band 0.85–0.97) → PASS / FAIL.
+With repeated readings, also write the 95% bar (Student-t, not z). If that bar crosses 0.85 or 0.97 the call is inconclusive. A mean with no repeated readings stays a point estimate.

@@ -260,6 +260,9 @@ def bind(session) -> None:
                 None if not as_printed else as_printed["cfm_free_at_measured_angle"]
             ),
             straightener=(state.meas_straightener or ""),
+            fan_unit=(state.meas_fan_unit or ""),
+            card_open_frac=_mf(state.meas_card_open),
+            tuft_state=(state.meas_tuft or ""),
         )
         rec = record_measurement(
             design_id,

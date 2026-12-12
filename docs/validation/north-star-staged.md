@@ -32,6 +32,9 @@ In the cockpit, leave **Preview motor cup + grip pads** on to see the hub openin
 
 ## When the commercial hub arrives
 
+0. **Before stripping.** Measure the genuine impeller (article A) through its repeats.
+   Taking the impeller off breaks the bearing seal; it does not go back on. A second
+   NF-A12x25 is a recommendation to buy later, not a purchase made here.
 1. Strip the stock impeller; keep the frame, motor, and wiring.
 2. Caliper boss OD / cup depth / rear bore / shaft vs `fansim/fan_spec.py` `MotorMount`.
 3. Dry-fit the printed impeller; re-export bore/cup if needed.

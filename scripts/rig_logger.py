@@ -48,6 +48,16 @@ _ALIASES = {
     "ambient_c": "ambient_c",
     "humidity": "humidity_pct",
     "humidity_pct": "humidity_pct",
+    "fan_unit": "fan_unit",
+    "unit": "fan_unit",
+    "article": "fan_unit",
+    "cfm_readings": "cfm_readings",
+    "reading_order": "reading_order",
+    "order": "reading_order",
+    "card_open_frac": "card_open_frac",
+    "card_open": "card_open_frac",
+    "tuft_state": "tuft_state",
+    "tuft": "tuft_state",
 }
 
 def parse_line(line: str, *, default_source: str = "") -> dict[str, str] | None:
@@ -84,13 +94,30 @@ def parse_line(line: str, *, default_source: str = "") -> dict[str, str] | None:
 
 
 def append_row(path: Path, row: dict[str, str]) -> None:
+    """Append one row. An existing file keeps its own header so new columns cannot shift old values."""
     path.parent.mkdir(parents=True, exist_ok=True)
     new_file = not path.exists() or path.stat().st_size == 0
+    if new_file:
+        fieldnames = list(CSV_COLUMNS)
+    else:
+        with path.open(newline="", encoding="utf-8") as fh:
+            header = next(csv.reader(fh), None)
+        fieldnames = list(header) if header else list(CSV_COLUMNS)
+        dropped = [
+            key for key, value in row.items()
+            if value not in ("", None) and key not in fieldnames
+        ]
+        if dropped:
+            print(
+                "warning: dropped columns not in the existing header: "
+                + ", ".join(dropped),
+                file=sys.stderr,
+            )
     with path.open("a", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(CSV_COLUMNS), extrasaction="ignore")
+        w = csv.DictWriter(fh, fieldnames=fieldnames, extrasaction="ignore")
         if new_file:
             w.writeheader()
-        w.writerow({c: row.get(c, "") for c in CSV_COLUMNS})
+        w.writerow({c: row.get(c, "") for c in fieldnames})
 
 
 def _iter_stdin():

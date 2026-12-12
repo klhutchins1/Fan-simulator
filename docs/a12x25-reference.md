@@ -95,3 +95,10 @@ physics — not datasheet-tuning of BEM alone:
 ## Noise target
 22.6 dB(A) max is the published datasheet number. Noise outputs are not validated: the blade-pass
 tone frequency is exact (rpm × blades); sound levels are estimates for exploration only.
+
+## G2 stretch (info only)
+Noctua's NF-A12x25 G2 spec, fan-law scaled from 1800 rpm to 2000 rpm, is 70.17 CFM and 38.02 Pa.
+The gen-1 bar on this page stays 60.1 CFM and 22.9 Pa. That pair is a stretch reference, off by
+default, and it is not a score. Cybenetics' G2 report is linked from
+`docs/qa/benchmarks/nf-a12x25-g2/source.md` and is not stored here. A G2-like impeller can slow a
+gen-1 donor motor.

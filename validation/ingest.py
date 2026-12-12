@@ -25,6 +25,11 @@ CSV_COLUMNS = (
     "tach_rpm",
     "ambient_c",
     "humidity_pct",
+    "cfm_readings",
+    "reading_order",
+    "fan_unit",
+    "card_open_frac",
+    "tuft_state",
 )
 
 
@@ -47,6 +52,12 @@ class MeasuredPoint:
     # Optional as-printed blade angle (lead #80). Empty list = no re-prediction.
     blade_angle_readings: list[dict] = field(default_factory=list)
     cfm_free_at_measured_angle: float | None = None
+    # Optional donor identity and stall-sweep notes (leads #85, #93). Blank changes nothing.
+    fan_unit: str = ""
+    cfm_readings: list[float] = field(default_factory=list)
+    reading_order: str = ""
+    card_open_frac: float | None = None
+    tuft_state: str = ""
 
 
 @dataclass
@@ -78,7 +89,24 @@ def load_measurements(path: str | Path) -> list[MeasuredPoint]:
                 restriction_id=row.get("restriction_id", "") or "",
                 dp_pa=num("dp_pa"), tach_rpm=num("tach_rpm"),
                 ambient_c=num("ambient_c"), humidity_pct=num("humidity_pct"),
-                straightener=(row.get("straightener", "") or "").strip()))
+                straightener=(row.get("straightener", "") or "").strip(),
+                fan_unit=(row.get("fan_unit", "") or "").strip(),
+                cfm_readings=_reading_list(row.get("cfm_readings", "")),
+                reading_order=(row.get("reading_order", "") or "").strip(),
+                card_open_frac=num("card_open_frac"),
+                tuft_state=(row.get("tuft_state", "") or "").strip(),
+            ))
+    return out
+
+
+def _reading_list(raw: str | None) -> list[float]:
+    if not raw:
+        return []
+    out = []
+    for part in str(raw).replace("|", ";").split(";"):
+        part = part.strip()
+        if part:
+            out.append(float(part))
     return out
 
 
