@@ -115,4 +115,5 @@ Each sub-phase is **one branch, one pre-registration (committed & pushed before 
 - **2026-11-28:** Completed **P2.1** (verified `UI-37`/`UI-38`/`UI-42` fixed, fixed & tested `UI-41`, deferred `UI-23`/`UI-26`–`UI-29`/`QA-77` to v0.1.1) and **P2.2** (pruned `RELEASE_PLAN.md` into `RELEASE_DONE.md`). Next up: **P3.1** (R4.3 refresh) and **P3.2** (R4.1 Linux clean-clone export verification) once P1C/P1D merge.
 
 - **2026-12-11:** Merged **P3.1** (PR #193 `e386b62`). Claimed **P3.2** R4.1 Linux clean-clone (after 21:00 MST).
+- **2026-12-11:** Merged GitHub `#171` (PR #190 `748da2d`) after P3.1. P3.2 clean-clone will use tip including research leads 65–95 + `#171`.
 - **2026-12-11:** Merged **P1D** (PR #189 `0cebfd8`), **P2** (PR #191 `2c3192c`), audit heal (PR #192 `c0acfb4`, `PROVEN=43`), and **P1C** (PR #188 `f6f9324`). Started **P3.1** R4.3 refresh.
