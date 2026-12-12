@@ -86,8 +86,9 @@ not exposed in the cockpit or README quickstart.
    Treat loaded airflow as a ranking signal; unconverged loaded points display a warning.
 5. **Noise is not validated:** blade-pass tone frequency (`rpm × blades`) is exact, but all sound-level outputs
    are unvalidated estimates for exploration only.
-6. **Structural and blade vibration checks are estimates, not validated:** closed-form beam checks only; the
-   vibration check is a resonance check, not flutter.
+6. **Structural and blade vibration checks are estimates, not validated:** closed-form beam checks with
+   section ``K_A``/``K_I`` and tapered root loads (P1C); the vibration gate is a Campbell strut-order
+   resonance check, not flutter.
 7. **Propeller BEMT limits:** static thrust within ±15 %, worse toward zero-thrust J on props with unknown airfoil
    sections; power (`C_P`) can read ~21 % low on slow-flyer props.
 

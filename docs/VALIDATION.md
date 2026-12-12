@@ -216,16 +216,20 @@ CFD reads +25.8 % high (**FAIL**), giving lt120 an overall **TRENDS** verdict.
 - **Against:** closed-form beam theory (deflection, centrifugal root stress, first bending mode, balance).
 - **Result:** verification PASS (balance bug fixed; PLA vs PETG yield separated to 60 vs 50 MPa per TDS in
   [`2026-11-25-pla-yield-tds.md`](validation/audits/2026-11-25-pla-yield-tds.md); structural gates verified at
-  target RPM in RV-3 module 1).
+  target RPM in RV-3 module 1). Epic #169 **P1C** (`#123`, PR #188) uses root-station bending, tapered
+  centrifugal load, section-family ``K_A``/``K_I`` (plate 1/1, NACA ≈ 0.6809/0.4706), and isotropic RESIN
+  adhesion 1.0 ([`2026-11-28-structural-p1c-123-prereg.md`](validation/audits/2026-11-28-structural-p1c-123-prereg.md)).
 - **Known limits:**
   - not validated against real printed blades or FEA;
   - Euler–Bernoulli beam theory is out of regime for wide blades (aspect ratio < 1.5; Stock tip ≈ 0.98);
-  - the vibration check compares blade-pass frequency against the first bending mode — it is a resonance check,
-    not aeroelastic flutter.
+  - the vibration gate follows frame-strut Campbell engine orders (lead 76); blade-pass margin is stamped
+    as a frame-side check only — it is a resonance check, not aeroelastic flutter.
 - **Label (R1.5):** "estimate, not validated (resonance check, not flutter)".
 - **Audits:**
   - [`docs/validation/audits/2026-09-29-audit-05-structural.md`](validation/audits/2026-09-29-audit-05-structural.md)
   - [`docs/validation/audits/2026-11-25-pla-yield-tds.md`](validation/audits/2026-11-25-pla-yield-tds.md)
+  - [`docs/validation/audits/2026-11-28-structural-p1c-123-prereg.md`](validation/audits/2026-11-28-structural-p1c-123-prereg.md)
+  - [`docs/validation/audits/2026-11-30-lead76-campbell-prereg.md`](validation/audits/2026-11-30-lead76-campbell-prereg.md)
 
 ### 9. Acoustics: verified, not validated
 
