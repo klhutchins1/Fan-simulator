@@ -76,6 +76,7 @@ def _cl_cd(
     camber: float,
     re: float | None = None,
     thickness: float = 0.12,
+    te_thickness_frac: float | None = None,
 ):
     """Cambered-airfoil polar: vendored UIUC-style table when Re is set, else analytic.
 
@@ -84,7 +85,8 @@ def _cl_cd(
     table path is unavailable, use the analytic low-Re trends. ``re=None`` keeps the
     original high-Re analytic (back-compat).
     """
-    cl, cd, _stalled, _cap = _section_aero(alpha_rad, camber, re=re, thickness=thickness)
+    cl, cd, _stalled, _cap = _section_aero(alpha_rad, camber, re=re, thickness=thickness,
+                                          te_thickness_frac=te_thickness_frac)
     return cl, cd
 
 
@@ -93,12 +95,14 @@ def _section_aero(
     camber: float,
     re: float | None = None,
     thickness: float = 0.12,
+    te_thickness_frac: float | None = None,
 ) -> tuple[float, float, bool, float]:
     """Incompressible `(cl, cd, stalled, cl_cap)` from the same branch as `_cl_cd`."""
     if re is not None and get_polar_backend() == "neuralfoil":
         from fansim.propeller.neuralfoil_polars import section_neuralfoil
 
-        nf = section_neuralfoil(alpha_rad, camber, re, thickness=thickness)
+        nf = section_neuralfoil(alpha_rad, camber, re, thickness=thickness,
+                                te_thickness_frac=te_thickness_frac)
         if nf is not None:
             return nf
     if re is not None:

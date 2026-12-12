@@ -27,6 +27,7 @@ K_TIP_LEAK are EMPIRICAL, tuned to the a12x25 Stock recipe, not derived. No Pran
 from __future__ import annotations
 
 import math
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import pairwise
@@ -62,6 +63,47 @@ DEFAULT_TIP_GAP_MM = 0.5      # blade-to-shroud gap (leakage grows the loss near
 # the model that cannot be exploited — used as the pre-CFD exploit guard (system_curve).
 PRESSURE_MODELS = ("euler", "axial_force")
 AX_SLIP = 0.65                # deviation / under-turning on the axial force (cf. SLIP)
+
+# Opt-in section thickness + as-printed TE (research lead #86). Defaults off: today's numbers stay put.
+# Thickness passthrough is a bug fix (the prop BEMT already passes it) but it is NOT unconditional:
+# at Re >= 40 000 the table path can switch family (e.g. naca4412 -> e387) and move Cl/Cd a lot.
+# Stock a12x25 at 2000 rpm is below that floor, so its default curve would not move, but a higher-Re
+# fan would. TE thickness only exists on the NeuralFoil polar backend.
+ENV_SECTION_THICKNESS = "FANSIM_BEM_SECTION_THICKNESS"
+ENV_TE_MM = "FANSIM_BEM_TE_MM"
+
+
+def _env_on(name: str) -> bool:
+    return str(os.environ.get(name, "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _env_te_mm() -> float | None:
+    raw = str(os.environ.get(ENV_TE_MM, "")).strip()
+    if not raw:
+        return None
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def printed_te_mm(nozzle_mm: float | None = None) -> float:
+    """One extruded line width, as a trailing-edge thickness in mm.
+
+    Uses ``nozzle_mm`` (the starting line width is the nozzle). When omitted, uses
+    ``DEFAULT_NOZZLE_MM``. Does not bake an unconfirmed Arachne factor.
+    """
+    if nozzle_mm is None:
+        from fansim.manufacturability.fdm_rules import DEFAULT_NOZZLE_MM
+        nozzle_mm = DEFAULT_NOZZLE_MM
+    return float(nozzle_mm)
+
+
+def _station_thickness_fn(params: BladeParams):
+    st = sorted(params.stations, key=lambda s: s.r_frac)
+    rs = np.array([s.r_frac for s in st])
+    th = np.array([s.thickness for s in st])
+    return lambda rf: float(np.interp(rf, rs, th))
 AX_K_FRICTION = 1.9           # friction / secondary static loss ~ K × axial dynamic head (cf. K_FRICTION)
 CD_90 = 1.8                   # flat-plate drag at 90° incidence (literature 1.2–2.0; fixed, not tuned)
 
@@ -117,18 +159,52 @@ def _legacy_fan_cl_cd(alpha_rad: float, camber: float, re: float | None = None) 
     return cl, cd0
 
 
-def _cl_cd_post_stall(alpha: float, camber: float, re: float) -> tuple[float, float]:
+def _opt_in_section_cl_cd(
+    alpha: float, camber: float, re: float | None,
+    thickness: float, te_thickness_frac: float | None, use_section: bool,
+) -> tuple[float, float] | None:
+    """Real thickness / blunt TE. None means keep the legacy fan polar (default path)."""
+    if not use_section and te_thickness_frac is None:
+        return None
+    from fansim.propeller.bemt import get_polar_backend
+    if get_polar_backend() == "neuralfoil":
+        from fansim.propeller.neuralfoil_polars import section_neuralfoil
+        nf = section_neuralfoil(
+            alpha, camber, re, thickness=thickness, te_thickness_frac=te_thickness_frac,
+        )
+        if nf is not None:
+            return float(nf[0]), float(nf[1])
+    if use_section and re is not None:
+        from fansim.propeller.polars import section_table
+        tab = section_table(alpha, camber, re, thickness=thickness)
+        if tab is not None:
+            return float(tab[0]), float(tab[1])
+    return None
+
+
+def _cl_cd_post_stall(
+    alpha: float, camber: float, re: float,
+    thickness: float = 0.12, te_thickness_frac: float | None = None,
+    use_section: bool = False,
+) -> tuple[float, float]:
     """Legacy low-Re polar inside its stall band, Viterna–Corrigan (CD_90=1.8) beyond it."""
     stall = math.radians(max(8.0, min(15.0, 10.0 + 3.0 * math.log10(max(re, 5000.0) / 20000.0))))
     if -stall <= alpha <= stall:
-        return _legacy_fan_cl_cd(alpha, camber, re=re)
+        hit = _opt_in_section_cl_cd(alpha, camber, re, thickness, te_thickness_frac, use_section)
+        return hit if hit is not None else _legacy_fan_cl_cd(alpha, camber, re=re)
     edge = stall if alpha > stall else -stall
-    cl_s, cd_s = _legacy_fan_cl_cd(edge, camber, re=re)
+    hit = _opt_in_section_cl_cd(edge, camber, re, thickness, te_thickness_frac, use_section)
+    cl_s, cd_s = hit if hit is not None else _legacy_fan_cl_cd(edge, camber, re=re)
     return _viterna(cl_s, cd_s, edge, alpha)
 
 
-def _table_polar(alpha: float, camber: float, re: float) -> tuple[float, float]:
-    return _legacy_fan_cl_cd(alpha, camber, re=re)
+def _table_polar(
+    alpha: float, camber: float, re: float,
+    thickness: float = 0.12, te_thickness_frac: float | None = None,
+    use_section: bool = False,
+) -> tuple[float, float]:
+    hit = _opt_in_section_cl_cd(alpha, camber, re, thickness, te_thickness_frac, use_section)
+    return hit if hit is not None else _legacy_fan_cl_cd(alpha, camber, re=re)
 
 
 @dataclass
@@ -223,7 +299,9 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
                     pressure_model: str = "euler",
                     nu: float | None = None,
                     re_friction: bool = False,
-                    re_friction_law: str = "schlichting") -> FanPoint:
+                    re_friction_law: str = "schlichting",
+                    section_thickness: bool | None = None,
+                    te_thickness_mm: float | None = None) -> FanPoint:
     """Blade-element + Euler performance at one flow rate. Angles are measured from the TANGENTIAL
     (rotation) plane, matching the geometry's stagger convention (chord axial component = sin(stagger)).
 
@@ -240,6 +318,10 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
         raise ValueError(f"flow_m3s must be finite and >= 0, got {flow_m3s!r}")
     axial = pressure_model == "axial_force"
     polar = _cl_cd_post_stall if axial else _table_polar
+    use_thickness = _env_on(ENV_SECTION_THICKNESS) if section_thickness is None else bool(section_thickness)
+    if te_thickness_mm is None:
+        te_thickness_mm = _env_te_mm()
+    thick_fn = _station_thickness_fn(params) if use_thickness else None
     # Opt-in Gurney (lead #77): Traub lift shift, no assumed drag. Default-off is a
     # no-op. BEM efficiency is untrusted while the flap is on (see
     # fansim.geometry.gurney.report_bem_efficiency); do not advertise an eta gain.
@@ -298,7 +380,17 @@ def operating_point(params: BladeParams, rpm: float, flow_m3s: float,
             W = math.hypot(Vx, U - vth_m)
             re = W * c / nu_eff                           # local blade Reynolds number
             alpha = beta - phi                            # incidence
-            cl, cd = polar(alpha, camb, re)               # Re-aware low-Re polar (§7.2)
+            if use_thickness or te_thickness_mm is not None:
+                thick = thick_fn(rf) if thick_fn is not None else 0.12
+                chord_mm = chord_fn(rf)
+                te_frac = (float(te_thickness_mm) / chord_mm) if (
+                    te_thickness_mm is not None and chord_mm > 0.0) else None
+                cl, cd = polar(
+                    alpha, camb, re, thickness=thick,
+                    te_thickness_frac=te_frac, use_section=use_thickness,
+                )
+            else:
+                cl, cd = polar(alpha, camb, re)           # Re-aware low-Re polar (§7.2)
             # tangential (rotation-direction) blade force per unit span, all blades (prop-BEMT decomposition)
             f_theta = 0.5 * rho * W * W * c * B * (cl * math.sin(phi) + cd * math.cos(phi))
             # angular-momentum balance: B-blade tangential force = rate of swirl momentum
@@ -356,7 +448,9 @@ def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int = 
              stator: bool = False, pressure_model: str = "euler",
              nu: float | None = None,
              re_friction: bool = False,
-             re_friction_law: str = "schlichting") -> FanCurve:
+             re_friction_law: str = "schlichting",
+             section_thickness: bool | None = None,
+             te_thickness_mm: float | None = None) -> FanCurve:
     """Sweep flow from near-shutoff to past free-delivery -> the fan's P-Q curve + key points."""
     tip_gap_mm = _effective_tip_gap_mm(params, tip_gap_mm)
     _validate_common(params, rpm, n_elem, rho, tip_gap_mm,
@@ -377,7 +471,9 @@ def pq_curve(params: BladeParams, rpm: float, n_points: int = 22, n_elem: int = 
     pts = [operating_point(params, rpm, float(q), n_elem=n_elem, rho=rho,
                            tip_gap_mm=tip_gap_mm, stator=stator, geom=geom,
                            pressure_model=pressure_model, nu=nu,
-                           re_friction=re_friction, re_friction_law=re_friction_law)
+                           re_friction=re_friction, re_friction_law=re_friction_law,
+                           section_thickness=section_thickness,
+                           te_thickness_mm=te_thickness_mm)
            for q in flows]
 
     # free delivery: interpolate where static rise crosses 0 (high-flow end; scan from the

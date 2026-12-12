@@ -60,18 +60,62 @@ def _wrap_alpha_deg(alpha_deg: float) -> float:
     return 180.0 if x == -180.0 else x
 
 
+# Last NeuralFoil analysis_confidence (0-1) from this process, or None. Opt-in callers can warn
+# below CONFIDENCE_WARN. The default return of section_neuralfoil is unchanged (no extra field).
+_LAST_CONFIDENCE: float | None = None
+CONFIDENCE_WARN = 0.8
+
+
+def last_analysis_confidence() -> float | None:
+    """Most recent NeuralFoil ``analysis_confidence``, or None if none has been run."""
+    return _LAST_CONFIDENCE
+
+
+def _record_confidence(conf: float | None) -> None:
+    global _LAST_CONFIDENCE
+    _LAST_CONFIDENCE = conf
+
+
 @lru_cache(maxsize=8192)
-def _nf_cl_cd(naca: str, alpha_deg: float, re_log10: float, model_size: str) -> tuple[float, float]:
+def _nf_cl_cd_cached(naca: str, alpha_deg: float, re_log10: float, model_size: str,
+                     te_key: float | None) -> tuple[float, float, float | None]:
     import aerosandbox as asb
     import neuralfoil as nf
 
-    af = asb.Airfoil(naca)
-    out = nf.get_aero_from_airfoil(
-        af, alpha=float(alpha_deg), Re=10.0 ** float(re_log10), model_size=model_size,
-    )
+    re = 10.0 ** float(re_log10)
+    if te_key is None:
+        # Default path: unchanged. asb.Airfoil(naca) keeps the section's native TE thickness
+        # (about 0.21 % chord for NACA 4410), then NeuralFoil's get_aero_from_airfoil.
+        af = asb.Airfoil(naca)
+        out = nf.get_aero_from_airfoil(
+            af, alpha=float(alpha_deg), Re=re, model_size=model_size,
+        )
+    else:
+        k = asb.Airfoil(naca).to_kulfan_airfoil(n_weights_per_side=8)
+        kp = dict(
+            lower_weights=k.lower_weights,
+            upper_weights=k.upper_weights,
+            leading_edge_weight=k.leading_edge_weight,
+            TE_thickness=float(te_key),
+        )
+        out = nf.get_aero_from_kulfan_parameters(
+            kp, alpha=float(alpha_deg), Re=re, model_size=model_size,
+        )
+    try:
+        conf = float(np.asarray(out["analysis_confidence"]).ravel()[0])
+    except (KeyError, TypeError, ValueError, IndexError):
+        conf = None
     cl = float(np.asarray(out["CL"]).ravel()[0])
     cd = float(np.asarray(out["CD"]).ravel()[0])
-    return cl, max(cd, 1e-4)
+    return cl, max(cd, 1e-4), conf
+
+
+def _nf_cl_cd(naca: str, alpha_deg: float, re_log10: float, model_size: str,
+              te_thickness_frac: float | None = None) -> tuple[float, float]:
+    te_key = None if te_thickness_frac is None else float(te_thickness_frac)
+    cl, cd, conf = _nf_cl_cd_cached(naca, alpha_deg, re_log10, model_size, te_key)
+    _record_confidence(conf)
+    return cl, cd
 
 
 def _viterna_coeffs(
@@ -129,8 +173,13 @@ def section_neuralfoil(
     thickness: float = 0.12,
     *,
     model_size: str = _MODEL_SIZE,
+    te_thickness_frac: float | None = None,
 ) -> tuple[float, float, bool, float] | None:
-    """Return `(cl, cd, stalled, cl_cap)` or ``None`` if NeuralFoil is unavailable / fails."""
+    """Return `(cl, cd, stalled, cl_cap)` or ``None`` if NeuralFoil is unavailable / fails.
+
+    ``te_thickness_frac`` is the trailing-edge thickness as a fraction of chord (NeuralFoil's
+    ``TE_thickness``). ``None`` (the default) keeps the NACA section's native sharp-ish edge.
+    """
     if re is None or float(re) <= 0.0 or not neuralfoil_available():
         return None
     a_deg = _wrap_alpha_deg(math.degrees(float(alpha_rad)))
@@ -139,15 +188,18 @@ def section_neuralfoil(
     re_key = round(math.log10(re_c), 3)
     try:
         if ALPHA_NF_MIN <= a_deg <= ALPHA_NF_MAX:
-            cl, cd = _nf_cl_cd(naca, round(a_deg, 2), re_key, model_size)
+            cl, cd = _nf_cl_cd(naca, round(a_deg, 2), re_key, model_size,
+                               te_thickness_frac=te_thickness_frac)
         else:
-            cl_m, cd_m = _nf_cl_cd(naca, round(ALPHA_NF_MAX, 2), re_key, model_size)
+            cl_m, cd_m = _nf_cl_cd(naca, round(ALPHA_NF_MAX, 2), re_key, model_size,
+                                   te_thickness_frac=te_thickness_frac)
             cl, cd = _extend_positive(abs(a_deg), naca, re_key, model_size, cl_m, cd_m)
             if a_deg < 0.0:
                 cl = -cl
         # cl_cap at stall-onset α so Prandtl–Glauert in bemt stays bounded like the table path.
         stall_a = math.copysign(STALL_ALPHA_DEG, a_deg if a_deg != 0.0 else 1.0)
-        cl_stall, _cd_stall = _nf_cl_cd(naca, round(stall_a, 2), re_key, model_size)
+        cl_stall, _cd_stall = _nf_cl_cd(naca, round(stall_a, 2), re_key, model_size,
+                                        te_thickness_frac=te_thickness_frac)
     except Exception:  # noqa: BLE001 - polar miss must fall through to tables/analytic
         return None
     stalled = abs(a_deg) >= STALL_ALPHA_DEG
