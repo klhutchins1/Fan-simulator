@@ -578,6 +578,8 @@ def print_readme(name: str, params: BladeParams, material: str, report: Watertig
     pr = check_printability(params, nozzle_mm=nozzle_for_gate)
     for w in pr.warnings:
         L.append(f"  - ⚠ {w}")
+    from fansim.manufacturability.angle_check import check_card_section
+    L += check_card_section(params)
     L += [
         "",
         "## Balance",

@@ -90,7 +90,7 @@ point.
 |---|---|---|
 | B/A in 0.85–0.97 | the chain holds: CFD + v3 recipe + print are trustworthy at free air | measure the print factor precisely (B/A ÷ 0.955); pick candidate C only after 27.7 |
 | B/A > 0.97 | print costs less than assumed, or the recipe is better than CFD says | raise the print factor toward 1.0; re-check with a second print |
-| B/A < 0.85 | something loses more than predicted | check tip gap and fit first (rubbing, wobble, a binding cup), RPM under load, print warp. Then compare the measured blade against the STL (calipers on chord and tip). Do not tune the sim until the cause is found |
+| B/A < 0.85 | something loses more than predicted | check tip gap and fit first (rubbing, wobble, a binding cup), RPM under load, print warp. Check blade angle with the print-kit check card (LE–TE height at 3 radii) before blaming the sim. Then compare the measured blade against the STL (calipers on chord and tip). Do not tune the sim until the cause is found |
 | A reads far from 60.1 CFM raw | normal (anemometer bias) | only the ratio matters; keep the pose fixed |
 
 ## Session checklist (with `validation/rig.md` §First session recipe)

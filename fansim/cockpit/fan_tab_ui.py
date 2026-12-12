@@ -410,6 +410,41 @@ def _render_fan_library_subtab(ctx: CockpitCtx, _action_busy: str) -> None:
                         "numbers, and compared. (Select the design first.)",
                         classes="text-caption mb-2",
                     )
+                    html.Div(
+                        "LE–TE height step (mm) at r/R 0.35 / 0.55 / 0.80 "
+                        "(optional). Filled values re-predict CFM at the "
+                        "as-printed blade angle; leave empty to keep the "
+                        "design prediction.",
+                        classes="text-caption mb-1",
+                    )
+                    with v3.VRow(no_gutters=True, classes="mb-2"):
+                        with v3.VCol(cols=4, classes="pr-1"):
+                            v3.VTextField(
+                                label="dz @ 0.35",
+                                v_model=("meas_dz_r35",),
+                                type="number",
+                                density="compact",
+                                variant="outlined",
+                                hide_details=True,
+                            )
+                        with v3.VCol(cols=4, classes="px-1"):
+                            v3.VTextField(
+                                label="dz @ 0.55",
+                                v_model=("meas_dz_r55",),
+                                type="number",
+                                density="compact",
+                                variant="outlined",
+                                hide_details=True,
+                            )
+                        with v3.VCol(cols=4, classes="pl-1"):
+                            v3.VTextField(
+                                label="dz @ 0.80",
+                                v_model=("meas_dz_r80",),
+                                type="number",
+                                density="compact",
+                                variant="outlined",
+                                hide_details=True,
+                            )
                     with v3.VRow(no_gutters=True):
                         with v3.VCol(cols=6, classes="pr-1"):
                             v3.VTextField(

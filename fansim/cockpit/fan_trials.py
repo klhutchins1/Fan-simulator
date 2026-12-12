@@ -36,6 +36,43 @@ STOCK_RECIPE_GAP = (
 )
 
 
+
+def _as_float(v):
+    """Parse an optional numeric field; blank / None -> None."""
+    try:
+        return float(v) if v not in (None, "", "None") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _meas_dz_readings(state) -> list:
+    """Optional LE–TE height steps from Record measurement (empty = no re-prediction)."""
+    from fansim.manufacturability.angle_check import BladeAngleReading
+
+    out = []
+    for frac, attr in ((0.35, "meas_dz_r35"), (0.55, "meas_dz_r55"), (0.80, "meas_dz_r80")):
+        val = _as_float(getattr(state, attr, None))
+        if val is not None:
+            out.append(BladeAngleReading(r_frac=frac, dz_mm=val))
+    return out
+
+
+def _as_printed_prediction(d, rpm, readings) -> dict | None:
+    """Re-predict free-air CFM at the measured blade angle. None if the recipe cannot be rebuilt."""
+    from fansim.manufacturability.angle_check import predict_at_measured_angle
+    from fansim.optimize.search_space import blade_from_flat
+
+    flat = dict(getattr(d, "params", None) or {})
+    feat = (getattr(d, "extra", None) or {}).get("features") or {}
+    try:
+        params = blade_from_flat(flat, Features(**feat) if feat else None)
+        pred = predict_at_measured_angle(params, readings, rpm=float(rpm))
+    except Exception as exc:  # noqa: BLE001
+        log_caught(_log, "as-printed blade-angle prediction", exc)
+        return None
+    return pred
+
+
 def bind(session) -> None:
     state, ctrl = session.state, session.ctrl
     plotter = session.plotter
@@ -206,12 +243,22 @@ def bind(session) -> None:
             "actual_rpm": d.extra.get("actual_rpm"),
         }
         rpm = _mf(state.meas_rpm) or d.extra.get("actual_rpm") or session.active_spec().rpm
+        readings = _meas_dz_readings(state)
+        as_printed = _as_printed_prediction(d, rpm, readings) if readings else None
+        if as_printed:
+            sim["cfm_free_at_measured_angle"] = as_printed["cfm_free_at_measured_angle"]
+            sim["cfm_free_design"] = as_printed["cfm_free_design"]
+            sim["blade_angle_readings"] = as_printed["readings"]
         pt = MeasuredPoint(
             rpm=float(rpm),
             cfm=_mf(state.meas_cfm),
             static_pressure_pa=_mf(state.meas_static),
             noise_dba=_mf(state.meas_noise),
             source=state.meas_instrument or "",
+            blade_angle_readings=list((as_printed or {}).get("readings") or []),
+            cfm_free_at_measured_angle=(
+                None if not as_printed else as_printed["cfm_free_at_measured_angle"]
+            ),
         )
         rec = record_measurement(
             design_id,
@@ -237,6 +284,11 @@ def bind(session) -> None:
             parts.append(
                 f"noise {last['noise_dba']['measured']:.1f} dBA "
                 f"(Δ{last['noise_dba']['delta_db']:+.1f} vs sim)"
+            )
+        if as_printed:
+            parts.append(
+                f"prediction at as-printed angle: {as_printed['cfm_free_at_measured_angle']:.1f} CFM "
+                f"(design {as_printed['cfm_free_design']:.1f}, {as_printed['d_cfm']:+.1f})"
             )
         state.meas_msg = (
             f"✓ Saved to validation/measurements/ for {design_id} "

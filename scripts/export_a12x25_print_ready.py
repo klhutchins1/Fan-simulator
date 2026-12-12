@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fansim.cockpit.placement import fit_envelope, measure_flat, nominal_fits_spec  # noqa: E402
 from fansim.fan_spec import get_fan_spec  # noqa: E402
 from fansim.manufacturability.mount_gauge import write_print_fit_sidecars  # noqa: E402
+from fansim.manufacturability.angle_check import write_check_card  # noqa: E402
 from fansim.manufacturability.print_export import (  # noqa: E402
     balance_summary,
     export_print_ready,
@@ -132,6 +133,8 @@ def main() -> int:
     print(f"print_id: {print_id}")
     print(f"STL: {stl}")
     print(f"sheet: {out_dir / 'print_sheet.md'}")
+    write_check_card(out_dir / "blade_angle_check_card.md", params, name=f"{spec.name} Stock")
+    print(f"angle card: {out_dir / 'blade_angle_check_card.md'}")
     print(f"checklist: {out_dir / 'mount_checklist.md'}")
     print(f"mount_fits={rep.mount_fits}  gauge mount_ok={gauge.mount_ok} frame_ok={gauge.frame_ok}")
     print("(GUI equivalent: Fan -> Design -> Export print STL)")

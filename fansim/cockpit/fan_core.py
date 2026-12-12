@@ -213,6 +213,9 @@ def apply_state_defaults(session) -> None:
     state.declutter = False
     state.fits_only = True
     state.show_stock = True
+    state.meas_dz_r35 = None
+    state.meas_dz_r55 = None
+    state.meas_dz_r80 = None
     state.meas_cfm = None
     state.meas_static = None
     state.meas_noise = None

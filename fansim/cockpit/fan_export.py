@@ -120,6 +120,12 @@ def do_export(params, out, spec, also_mirror: bool = False, *,
                          print_id=print_id),
             encoding="utf-8",
         )
+        from fansim.manufacturability.angle_check import write_check_card
+        write_check_card(
+            out.with_name(out.stem + "_blade_angle_check_card.md"),
+            params,
+            name=out.stem,
+        )
     except Exception as exc:  # noqa: BLE001 - README sidecar is best-effort
         log_caught(_log, "export print README", exc)
     gauge = None

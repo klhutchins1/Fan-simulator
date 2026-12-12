@@ -43,6 +43,9 @@ class MeasuredPoint:
     tach_rpm: float | None = None  # measured tach if distinct from commanded rpm
     ambient_c: float | None = None
     humidity_pct: float | None = None
+    # Optional as-printed blade angle (lead #80). Empty list = no re-prediction.
+    blade_angle_readings: list[dict] = field(default_factory=list)
+    cfm_free_at_measured_angle: float | None = None
 
 
 @dataclass
