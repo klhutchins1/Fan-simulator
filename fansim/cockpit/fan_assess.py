@@ -435,8 +435,8 @@ def bind(session) -> None:
                         line = assess_delta_t_line(state, params, hs_rpm)
                         if line:
                             state.assess_msg += f"\n{line}"
-                    except Exception:
-                        pass
+                    except Exception as exc:  # noqa: BLE001 — advisory lines must never block Assess
+                        log_caught(_log, "Assess post-score advisories", exc, level=logging.DEBUG)
                     await _bake_viz_for_design(d)
                     if state.assess_cancel:
                         state.assess_msg = "⏹ Assess cancelled."

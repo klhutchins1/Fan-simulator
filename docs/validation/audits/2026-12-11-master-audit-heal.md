@@ -23,3 +23,11 @@ those patches landed on `master` without registry rows or fingerprint re-proofs,
 - No CFD. No RV-1 snapshot rewrite unless a re-prove path forces it (expected: none).
 
 INCONCLUSIVE is not a pass.
+
+## Follow-up (CI chunk failures)
+
+Also heal lead-76 / registry fallout that CI chunks hit outside the audit check files:
+
+- `RELEASE_NOTES_v0.1.0.md`: 34-unit → 38-unit.
+- `test_reject_hint_explains_resonance` and `test_g5_and_r15_flutter_copy`: Campbell copy (no "drop blades").
+- `fan_assess.py` / `fan_trials.py`: replace bare `except Exception: pass` with `log_caught` (§15.4).

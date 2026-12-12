@@ -34,7 +34,10 @@ def test_g5_and_r15_flutter_copy():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     ui = (ROOT / "fansim" / "cockpit" / "fan_tab_ui.py").read_text(encoding="utf-8")
     assert "cheap safety gate" not in figures
-    assert FLUTTER in figures
+    # Lead 76 Campbell hint keeps the honesty label; full FLUTTER phrase stays on README / Fan UI.
+    assert "estimate, not validated" in figures
+    assert "Campbell" in figures or "strut" in figures
+    assert "dropping Blades does not change" in figures or "drop Blades" not in figures.lower()
     assert FLUTTER in readme
     assert FLUTTER in ui
     assert "Blade vibration (flutter) is a **warning**" not in readme

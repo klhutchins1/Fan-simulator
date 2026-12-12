@@ -4,11 +4,11 @@ Do not add source-grep UI tests that assert label strings exist in app.py / tab 
 """
 
 from fansim.catalog import CatalogEntry, results_for_hub
-from fansim.cockpit.figures import filter_fitting_designs, reject_hint, scatter_figure
 from fansim.cockpit.busy import busy_caption, format_elapsed
-from fansim.cockpit.library_view import library_list_items
 from fansim.cockpit.data import Design
 from fansim.cockpit.fan_helpers import append_user_designs, upsert_by_trial
+from fansim.cockpit.figures import filter_fitting_designs, reject_hint, scatter_figure
+from fansim.cockpit.library_view import library_list_items
 from fansim.fan_spec import get_fan_spec
 
 
@@ -37,12 +37,18 @@ def test_reject_hint_stalled_hose_points_to_lighter_preset():
 
 
 def test_reject_hint_explains_resonance():
+    # Lead 76: Campbell strut orders; advice must not say to drop blades.
     hint = reject_hint(
-        "blade vibration risk (PETG): bend 384 Hz too close to BPF 333 Hz. Fix: drop Blades to <=9"
+        "blade vibration risk (PETG): first bend at 259 Hz crosses a strong strut engine order "
+        "(8x near 1946 rpm; 4 frame struts)"
     )
     assert hint
-    assert "fewer blades" in hint.lower()
-    assert "cfd" in hint.lower()
+    low = hint.lower()
+    assert "strut" in low or "campbell" in low
+    assert "thickness" in low or "tip radius" in low
+    assert "does not change what one blade feels" in low or "dropping blades" in low
+    assert "cfd" in low
+    assert "drop blades to" not in low
 
 
 def test_filter_fitting_designs_drops_oversize_tip():

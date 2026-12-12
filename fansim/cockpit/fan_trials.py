@@ -186,8 +186,8 @@ def bind(session) -> None:
             line = assess_delta_t_line(state, params, rpm)
             if line:
                 state.info_lines.append(line)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 — advisory lines must never block select
+            log_caught(_log, "trial select advisories", exc, level=logging.DEBUG)
         if d.extra.get("cfd_stale"):
             parent_id = d.extra.get("parent_id") or ""
             op = d.extra.get("place_op") or ""
