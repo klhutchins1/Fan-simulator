@@ -438,12 +438,18 @@ def _check_regime(case_meta: dict | None, omega_signed: float | None) -> SanityC
     return SanityCheck("regime", status, tip_mach, limit, note)
 
 
-def _check_converged(metrics: FanMetrics | None) -> SanityCheck:
+def _check_converged(metrics: FanMetrics | None, tip_stall=None) -> SanityCheck:
     limit = "FanMetrics.converged"
     if metrics is None:
         return SanityCheck("converged", SKIP, None, limit, "missing metrics")
     status = PASS if metrics.converged else WARN
     note = f"flow_drift_pct={metrics.flow_drift_pct:.2f}%, oscillation_pct={metrics.oscillation_pct:.2f}%"
+    if tip_stall is not None and getattr(tip_stall, "applies", False):
+        # Opt-in (FANSIM_TIP_STALL=1, lead #84): name the likely reason instead of the generic number-only note.
+        from fansim.cfd.tip_stall import sanity_note
+
+        status = WARN
+        note = sanity_note(tip_stall, drift_pct=metrics.flow_drift_pct, osc_pct=metrics.oscillation_pct) or note
     return SanityCheck("converged", status, None, limit, note)
 
 
@@ -464,13 +470,16 @@ def run_sanity(
     *,
     metrics: FanMetrics | None = None,
     omega_signed: float | None = None,
+    tip_stall=None,
 ) -> list[SanityCheck]:
     """Run every cheap sanity check over a CFD case directory.
 
     Missing data (files, ``case_meta.json``, an unparseable metrics set) SKIPs the affected
     check rather than raising. ``metrics``/``omega_signed`` may be supplied by the caller
     (e.g. the optimizer, which has already parsed metrics); otherwise they are derived from
-    the case itself.
+    the case itself. ``tip_stall`` (a ``fansim.cfd.tip_stall.TipStallMetrics``) is optional and only
+    used when its verdict is watch / near-stall; it is computed from the saved field when
+    ``FANSIM_TIP_STALL=1``.
     """
     case_dir = Path(case_dir)
     case_meta = _load_case_meta(case_dir)
@@ -484,6 +493,12 @@ def run_sanity(
         except (FileNotFoundError, ValueError, ZeroDivisionError):
             metrics = None
 
+    if tip_stall is None:
+        from fansim.cfd.tip_stall import compute_for_case, tip_stall_enabled
+
+        if tip_stall_enabled():  # opt-in; default runs never load the flow field here
+            tip_stall = compute_for_case(case_dir)
+
     return [
         _check_mass_balance(case_dir),
         _check_energy_total(metrics, case_meta),
@@ -493,7 +508,7 @@ def run_sanity(
         _check_mesh_quality(case_dir),
         _check_y_plus(case_dir),
         _check_regime(case_meta, omega_signed),
-        _check_converged(metrics),
+        _check_converged(metrics, tip_stall),
         _check_duct_shape(case_meta),
     ]
 
