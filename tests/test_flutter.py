@@ -8,15 +8,12 @@ import pytest
 
 from fansim.geometry.blade import BladeParams, RadialStation
 from fansim.structural.flutter import (
-    first_bending_hz,
-    flutter_report,
     campbell_crossings,
     crossing_rpm,
+    first_bending_hz,
+    flutter_report,
     max_blades_for_margin,
     resonance_user_message,
-    DEFAULT_N_STRUTS,
-    DEFAULT_RPM_LO,
-    DEFAULT_RPM_HI,
 )
 
 
