@@ -254,9 +254,10 @@ units:
     targets:
       - "fansim.fan_bem:operating_point"
       - "fansim.fan_bem:pq_curve"
-    claim: "Axial-fan BEM never beats momentum theory, gives zero static rise at its free delivery, and ranks designs like CFD (RANKING-ONLY screening). Opt-in axial_force model: static rise = blade axial force / annulus area with a Viterna post-stall polar; Stock fit 59.8 CFM / 22.1 Pa; paddles and wrong-hand blades are not fans (QA-4)"
-    source: {kind: datasheet, ref: "Audit #4: CFD v5 Stock v1/v2 + re-scored designs; Euler turbomachinery + blade-element theory; QA rules a/b/b2/c/d 2026-10-09"}
-    checks: [tests/audit/test_fan_bem_audit.py, tests/test_math_consistency.py, tests/test_fan_bem.py]
+      - "fansim.fan_bem:printed_te_mm"
+    claim: "Axial-fan BEM never beats momentum theory, gives zero static rise at its free delivery, and ranks designs like CFD (RANKING-ONLY screening). Opt-in axial_force model: static rise = blade axial force / annulus area with a Viterna post-stall polar; Stock fit 59.8 CFM / 22.1 Pa; paddles and wrong-hand blades are not fans (QA-4). Opt-in printed_te_mm blunt-TE path (lead 86) defaults off."
+    source: {kind: datasheet, ref: "Audit #4: CFD v5 Stock v1/v2 + re-scored designs; Euler turbomachinery + blade-element theory; QA rules a/b/b2/c/d 2026-10-09; lead 86 prereg"}
+    checks: [tests/audit/test_fan_bem_audit.py, tests/test_math_consistency.py, tests/test_fan_bem.py, tests/test_bem_te_thickness.py]
     depends_on: [physics.air_properties, cfd.cfm_from_outlet_flow, propeller.polars]
 
   - id: structural.deflection
@@ -375,9 +376,11 @@ units:
     targets:
       - "fansim.propeller.neuralfoil_polars:section_neuralfoil"
       - "fansim.propeller.neuralfoil_polars:naca4_name"
-    claim: "Optional NeuralFoil NACA4 backend: NF-native alpha [-25,25] deg; Viterna-Corrigan to +/-180 deg (CD_MAX at 90); stall onset 12 deg (opt-in; not default)"
-    source: {kind: derivation, ref: "NeuralFoil/AeroSandbox + NREL Viterna-Corrigan; §20.2"}
-    checks: [tests/test_neuralfoil_polars.py]
+      - "fansim.propeller.neuralfoil_polars:last_analysis_confidence"
+      - "fansim.propeller.neuralfoil_polars:section_te_boundary_layer"
+    claim: "Optional NeuralFoil NACA4 backend: NF-native alpha [-25,25] deg; Viterna-Corrigan to +/-180 deg (CD_MAX at 90); stall onset 12 deg (opt-in; not default). TE boundary-layer helper for BPM (lead 92) is opt-in."
+    source: {kind: derivation, ref: "NeuralFoil/AeroSandbox + NREL Viterna-Corrigan; §20.2; lead 92 prereg"}
+    checks: [tests/test_neuralfoil_polars.py, tests/test_bpm_bl.py]
     depends_on: [physics.air_properties]
 
   - id: propeller.noise
@@ -461,4 +464,32 @@ units:
     claim: "Analytic circumferential tip-gap extrema g(theta) with runout and ovality; uniform ring when both are 0 (lead 75)"
     source: {kind: derivation, ref: "lead 75 prereg docs/validation/audits/2026-11-30-lead75-tip-gap-ring-prereg.md"}
     checks: [tests/test_tip_gap_ring.py]
+    depends_on: []
+
+  - id: acoustics.bpm_bl
+    targets: ["fansim.acoustics.bpm_bl"]
+    claim: "Opt-in BPM trailing-edge displacement-thickness helper (NeuralFoil TE BL); defaults off / zero-alpha path (lead 92)"
+    source: {kind: derivation, ref: "BPM TE noise scaling; lead 92 prereg docs/validation/audits/2026-12-11-lead92-bpm-delta-star-prereg.md"}
+    checks: [tests/test_bpm_bl.py]
+    depends_on: [propeller.neuralfoil_polars]
+
+  - id: cfd.tip_stall
+    targets: ["fansim.cfd.tip_stall"]
+    claim: "Opt-in tip-stall warning metrics; off unless FANSIM_TIP_STALL=1 (lead 84)"
+    source: {kind: derivation, ref: "lead 84 prereg docs/validation/audits/2026-12-11-lead84-tip-stall-prereg.md"}
+    checks: [tests/test_tip_stall.py]
+    depends_on: [cfd.sanity_checks]
+
+  - id: cror.interaction
+    targets: ["fansim.cror.interaction"]
+    claim: "Opt-in CROR interaction-tone bookkeeping; default 7/9 stays quiet (lead 78)"
+    source: {kind: derivation, ref: "lead 78 prereg docs/validation/audits/2026-12-11-lead78-cror-interaction-prereg.md"}
+    checks: [tests/test_cror_interaction.py]
+    depends_on: [cror.noise]
+
+  - id: volute.tongue_gap
+    targets: ["fansim.volute.tongue_gap"]
+    claim: "Volute tongue-gap badge and optional t/D2 floor (defaults off) (lead 79)"
+    source: {kind: derivation, ref: "lead 79 prereg docs/validation/audits/2026-12-11-lead79-tongue-gap-prereg.md"}
+    checks: [tests/test_tongue_gap.py]
     depends_on: []

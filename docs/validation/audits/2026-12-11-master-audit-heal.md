@@ -31,3 +31,10 @@ Also heal lead-76 / registry fallout that CI chunks hit outside the audit check 
 - `RELEASE_NOTES_v0.1.0.md`: 34-unit → 38-unit.
 - `test_reject_hint_explains_resonance` and `test_g5_and_r15_flutter_copy`: Campbell copy (no "drop blades").
 - `fan_assess.py` / `fan_trials.py`: replace bare `except Exception: pass` with `log_caught` (§15.4).
+
+## Rebase onto master after leads 78–94
+
+After rebasing onto `origin/master` (tongue-gap, tip-stall, BPM BL, CROR interaction, blunt TE),
+also register `acoustics.bpm_bl`, `cfd.tip_stall`, `cror.interaction`, `volute.tongue_gap`, and
+extend `fan.bem_prescreen` / `propeller.neuralfoil_polars` targets for the new symbols. Re-prove
+all CHANGED/NEW units again.

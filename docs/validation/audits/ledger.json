@@ -6,6 +6,12 @@
       "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
+    "acoustics.bpm_bl": {
+      "date": "2026-12-11",
+      "fingerprint": "107ef9634e91a08f",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
     "acoustics.curle_dipole": {
       "date": "2026-11-28",
       "fingerprint": "d7d293cf32de0683",
@@ -55,9 +61,9 @@
       "verdict": "PASS"
     },
     "cfd.archetype_direction": {
-      "date": "2026-11-27",
-      "fingerprint": "83eccb52033d734c",
-      "report": "docs/review/2026-11-26-rv3-geometry.md",
+      "date": "2026-12-11",
+      "fingerprint": "108b15de47aa463a",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "cfd.cfm_from_outlet_flow": {
@@ -91,9 +97,9 @@
       "verdict": "PASS"
     },
     "cfd.sanity_checks": {
-      "date": "2026-11-26",
-      "fingerprint": "93e08b14571a5c9a",
-      "report": "docs/validation/audits/2026-11-26-cfd-metrics-eta-86-prereg.md",
+      "date": "2026-12-11",
+      "fingerprint": "451ab51e3d7cc194",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "cfd.spanwise": {
@@ -102,15 +108,27 @@
       "report": "docs/review/2026-11-25-rv3-cfd-metrics.md (#89 / RV-5 code health)",
       "verdict": "PASS"
     },
+    "cfd.tip_stall": {
+      "date": "2026-12-11",
+      "fingerprint": "bd453facfe112deb",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
+    "cror.interaction": {
+      "date": "2026-12-11",
+      "fingerprint": "7f1416f78f0a9498",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
     "cror.noise": {
-      "date": "2026-11-25",
-      "fingerprint": "5845b629ef396705",
-      "report": "docs/validation/audits/2026-11-25-noise-scripts-farfield-promote.md",
+      "date": "2026-12-11",
+      "fingerprint": "b3ff0525601188e9",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "fan.bem_prescreen": {
       "date": "2026-12-11",
-      "fingerprint": "30c5266b0b0c10a2",
+      "fingerprint": "dcceb11a76a2f427",
       "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
@@ -151,9 +169,9 @@
       "verdict": "PASS"
     },
     "propeller.bemt": {
-      "date": "2026-11-28",
-      "fingerprint": "b44739e18ea0f45a",
-      "report": "docs/validation/audits/2026-11-28-prop-bemt-p1b-decoupled-prereg.md",
+      "date": "2026-12-11",
+      "fingerprint": "0710be61b1a7470e",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "propeller.cfd_setup": {
@@ -163,9 +181,9 @@
       "verdict": "PASS"
     },
     "propeller.neuralfoil_polars": {
-      "date": "2026-09-30",
-      "fingerprint": "041fa55a3db91096",
-      "report": "docs/validation/audits/2026-09-29-audit-03-prop-bemt-uiuc.md",
+      "date": "2026-12-11",
+      "fingerprint": "b7c61023f720344a",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "propeller.noise": {
@@ -225,6 +243,12 @@
     "structural.tip_gap_ring": {
       "date": "2026-12-11",
       "fingerprint": "daf7ac1a0cea82ba",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
+    "volute.tongue_gap": {
+      "date": "2026-12-11",
+      "fingerprint": "5d773fc6cd4c0e7c",
       "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     }
