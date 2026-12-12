@@ -50,9 +50,9 @@ Purpose: give every session one authoritative map of what is **already verified 
 | **P2.1** | Phase 2 | Triage open LOW/MED UI rows in `docs/QA_REVIEW.md` (`UI-23`, `UI-26`–`UI-29`, `UI-37`–`UI-38`, `UI-41`–`UI-42`, `QA-77`) | `QA_REVIEW.md` / PR #191 | `done 2c3192c` | `UI-37`/`UI-38`/`UI-42` verified fixed, `UI-41` fixed + tested, `UI-23`/`UI-26`–`UI-29`/`QA-77` deferred v0.1.1 |
 | **P2.2** | Phase 2 | Prune completed blocks from `docs/release/RELEASE_PLAN.md` into `docs/release/RELEASE_DONE.md` | `RELEASE_PLAN.md` / PR #191 | `done 2c3192c` | Board lists only live open work |
 | **P3.1** | Phase 3 | **R4.3 Refresh:** sync `RELEASE_NOTES_v0.1.0.md`, `docs/VALIDATION.md`, `scoreboard.md`, `CHANGELOG.md` for all merges since PR #108 | R4.3 | `done e386b62` | `test_r38_validation_doc`, `test_r43_release_notes`, `test_export_release` pass |
-| **P3.2** | Phase 3 | **R4.1 Linux:** fresh `scripts/export_release.py` tarball → clean clone → `uv sync --extra dev` → `fansim-cockpit` + fast suite | R4.1 | `in progress (Cursor, 2026-12-11)` | Clean-clone install & test pass logged |
+| **P3.2** | Phase 3 | **R4.1 Linux:** fresh `scripts/export_release.py` tarball → clean clone → `uv sync --extra dev` → `fansim-cockpit` + fast suite | R4.1 | `done (this PR)` | Clean-clone install & test pass logged |
 | **P3.3** | Phase 3 | **R4.2 + W1 Windows (Kimball):** Windows `scripts/stray_work.py` rescue (`stock-outline`, `r22a-wake-aspect`, `r110-g2-merge`), clean Windows install + 1 OpenFOAM Assess (outside 4–9 PM) | R4.2, W1 | `needs Kimball` | Windows install + Assess pass; W1 closed |
-| **P3.4** | Phase 3 | **R4.4 Tag & Publish:** finalize `CHANGELOG.md` (`v0.1.0`), tag `v0.1.0` on 5/5 green CI, publish GitHub release from clean export | R4.4 | `blocked (P3.1–P3.3)` | `v0.1.0` tagged & published |
+| **P3.4** | Phase 3 | **R4.4 Tag & Publish:** finalize `CHANGELOG.md` (`v0.1.0`), tag `v0.1.0` on 5/5 green CI, publish GitHub release from clean export | R4.4 | `blocked (P3.3)` | `v0.1.0` tagged & published |
 
 ---
 
