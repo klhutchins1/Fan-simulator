@@ -21,7 +21,12 @@ class _Any(types.ModuleType):
 
 
 for _m in ("cadquery", "OCP", "pyvista", "vtk", "networkx"):
-    sys.modules.setdefault(_m, _Any(_m))
+    if _m in sys.modules:
+        continue
+    try:
+        __import__(_m)
+    except Exception:
+        sys.modules[_m] = _Any(_m)
 
 from fansim.geometry.config import load_blade_params  # noqa: E402
 from fansim import fan_bem  # noqa: E402

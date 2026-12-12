@@ -23,8 +23,15 @@ class _Any(types.ModuleType):
         return iter(())
 
 
+# Stub only when the real library cannot be imported. A process-wide stand-in
+# for trimesh makes a later straightener mesh test see an empty bounds tuple.
 for _m in ("cadquery", "OCP", "trimesh", "pyvista", "vtk", "manifold3d", "networkx"):
-    sys.modules.setdefault(_m, _Any(_m))
+    if _m in sys.modules:
+        continue
+    try:
+        __import__(_m)
+    except Exception:
+        sys.modules[_m] = _Any(_m)
 
 from fansim.geometry.config import load_blade_params  # noqa: E402
 from fansim.manufacturability.angle_check import (  # noqa: E402
