@@ -58,7 +58,7 @@ R2.5a–c Volute vs EPJ). What ships validated: the axial Fan tab (M0, M1) and t
 - **R4.1 Clean-clone install and test on Linux.** Lane: Cursor / grok. Status: `ready` (re-verify from current release export after Phase 1 & Phase 2 merges — Epic #169 P3.2).
   - Previous check (2026-11-26): `scripts/export_release.py` (1314/2738 files), `uv sync --extra dev`, `fansim-cockpit --help`, 26/26 core tests, HTTP 200 headless cockpit start.
 - **R4.2 Windows install and one Assess.** Lane: Kimball (Cursor/Claude on standby). CPU: night for Assess. Status: `needs Kimball`.
-- **R4.3 Release notes v0.1.0 refresh.** Lane: Cursor drafts, Claude checks claims. Status: `ready` (initial draft landed `0b9c792` PR #108; refresh for `CFD_VERSION=7`, FW-H, perf, and Epic #169 P1A–P1D math fixes — Epic #169 P3.1).
+- **R4.3 Release notes v0.1.0 refresh.** Lane: Cursor drafts, Claude checks claims. Status: `done (this PR)` (initial draft landed `0b9c792` PR #108; refreshed for Epic #169 P1A–P1D, Campbell vibration gate, 43-unit ledger, and Unreleased CHANGELOG — Epic #169 P3.1).
   - Sync `docs/release/RELEASE_NOTES_v0.1.0.md`, `docs/VALIDATION.md`, `docs/validation/scoreboard.md`, and `CHANGELOG.md` (`## Unreleased` until R4.4 tags `v0.1.0`).
 - **R4.4 Tag, publish and create the GitHub release from the export.** Lane: Kimball. Status: `blocked (W1, R4.1–R4.3)`.
 
