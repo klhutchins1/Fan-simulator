@@ -36,7 +36,13 @@ shut-off.
 
 That is a **range from one unit in one lab**, not a replacement datasheet. The report's own
 expanded airflow uncertainty is U(Q) = 2·√[(1.8200)² + (0.0123176·Q)²] CFM (k=2), about **±3.9 CFM**
-at 52.6 CFM, plus ±0.67 Pa static. Mid-curve points barely move under the same rescale, so
+at 52.6 CFM, plus ±0.67 Pa static (0–20 mmAq only). The header "±1.23176 % of reading" contradicts
+that formula (1.23 % of 25 CFM is 0.31, not the worked example ±3.69); use the formula. Propagating
+U(56.11) with rpm treated as exact gives **±3.65 CFM** and a rounded band **49.0–56.3 CFM**.
+Evaluating the formula at 52.64 itself is slightly wider (**±3.86 CFM**, 48.77–56.50). Helper:
+`validation.cybenetics_uncertainty` (opt-in; default Noctua ±10 % / ±5 Pa gates unchanged).
+Lab-only, 50.8 and 51.0 CFM are inside either bar; 48.0, 48.4 and the close-ref 59.8 are outside.
+Do not combine this with lead 63's ±1.13 CFM (old thin-wall ladder). Mid-curve points barely move under the same rescale, so
 mid-curve comparisons already in this tree still stand. The report cover lists a max speed of 2134 rpm;
 the 100 % table's free-air point is 2132 rpm.
 

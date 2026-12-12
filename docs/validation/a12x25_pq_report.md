@@ -117,6 +117,8 @@ of that −3 to −9 % sits inside one-lab uncertainty. The close-ref STL 59.8 C
 vs Noctua and would be **+14 % vs 52.6 CFM** — do not collapse both CFD figures into one headline.
 This is a range, not a new official target. The PDF and its table are not stored in the tree.
 
+**Lab k=2 band, opt-in check (lead 88):** propagating Section G's U(Q) through the fan-law scale (rpm assumed exact) gives **±3.65 CFM**, rounded band **49.0–56.3 CFM**. Evaluating U at 52.64 itself is ±3.86 CFM (48.77–56.50). Inside-the-band check (lab-only; helper `validation.cybenetics_uncertainty.inside_flow_band`): Richardson **50.8** and upper-band **51.0** are inside; lower-band **48.0** and fine-grid **48.4** are just outside; close-ref STL **59.8** is outside this lab band and stays the Noctua-60.1 comparison. BEM mid-curve +22 % / +33 % vs the already-cited ~31.5 CFM point remain outside U ≈ 3.72 CFM. Do not RSS lead 63's ±1.13 CFM. RSS with the wall-resolved GCI_fine 6.2 % (≈ 3.00 CFM on 48.4) pulls 48.0 / 48.4 inside the combined bar. Default gates are unchanged.
+
 **Campaign artifacts (local, not in git):**
 - Phase 3.2 P–Q (~1.0 mm tip): `runs/validate_a12x25_phase3/` → [a12x25_phase3_validation_summary.json](a12x25_phase3_validation_summary.json)
 - Mesh ladder + tip A/B: `runs/validate_a12x25_mesh_tip/` → [a12x25_mesh_tip_validation_summary.json](a12x25_mesh_tip_validation_summary.json)

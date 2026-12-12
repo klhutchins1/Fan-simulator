@@ -8,7 +8,7 @@
 
 | id | size | rpm | geometry | curve data | pressure | licence / MIT | BEM error (euler / axial_force) |
 |---|---|---|---|---|---|---|---|
-| nf-a12x25 | 120 mm frame, 109 mm rotor | 2000 | full, **derived** (repo Stock recipe fitted to user STL) | 2 endpoints (Noctua) + Cybenetics 8-pt table cited only (`terms_unclear`) | static | Noctua numbers cited. STL origin and licence unknown, so ask before MIT release | free air −3.1 % / −0.3 %; shutoff +75 % / −4 %; mid-curve (vs Cybenetics 31.5 CFM, derived) +22 % / +33 % |
+| nf-a12x25 | 120 mm frame, 109 mm rotor | 2000 | full, **derived** (repo Stock recipe fitted to user STL) | 2 endpoints (Noctua) + Cybenetics 8-pt table cited only (individual-only reuse clause; table not stored) | static | Noctua numbers cited. STL origin and licence unknown, so ask before MIT release | free air −3.1 % / −0.3 %; shutoff +75 % / −4 %; mid-curve (vs Cybenetics 31.5 CFM, derived) +22 % / +33 % |
 | lt120 | 120 mm rotor | 2000 | full, published table (stagger reference assumed) | 5 measured points (Lin & Tsai, digitised from CC BY re-plot, vector) | static | CC BY 4.0, MIT-OK with citation | no free-air point (last point 84 CFM: −26 % / −22 %); mid-curve 40 CFM −5 % / +35 %; near shutoff (8 CFM) −18 % / −22 % |
 | nv150 | 150 mm rotor | 3500 | full, published table (circular-arc plates) | 16 measured points + η (raster digitised) | total | **CC BY-NC-ND 4.0, NOT MIT-cleared** | no free-air point (last point −7 % / −7 %); mid-curve (0.039 m³/s) −29 % / −27 %; lowest flow −31 % / −13 % |
 | delta-afb0412hhb | 40 mm | 8300 | curve_only | 2 endpoints | static | datasheet, numbers cited | n/a |
@@ -21,6 +21,8 @@ How the errors are defined:
 - Errors are (BEM − measured) / measured, comparing static to static and total to total, with BEM interpolated to the measured flow.
 - "Mid-curve" is the measured point nearest half of the largest measured flow.
 - Free-air error is only given where the source has a zero-pressure point.
+
+Licence status for the Cybenetics NF-A12x25 table (lead 88, 2026-12-06): the English 25FN4A report now prints a reuse clause (credit Cybenetics + link the original report) limited to "any individual". That is not a clear enough grant to put the 8-point table in this MIT tree, so the table stays citation-only. Derived summary figures (52.64 CFM at 2000 rpm, U(Q) formula) may be quoted with the credit and link. See `nf-a12x25/source.md`.
 
 ## What it says, in plain words
 - **Free air is the strong point.** On the one fan with a true free-air number (NF-A12x25), both models land within 3 %.
