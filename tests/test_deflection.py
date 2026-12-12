@@ -100,9 +100,10 @@ def test_stock_blade_flags_beam_regime_warn():
     assert r.beam_regime_ok is False
     assert "WARN beam regime" in r.reason
     fr = flutter_report(stock)
-    assert fr.ok  # margin still clears 1.2× BPF
+    assert fr.ok  # Stock clears the Campbell gate (lead 76); 12x may be a watch
     assert fr.beam_regime_ok is False
-    assert "WARN beam regime" in fr.reason
+    # Campbell watch reason takes precedence over the beam-regime WARN text; the flag is the stamp.
+    assert fr.campbell_watch or "WARN beam regime" in fr.reason
 
 
 def test_slender_beam_regime_ok():

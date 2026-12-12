@@ -102,8 +102,10 @@ def test_swirl_iteration_converges_up_to_free_delivery(v2, v1):
 def test_constants_single_source():
     assert FB.CFM_PER_M3S is M.CFM_PER_M3S
     assert FB.RHO_AIR is air.RHO_AMCA and FB.RHO_AIR == M.RHO_AIR
-    assert FB.MU_AIR is air.MU_AIR
+    # Dynamic viscosity lives only in physics.air; fan_bem consumes NU_AIR (#48 / lead patches).
+    assert not hasattr(FB, "MU_AIR")
     assert FB.NU_AIR is air.NU_AIR
+    assert air.NU_AIR == air.MU_AIR / air.RHO_AMCA
 
 
 # ------------------------------------------------------------------ validation (Stock, complete-setup CFD)

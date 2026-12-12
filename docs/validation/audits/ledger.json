@@ -1,5 +1,11 @@
 {
   "units": {
+    "acoustics.annoyance": {
+      "date": "2026-12-11",
+      "fingerprint": "9e4178009f791618",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
     "acoustics.curle_dipole": {
       "date": "2026-11-28",
       "fingerprint": "d7d293cf32de0683",
@@ -60,6 +66,12 @@
       "report": "docs/validation/audits/2026-11-27-cfd-amca-static-v7-86-prereg.md",
       "verdict": "PASS"
     },
+    "cfd.clocking": {
+      "date": "2026-12-11",
+      "fingerprint": "e831572dd3ed0598",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
     "cfd.duct_area": {
       "date": "2026-11-26",
       "fingerprint": "9fd31007e465aedc",
@@ -97,15 +109,15 @@
       "verdict": "PASS"
     },
     "fan.bem_prescreen": {
-      "date": "2026-11-28",
-      "fingerprint": "e7426d38971e40b1",
-      "report": "docs/validation/audits/2026-11-28-prop-bemt-p1b-decoupled-prereg.md",
+      "date": "2026-12-11",
+      "fingerprint": "30c5266b0b0c10a2",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "geometry.stock_handedness": {
-      "date": "2026-11-28",
-      "fingerprint": "7c7ca178d33fc222",
-      "report": "docs/validation/audits/2026-11-28-geometry-math-p1a-116-117-prereg.md",
+      "date": "2026-12-11",
+      "fingerprint": "da95de955ddc274b",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "optimize.reject_dead_designs": {
@@ -115,15 +127,21 @@
       "verdict": "PASS"
     },
     "optimize.search_space_handedness": {
-      "date": "2026-11-26",
-      "fingerprint": "ccdc84accfe29969",
-      "report": "docs/validation/audits/2026-11-26-search-space-bounds-127-prereg.md",
+      "date": "2026-12-11",
+      "fingerprint": "f6b3a53fa88f367b",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "physics.air_properties": {
-      "date": "2026-11-28",
-      "fingerprint": "e393fd0824c2dc28",
-      "report": "docs/validation/audits/2026-11-28-prop-bemt-p1b-decoupled-prereg.md",
+      "date": "2026-12-11",
+      "fingerprint": "1b61f99707367d7e",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
+    "physics.re_friction": {
+      "date": "2026-12-11",
+      "fingerprint": "a59c705a04db645f",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "physics.regime": {
@@ -181,27 +199,33 @@
       "verdict": "PASS"
     },
     "structural.balance": {
-      "date": "2026-11-27",
-      "fingerprint": "9dbc8f79b9d0e0ba",
-      "report": "docs/review/2026-11-26-rv3-structural-acoustics.md",
+      "date": "2026-12-11",
+      "fingerprint": "423f061754bb2ca7",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "structural.centrifugal": {
-      "date": "2026-11-27",
-      "fingerprint": "45a486f171ce24ed",
-      "report": "docs/review/2026-11-26-rv3-structural-acoustics.md",
+      "date": "2026-12-11",
+      "fingerprint": "1a317a0c801359ba",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "structural.deflection": {
-      "date": "2026-11-27",
-      "fingerprint": "fc7b524e39916244",
-      "report": "docs/review/2026-11-26-rv3-structural-acoustics.md",
+      "date": "2026-12-11",
+      "fingerprint": "2320421745c00351",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     },
     "structural.flutter": {
-      "date": "2026-11-27",
-      "fingerprint": "ad7985fe539bde0d",
-      "report": "docs/review/2026-11-26-rv3-structural-acoustics.md",
+      "date": "2026-12-11",
+      "fingerprint": "5a8d46ccda920494",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
+      "verdict": "PASS"
+    },
+    "structural.tip_gap_ring": {
+      "date": "2026-12-11",
+      "fingerprint": "daf7ac1a0cea82ba",
+      "report": "docs/validation/audits/2026-12-11-master-audit-heal.md",
       "verdict": "PASS"
     }
   }
