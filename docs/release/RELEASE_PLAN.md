@@ -55,7 +55,7 @@ R2.5a–c Volute vs EPJ). What ships validated: the axial Fan tab (M0, M1) and t
 
 ### M4: Release candidate
 
-- **R4.1 Clean-clone install and test on Linux.** Lane: Cursor / grok. Status: `done (this PR)` (Epic #169 P3.2).
+- **R4.1 Clean-clone install and test on Linux.** Lane: Cursor / grok. Status: `done f99b214` (Epic #169 P3.2).
   - 2026-12-11 re-verify on `748da2d`: export 1597/1724, `uv sync --extra dev`, `fansim-cockpit --help`, 62 passed / 2 skipped core subset, HTTP 200 (`curl -L`), `PROVEN=43`. Log: `docs/validation/audits/2026-12-11-r41-linux-clean-clone.md`.
   - Previous check (2026-11-26): `scripts/export_release.py` (1314/2738 files), `uv sync --extra dev`, `fansim-cockpit --help`, 26/26 core tests, HTTP 200 headless cockpit start.
 - **R4.2 Windows install and one Assess.** Lane: Kimball (Cursor/Claude on standby). CPU: night for Assess. Status: `needs Kimball`.
