@@ -146,6 +146,9 @@ def search(params, measure):
         history.append({"build": i, "worst": None if err == float("inf") else round(err, 4),
                         "errors": {f"{k:.2f}": [round(a, 4), round(b, 4)] for k, (a, b) in errors.items()}})
         print(f"build {i} worst {err:.3f} pass {edges_pass(errors)}", flush=True)
+        if not np.isfinite(err):
+            print("a cut found no blade; not stepping", flush=True)
+            return params, (built, ref, errors), history
         if kept_err is not None and err > kept_err + 1e-9:
             print("worse than the kept build; discarding", flush=True)
             return kept, kept_rows, history

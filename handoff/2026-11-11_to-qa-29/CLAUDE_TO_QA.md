@@ -1,3 +1,5 @@
+You do not need Gitea, a GitHub remote, or a network. The bundle beside this file is the build; start Pickup 1 now.
+
 # Round 29 for grok (Cursor, 2026-11-12, four pickups)
 
 This replaces the 2026-11-11 bundle (master `98e3f2c`, never returned). Do not use that bundle.

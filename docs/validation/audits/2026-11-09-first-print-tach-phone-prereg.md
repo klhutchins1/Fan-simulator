@@ -92,10 +92,11 @@ baseline.
 
 | check | A | B | result |
 |---|---|---|---|
-| T1 fit | n/a | | |
+| T1 fit | n/a | **does not seat.** Grip-pad ID **36.21 mm** (H7MQ8). Motor hub **about 38 mm** (Kimball, 2026-11-11). E0MWW extra, same motor: grip-pad ID **36.73 mm**, also will not go on | **FAIL**, mount finding. Prints match their STLs (H7MQ8 tight spots 36.05 mm in the file). Reference impeller STL is looser: tightest 36.73 mm, typical opening 37.5 mm. Model on master still targets a 37.25 mm boss, then pads come back in to 36.55 mm. Coupon `hub_fit_37.25mm_20261111-215225` (pad tips 37.25 mm, branch `hub-opening-3725`) **fits better** than H7MQ8 and E0MWW (Kimball, 2026-11-12). Kimball will sand those two prints so they go on. Not a T1 pass: the coupon is a 6 mm ring, not a seated impeller |
 | T2 weight (g) | n/a | measured **27.41** / Preview **13.9** (PETG, 40% infill) | **record only** — printed PLA+ 0.6 mm nozzle, not the sheet settings. CAD×40% undercounts walls (same as E0MWW). Volume 27.4 cm³ → 27.41 g is ~1.00 g/cm³ (~80 % of solid PLA+) |
+| recorded only: article A mass (g) | **43.28** glass-filled original stock fan (Kimball, 2026-11-11) | | not a T2 input. T2 still compares B with Preview. Different material, so 27.41 / 43.28 is not a pass or a fail |
 | T3 ID read | n/a | code **H7MQ8**; too small, hard to read at arm's length | **FAIL** → QA-80 / board P6 (enlarge glyphs; hub-face coupon) |
 | T4 tach / phone rpm | ___ / ___ | ___ / ___ | |
-| T5 rpm at 12 V | | | ratio ___ |
+| T5 rpm at 12 V | tach average **12,500** as displayed (Kimball, 2026-11-11). Not the shaft speed until one blade is marked | | ratio ___ |
 | T6 fill times (s) | | | B/A ___ |
 | recorded only: level B − A (dB), tone above noise (dB) | | | |

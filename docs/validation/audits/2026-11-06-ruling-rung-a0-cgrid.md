@@ -78,3 +78,11 @@ Rungs C and D stay blocked until A0c is resolved. B2 (sectional) and the 2026-10
 
 Day CPU. The current runs take ≈ 100 s each, and the A0c grid is about 10–20× larger, so expect minutes per run. Never
 run it 4–9 PM.
+
+## Result (2026-11-13, recorded, not re-tuned)
+
+The gate grid was run once: NACA 0012, Re 6×10⁶, SST, Tu 0.1 %, α 0° first, 10 000 iterations requested. Case `runs/prop_section_a0c/kOmegaSST_a0.0` on master. Docker image `opencfd/openfoam-default:2406`.
+
+`checkMesh` failed one check. Volumes, face pyramids and skewness are OK. Max aspect ratio **1 848 543** (3 674 cells). Max non-orthogonality 70.2° (370 faces above 70°). `simpleFoam` reached time step 48 and died with a floating-point exception (exit 136). The coefficients had already left the physical range. Angles 5° and 10°, and the doubled grid, were not started.
+
+The lift and drag windows are not judged. Under the outcome written above, the gate was not met, so the propeller CFD ladder closes for v0.1.0. No further A0 round this release.

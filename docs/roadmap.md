@@ -2049,3 +2049,28 @@ noise — **do not re-optimize for tip shape.**
     - a cockpit flag when a design's loaded probe sits near its knee (where dΔP/dQ flattens).
   - Pre-register before any work. **[impact: med: the score's loaded airflow]** **[effort: med–high, CFD]**
 
+---
+
+## 30. Idle investigations (Kimball 2026-11-13)
+
+Side work only. Pick one up when no task on `docs/release/RELEASE_PLAN.md` is `ready` or `in progress`.
+They do not change what v0.1.0 has to prove. Notes and small day-CPU trials. No night job, no new
+geometry on a shipping tab, no optimizer restart, and no pre-registration written as if a result
+were about to be judged.
+
+The release checks (published comparisons, or an experimental label) stay on the release plan.
+"More verified data" for the release is those checks, not this list.
+
+- [ ] **30.1 Simpler Simple mode.** What a newcomer needs on the first screen, past the honesty
+  labels already queued (loaded-fan row, flutter, structure). A layout note, not a new feature.
+- [ ] **30.2 Faster Assess.** What would make one Assess finish inside a day window. Mesh settings
+  and pass/fail tolerances stay as registered.
+- [ ] **30.3 Shapes past the current sliders.** Bio-inspired and counterintuitive geometry, as
+  sketches and a short "why it might matter" note. Tip-round, tubercles, serrations and dimples
+  were tested null on flow and on noise (see Recently shipped); do not re-optimize those.
+- [ ] **30.4 Extra papers and measured sets.** A list of sources not already in
+  `docs/bibliography.md`, each with what number it could check. A source becomes a check only
+  through a pre-registration on the release plan.
+- [ ] **30.5 Another way to optimize.** How an outside model might search, written up and not
+  wired in. NeuralFoil stays Expert-only. The surrogate-guided switch stays off.
+

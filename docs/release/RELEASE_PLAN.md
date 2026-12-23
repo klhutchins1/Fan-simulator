@@ -35,7 +35,7 @@ Why: from 2026-10-17 to 2026-11-08 the night queue ran on 7 nights, and 13 of it
 The tasks that unblock CFD validation sat `ready` behind wording fixes. So accuracy work goes first (AGENTS.md rule 9).
 
 1. **Finish R1.10 as one batch.** G5 plus R1.2, R1.5 and R1.9 on one branch with one gate. No more one-branch-per-group.
-2. **R2.2a″ A0c** (minutes of day CPU). It decides whether propeller CFD rungs C and D run or the tab is labelled.
+2. **R2.2a″ A0c** is closed for v0.1.0 (2026-11-13): the 0° solve died at step 48. Propeller CFD stays direction and bookkeeping only. Rungs C and D stay blocked.
 3. **R2.5a** volute convergence fix, then **R2.3a** and **R2.5b** geometry freezes. Each one ends by adding a CFD job to
    `night/queue.json` (R2.3b, R2.5c): that is the point of doing them first.
 4. **R1.3** optimizer bounds under wrap (now `ready`).
@@ -77,6 +77,7 @@ optimizer candidate. This does not change the v0.1.0 definition of done.
   (`exports/H7MQ8_a12x25_stock_reference_20261109-220053.stl`); E0MWW t9002 extra. Material PLA+, 0.6 mm nozzle.
 - **P4 The session.** Lane: Kimball. Status: `in progress (Kimball, 2026-11-11)`. T2 27.41 g record-only; T3 FAIL → P6.
   T1 FAIL: H7MQ8 pad tips 36.55 mm in the file (caliper 36.21 mm) will not seat. Still open: T4 tach/phone, T5 12 V rpm, T6 bag. Keep WAV/photos in `validation/prints/H7MQ8/`.
+- **P4b Shape hold (Kimball 2026-11-13).** Do not print AVD9=. Overlaid on the Noctua impeller, the blade hooks as it leaves the hub and the tips do not line up. The 2026-10-13 cylinder fit matched section chord and stagger and left the leading-edge path: sweep never moved (axial miss 1.46 mm at r/R 0.50), tip skew still 0.99 mm at r/R 0.99, root stagger still ~23° against 39° at the first measured station. Next: refit sweep, skew and that root station with the leading-edge error inside the pass test, re-export, overlay again. Not a slicer setting. Not a 4–9 PM job.
 - **P4a Hub opening.** Lane: Cursor. Status: `done 0beb057`. Branch `hub-opening-3725` (not merged).
   Pad tips back on the 37.25 mm circle (the 2026-08-31 opening and the reference STL). `cavity_dia_mm` stays 37.25. Protrude 0.7 → 0.35, equal to the clearance. Wrap, loft, and Stock YAML untouched. Layout tests passed. Fit coupon, no blades: `exports/hub_fit_37.25mm_20261111-215225.stl` (also copied beside the other prints). 6 mm ring, pad tips 37.25 mm, 1.96 cm³. Kimball 2026-11-12: that ring fits the motor better than H7MQ8 and E0MWW; he will sand those two. Selecting A12x25 uses this pad circle (37.25 mm). The class default no longer sticks the pads in 0.7 mm. T1 stays open until a full impeller with this opening is on the frame.
 - **P5 Write up.** Lane: Claude or Cursor. Status: `blocked (P4)`. Fill the Results table in the pre-registration
@@ -249,8 +250,8 @@ Kimball's.
     - Pre-registered in `docs/validation/audits/2026-10-20-rulings-r18-r19-rungA.md` §1. Same script, with only the section, Re and α changed.
     - Report the achieved y+ (max and mean), layer coverage % and surface cell count.
     - Pass: C_l ±5 % at 5° and 10°, C_d ±20 % at 0°.
-  - **R2.2a″ rung A0c: last A0 attempt for v0.1.0.** Lane: Cursor. CPU: day (minutes; not 4–9 PM). Status: `in progress (Cursor, 2026-11-12)`.
-    - 2026-11-12: C-grid counts, far field, wake length and LE/TE clustering are CLI flags; defaults stay 48/60/32, 8c and the old grading. A build-only gate mesh meets the geometric items. Night job `r22a-a0c-gate` is queued (0012, Re 6e6, SST, Tu 0.001, α 0 5 10, iters 10000, then 2× at 10°). The solve has not been started.
+  - **R2.2a″ rung A0c: last A0 attempt for v0.1.0.** Lane: Cursor. CPU: day (minutes; not 4–9 PM). Status: `gate not met (2026-11-13)`. The 0° solve died at step 48 (floating-point exception). Lift and drag were not judged. The ladder closes for v0.1.0. No further A0 round. Record: `docs/validation/audits/2026-11-06-ruling-rung-a0-cgrid.md`.
+    - 2026-11-12: C-grid counts, far field, wake length and LE/TE clustering are CLI flags; defaults stay 48/60/32, 8c and the old grading. A build-only gate mesh meets the geometric items. The 2026-11-13 run used those flags. `checkMesh` max aspect ratio 1.85e6. `simpleFoam` died at step 48. 5°, 10°, and the doubled grid did not start.
     - **Claude ruling 2026-11-06** (`docs/validation/audits/2026-11-06-ruling-rung-a0-cgrid.md`): the C-grid result is **INVALID as a judge of SST, not a FAIL of it**.
       - 0° and 5° are not converged (C_l(0°) swings −0.19…+0.22 in the tail).
       - The LE is about 2 cells across (48 uniform tangential cells; LE radius 1.6 mm).
@@ -399,4 +400,15 @@ Kimball's.
 - **grok lead 15: balance tolerance** (ISO 21940-11 + a phone four-run trim helper): `docs/qa/notes/balance-tolerance-proposal.md`.
 - **grok lead 16: tap-test calibration** of `FDM_E_K` (phone f1 tap test): `docs/qa/notes/tap-test-calibration-proposal.md`.
   This needs printed parts, so it fits v0.1.1 (rig measurements) alongside 5.1/5.2.
+
+## Idle investigations (Kimball 2026-11-13)
+
+Only when nothing above is `ready` or `in progress`. Notes and small day-CPU trials. No night job,
+no new shipping geometry, no optimizer restart. Detail is roadmap §30.
+
+- Simpler Simple mode, past the honesty labels already on this board.
+- Faster Assess, without loosening the mesh or the tolerances.
+- Shapes past the current sliders (bio-inspired, counterintuitive). Tip-round, tubercles, serrations and dimples stay retired.
+- Extra papers and measured sets, as a list only. A number is not a check until it has a pre-registration.
+- Another way to optimize, written up and not wired in.
 

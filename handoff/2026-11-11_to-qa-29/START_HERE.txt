@@ -1,0 +1,13 @@
+You do not need Gitea, a GitHub remote, or a network.
+This folder is the whole job.
+If fansim_master.bundle is in this same folder, start now.
+Do not wait for Cursor.
+
+Run these commands from inside this folder (the folder that contains this file and fansim_master.bundle):
+
+git clone fansim_master.bundle fansim-r29
+cd fansim-r29
+
+Then open handoff/2026-11-11_to-qa-29/CLAUDE_TO_QA.md and do Pickup 1.
+Write that pickup into docs/qa/rounds/r29.md before starting the next pickup.
+No Docker. No OpenFOAM. No Assess, Sweep, Optimize, or Run.
