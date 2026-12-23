@@ -1,0 +1,62 @@
+{
+  "prereg": "e08154f072179b654906d071bd5b631bdd48073e",
+  "branch": "prereg/research-leads31-33",
+  "master": "eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2",
+  "lead31": {
+    "occt_fuse_s": 27.07,
+    "parts_build_s": 13.29,
+    "occt_tessellate_s": 2.64,
+    "parts_tessellate_s": 1.86,
+    "manifold_union_s": 0.209,
+    "occt_volume_mm3": 42959.48027156572,
+    "manifold_volume_mm3": 42941.94285956605,
+    "volume_rel_err": 0.00040823147507392465,
+    "both_watertight": true,
+    "sampled_max_mm": 0.02587802076721082,
+    "sampled_p95_mm": 0.00674592483583345,
+    "printid_occt_s": 311.38,
+    "printid_manifold_s": 0.21981470200262265,
+    "printid_manifold_watertight": false,
+    "printid_delta_vol_mm3": 10.321642894894467,
+    "manifold3d_version": "3.5.4"
+  },
+  "lead32": {
+    "n_rings": 5,
+    "protrusions_mm": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "squeeze_mm": [
+      0.15,
+      0.25,
+      0.35,
+      0.45,
+      0.55
+    ],
+    "ring_height_mm": 8.0,
+    "plate_volume_mm3": 21134.863388388356,
+    "plate_watertight": true,
+    "layout_match": true,
+    "ref_layout": [
+      18.975,
+      19.475,
+      1.2
+    ],
+    "US20090246043A1": "Abandoned 2012-04-05 STCB failure to respond to an office action"
+  },
+  "lead33": {
+    "kiri_license": "MIT",
+    "node": ">=22",
+    "direct_npm_deps": 34,
+    "direct_unpacked_kb": 91000.6,
+    "planegcs_license": "LGPL-2.0-or-later",
+    "dropout_pass": true,
+    "thin_te_dropout_layers": 50,
+    "sliver_dropout_layers": 15,
+    "thick_dropout_layers": 0,
+    "extra_eaten_mm_te": 1.097
+  }
+}

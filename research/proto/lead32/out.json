@@ -1,0 +1,117 @@
+{
+  "mount": {
+    "cavity_dia_mm": 37.25,
+    "cavity_depth_mm": 13.0,
+    "rear_bore_dia_mm": 20.0,
+    "shaft_dia_mm": 3.0,
+    "min_wall_mm": 1.2,
+    "min_hub_height_mm": 15.0,
+    "grip_count": 20,
+    "grip_dia_mm": 2.4,
+    "grip_clearance_mm": 0.35,
+    "grip_protrude_mm": 0.7
+  },
+  "hub_r_mm": 22.0,
+  "n_rings": 5,
+  "protrusions_mm": [
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9
+  ],
+  "ring_height_mm": 8.0,
+  "rings": [
+    {
+      "grip_protrude_mm": 0.5,
+      "squeeze_mm": 0.15,
+      "cavity_dia_cut_mm": 37.95,
+      "layout_cav_r_rcenter_gripr": [
+        18.975,
+        19.675,
+        1.2
+      ],
+      "fits": true,
+      "msg": "cup cavity 37 mm x 7 mm deep + 20 mm center bore + 20\u00d7\u00d82.4 mm grip pads (+0.50 mm into cup, +0.35 mm radial clearance)",
+      "watertight": true,
+      "volume_mm3": 4170.844666601038,
+      "height_mm": 8.0,
+      "n_faces": 2264
+    },
+    {
+      "grip_protrude_mm": 0.6,
+      "squeeze_mm": 0.25,
+      "cavity_dia_cut_mm": 37.95,
+      "layout_cav_r_rcenter_gripr": [
+        18.975,
+        19.575,
+        1.2
+      ],
+      "fits": true,
+      "msg": "cup cavity 37 mm x 7 mm deep + 20 mm center bore + 20\u00d7\u00d82.4 mm grip pads (+0.60 mm into cup, +0.35 mm radial clearance)",
+      "watertight": true,
+      "volume_mm3": 4197.352415755179,
+      "height_mm": 8.0,
+      "n_faces": 2424
+    },
+    {
+      "grip_protrude_mm": 0.7,
+      "squeeze_mm": 0.35,
+      "cavity_dia_cut_mm": 37.95,
+      "layout_cav_r_rcenter_gripr": [
+        18.975,
+        19.475,
+        1.2
+      ],
+      "fits": true,
+      "msg": "cup cavity 37 mm x 7 mm deep + 20 mm center bore + 20\u00d7\u00d82.4 mm grip pads (+0.70 mm into cup, +0.35 mm radial clearance)",
+      "watertight": true,
+      "volume_mm3": 4225.582811087358,
+      "height_mm": 8.0,
+      "n_faces": 2584
+    },
+    {
+      "grip_protrude_mm": 0.8,
+      "squeeze_mm": 0.45,
+      "cavity_dia_cut_mm": 37.95,
+      "layout_cav_r_rcenter_gripr": [
+        18.975,
+        19.375,
+        1.2
+      ],
+      "fits": true,
+      "msg": "cup cavity 37 mm x 7 mm deep + 20 mm center bore + 20\u00d7\u00d82.4 mm grip pads (+0.80 mm into cup, +0.35 mm radial clearance)",
+      "watertight": true,
+      "volume_mm3": 4255.20016207063,
+      "height_mm": 8.0,
+      "n_faces": 2744
+    },
+    {
+      "grip_protrude_mm": 0.9,
+      "squeeze_mm": 0.55,
+      "cavity_dia_cut_mm": 37.95,
+      "layout_cav_r_rcenter_gripr": [
+        18.975,
+        19.275000000000002,
+        1.2
+      ],
+      "fits": true,
+      "msg": "cup cavity 37 mm x 7 mm deep + 20 mm center bore + 20\u00d7\u00d82.4 mm grip pads (+0.90 mm into cup, +0.35 mm radial clearance)",
+      "watertight": true,
+      "volume_mm3": 4285.883332874157,
+      "height_mm": 8.0,
+      "n_faces": 2824
+    }
+  ],
+  "plate_stl": "/workspace/fansim/research/proto/lead32/fit_coupon.stl",
+  "plate_watertight": true,
+  "plate_volume_mm3": 21134.863388388356,
+  "reuses_MotorMount_and_carve_motor_mount": true,
+  "layout_matches_full_cup_at_default_protrude": true,
+  "ref_layout": [
+    18.975,
+    19.475,
+    1.2
+  ],
+  "ref_msg": "cup cavity 37 mm x 13 mm deep + 20 mm center bore + 20\u00d7\u00d82.4 mm grip pads (+0.70 mm into cup, +0.35 mm radial clearance)"
+}

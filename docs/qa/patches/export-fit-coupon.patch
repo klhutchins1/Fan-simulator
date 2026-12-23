@@ -1,0 +1,99 @@
+diff --git a/fansim/manufacturability/print_export.py b/fansim/manufacturability/print_export.py
+index 53b1a88..5e4cc95 100644
+--- a/fansim/manufacturability/print_export.py
++++ b/fansim/manufacturability/print_export.py
+@@ -451,3 +451,57 @@ def print_readme(name: str, params: BladeParams, material: str, report: Watertig
+     L += ["", "*Print at your own risk — printed blades are a relative-comparison baseline, not a "
+           "Noctua replacement. Tip clearance and balance matter; spin up gently the first time.*"]
+     return "\n".join(L)
++
++def export_fit_coupon(
++    mount,
++    out_stl: str | Path,
++    *,
++    protrusions: tuple[float, ...] = (0.50, 0.60, 0.70, 0.80, 0.90),
++    ring_height_mm: float = 8.0,
++    pitch_mm: float = 50.0,
++    hub_radius_mm: float | None = None,
++    tolerance: float = 0.05,
++    angular_tolerance: float = 0.2,
++) -> Path:
++    """Export short hub rings at several grip-pad protrusions (QA lead #32).
++
++    Reuses ``MotorMount`` + ``carve_motor_mount`` so the cup, bore and pad
++    family match the full impeller; only axial length and ``grip_protrude_mm``
++    change. Default protrusions 0.50–0.90 mm bracket today's 0.70 mm
++    (0.35 mm squeeze at 0.35 mm clearance). Added export — default
++    ``export_print_ready`` is unchanged.
++    """
++    from dataclasses import replace
++
++    from fansim.fan_spec import mount_min_hub_radius
++
++    out_stl = Path(out_stl)
++    if hub_radius_mm is None:
++        try:
++            from fansim.fan_spec import get_fan_spec
++
++            need = mount_min_hub_radius(get_fan_spec("a12x25"))
++        except Exception:  # noqa: BLE001
++            need = None
++        hub_r = max(float(need or 0.0) + 0.2, 22.0)
++    else:
++        hub_r = float(hub_radius_mm)
++    wall = float(getattr(mount, "min_wall_mm", 1.2) or 1.2)
++    solids = []
++    for i, prot in enumerate(protrusions):
++        short_depth = min(float(mount.cavity_depth_mm), float(ring_height_mm) - wall)
++        m = replace(mount, grip_protrude_mm=float(prot), cavity_depth_mm=short_depth)
++        ring = cq.Workplane("XY").circle(hub_r).extrude(float(ring_height_mm))
++        carved, fits, msg = carve_motor_mount(ring, m, hub_r)
++        if not fits:
++            raise ValueError(msg)
++        x = (i - (len(protrusions) - 1) / 2.0) * float(pitch_mm)
++        solids.append(carved.val().translate((x, 0, 0)))
++    fused = solids[0]
++    for s in solids[1:]:
++        fused = fused.fuse(s)
++    return export_stl(
++        cq.Workplane(obj=fused), out_stl,
++        tolerance=tolerance, angular_tolerance=angular_tolerance,
++    )
++
+diff --git a/tests/test_fit_coupon.py b/tests/test_fit_coupon.py
+new file mode 100644
+index 0000000..2897839
+--- /dev/null
++++ b/tests/test_fit_coupon.py
+@@ -0,0 +1,31 @@
++"""Fit-coupon export (QA lead #32). Reuses MotorMount + carve_motor_mount."""
++from __future__ import annotations
++
++from dataclasses import replace
++
++import trimesh
++
++from fansim.fan_spec import MotorMount, get_fan_spec, mount_grip_pad_layout
++from fansim.manufacturability.print_export import export_fit_coupon
++
++
++def test_export_fit_coupon_matches_cup_layout(tmp_path):
++    mount = get_fan_spec("a12x25").motor_mount
++    assert mount is not None
++    path = export_fit_coupon(
++        mount, tmp_path / "coupon.stl",
++        protrusions=(0.50, 0.70, 0.90),  # 3 rings, still brackets 0.35 mm squeeze
++        ring_height_mm=8.0,
++    )
++    mesh = trimesh.load(str(path), force="mesh", process=True)
++    assert mesh.is_watertight or mesh.is_volume
++    assert mesh.volume > 0
++    # default mid protrusion layout equals the full-cup MotorMount layout
++    mid = replace(mount, grip_protrude_mm=0.70)
++    assert mount_grip_pad_layout(mid) == mount_grip_pad_layout(mount)
++    cav_r, r_center, grip_r = mount_grip_pad_layout(mount)
++    assert abs(cav_r - 18.975) < 1e-6
++    assert abs(r_center - 19.475) < 1e-6
++    assert abs(grip_r - 1.2) < 1e-6
++    # rings are short, not the full 13 mm cup, but still have height
++    assert 7.0 <= mesh.extents[2] <= 9.0

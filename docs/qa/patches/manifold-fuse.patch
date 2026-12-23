@@ -1,0 +1,327 @@
+diff --git a/fansim/geometry/manifold_boolean.py b/fansim/geometry/manifold_boolean.py
+new file mode 100644
+index 0000000..4aeee8b
+--- /dev/null
++++ b/fansim/geometry/manifold_boolean.py
+@@ -0,0 +1,106 @@
++"""Optional Manifold mesh booleans for STL-only impeller fusion (QA lead #31).
++
++``fuse_engine="manifold"`` on ``export_print_ready`` unions tessellated
++``build_impeller_parts`` with `manifold3d` (Apache-2.0) instead of OCCT's
++B-rep ``fuse_impeller``. Default export is unchanged (OCCT). STEP stays on
++OCCT — there is no B-rep in this path, so ``also_step`` is skipped when the
++fuse engine is manifold.
++
++``manifold3d`` is an optional extra (not a required dep). ImportError is
++raised only when this path is requested and the package is missing.
++
++On Stock (master eeb0e2d, 2026-11-10): OCCT fuse 27.07 s vs manifold union
++0.209 s; volumes 42959.48 vs 42941.94 mm³ (rel err 0.041 %); both watertight
++after ``process=True``; sampled max distance 0.026 mm, p95 0.007 mm.
++"""
++from __future__ import annotations
++
++from typing import Iterable
++
++import numpy as np
++import trimesh
++
++
++def _require_manifold3d():
++    try:
++        import manifold3d as m3
++    except ImportError as exc:  # pragma: no cover
++        raise ImportError(
++            "fuse_engine='manifold' needs the optional package manifold3d "
++            "(Apache-2.0). Install it in the venv, or leave the default OCCT fuse."
++        ) from exc
++    return m3
++
++
++def cq_to_volume_mesh(shape, tolerance: float = 0.05, angular_tolerance: float = 0.2) -> trimesh.Trimesh:
++    """Tessellate a CadQuery solid/Workplane into a watertight volume mesh."""
++    import cadquery as cq
++
++    solid = shape.val() if hasattr(shape, "val") else shape
++    # CadQuery's tessellate angular arg is optional; 0.2 rad matches export_stl default.
++    try:
++        verts, faces = solid.tessellate(tolerance, angular_tolerance)
++    except TypeError:
++        verts, faces = solid.tessellate(tolerance)
++    vertices = np.array([[v.x, v.y, v.z] for v in verts], dtype=float)
++    faces_i = np.array(faces, dtype=np.int64)
++    mesh = trimesh.Trimesh(vertices=vertices, faces=faces_i, process=True)
++    if not mesh.is_volume:
++        trimesh.repair.fix_normals(mesh)
++    return mesh
++
++
++def _to_manifold(mesh: trimesh.Trimesh, m3):
++    v = np.asarray(mesh.vertices, dtype=np.float32)
++    f = np.asarray(mesh.faces, dtype=np.uint32)
++    return m3.Manifold(m3.Mesh(vert_properties=v, tri_verts=f))
++
++
++def _from_manifold(man, m3) -> trimesh.Trimesh:
++    raw = man.to_mesh()
++    mesh = trimesh.Trimesh(
++        vertices=np.asarray(raw.vert_properties[:, :3], dtype=float),
++        faces=np.asarray(raw.tri_verts, dtype=np.int64),
++        process=True,
++    )
++    if not mesh.is_volume:
++        trimesh.repair.fix_normals(mesh)
++    return mesh
++
++
++def union_meshes(meshes: Iterable[trimesh.Trimesh]) -> trimesh.Trimesh:
++    """Boolean union of volume meshes via native manifold3d (handles overlapping tools)."""
++    m3 = _require_manifold3d()
++    items = [m if m.is_volume else trimesh.Trimesh(m.vertices, m.faces, process=True) for m in meshes]
++    if not items:
++        raise ValueError("union_meshes needs at least one mesh")
++    if len(items) == 1:
++        return items[0]
++    man = m3.Manifold.batch_boolean([_to_manifold(m, m3) for m in items], m3.OpType.Add)
++    return _from_manifold(man, m3)
++
++
++def difference_meshes(base: trimesh.Trimesh, tools: Iterable[trimesh.Trimesh]) -> trimesh.Trimesh:
++    """Subtract ``tools`` from ``base`` via native manifold3d (union tools first)."""
++    m3 = _require_manifold3d()
++    tool_list = list(tools)
++    if not tool_list:
++        return base
++    cutter = union_meshes(tool_list)
++    man = m3.Manifold.batch_boolean(
++        [_to_manifold(base, m3), _to_manifold(cutter, m3)], m3.OpType.Subtract
++    )
++    return _from_manifold(man, m3)
++
++
++def fuse_impeller_mesh(hub, blades, ring=None, *, tolerance: float = 0.05,
++                       angular_tolerance: float = 0.2) -> trimesh.Trimesh:
++    """Tessellate ``build_impeller_parts`` output and union with Manifold.
++
++    Same part order as ``fuse_impeller`` (hub + blades, then ring). STL only.
++    """
++    parts = [cq_to_volume_mesh(hub, tolerance, angular_tolerance)]
++    parts.extend(cq_to_volume_mesh(b, tolerance, angular_tolerance) for b in blades)
++    if ring is not None:
++        parts.append(cq_to_volume_mesh(ring, tolerance, angular_tolerance))
++    return union_meshes(parts)
+diff --git a/fansim/manufacturability/print_export.py b/fansim/manufacturability/print_export.py
+index 53b1a88..45ea815 100644
+--- a/fansim/manufacturability/print_export.py
++++ b/fansim/manufacturability/print_export.py
+@@ -288,33 +288,121 @@ def export_print_ready(
+     angular_tolerance: float = 0.1,
+     also_step: bool = True,
+     print_id: str | None = None,
++    fuse_engine: str = "occt",        # "manifold" is STL-only, off by default (QA lead #31)
++    print_id_engine: str = "occt",    # "manifold" unions strokes then cuts (QA-76)
+ ) -> WatertightReport:
+     """Build the impeller, carve the motor mount (or a simple bore), export a fine STL, return the
+     watertight report (with mount_fits/mount_msg when a MotorMount is given).
+ 
+     When ``also_step`` is True (default), write a sibling ``.step`` B-rep next to the STL (§20.1).
+     ``print_id`` engraves the Crockford code on the +Z hub (roadmap 28.3) when the hub is wide enough.
++
++    ``fuse_engine`` / ``print_id_engine`` default to ``"occt"`` (unchanged behaviour). ``"manifold"``
++    uses optional ``manifold3d`` mesh booleans for the STL only. STEP needs a B-rep, so ``also_step``
++    is skipped when ``fuse_engine="manifold"``; when only ``print_id_engine="manifold"``, the STEP
++    is the solid *before* the glyph cut.
+     """
+     out_stl = Path(out_stl)
++    fuse_engine = (fuse_engine or "occt").strip().lower()
++    print_id_engine = (print_id_engine or "occt").strip().lower()
++    if fuse_engine not in {"occt", "manifold"}:
++        raise ValueError(f"fuse_engine must be 'occt' or 'manifold', got {fuse_engine!r}")
++    if print_id_engine not in {"occt", "manifold"}:
++        raise ValueError(f"print_id_engine must be 'occt' or 'manifold', got {print_id_engine!r}")
++
++    def _bore_r() -> float:
++        if mount is not None:
++            return float(getattr(mount, "rear_bore_dia_mm", 0.0) or 0.0) / 2.0
++        if bore is not None:
++            return float(bore.bore_dia_mm) / 2.0
++        return 0.0
++
+     mount_fits, mount_msg = None, ""
++
++    if fuse_engine == "manifold":
++        import math
++
++        import trimesh
++
++        from fansim.geometry.blade import build_impeller_parts
++        from fansim.geometry.export import sanitize_stl
++        from fansim.geometry.manifold_boolean import fuse_impeller_mesh
++
++        work = params
++        grow_note = ""
++        if mount is not None:
++            work, grow_note = mount_hub_params(params, mount)
++        hub, blades, ring = build_impeller_parts(work)
++        if mount is not None:
++            reach = float(mount.cavity_dia_mm) / 2.0 + float(getattr(mount, "grip_clearance_mm", 0.0) or 0.0)
++            verts, _faces = blades[0].tessellate(0.2)
++            r_min = min(math.hypot(v.x, v.y) for v in verts)
++            if r_min <= reach + 0.05:
++                raise ValueError(
++                    "fuse_engine='manifold' currently carves the bare hub then unions the blades; "
++                    "this design's blades reach into the cup, so use the default OCCT fuse."
++                )
++            hub_face = float(hub.BoundingBox().zmin)
++            bb = cq.Compound.makeCompound([hub, *blades] + ([ring] if ring is not None else [])).BoundingBox()
++            carved, mount_fits, mount_msg = carve_motor_mount(
++                cq.Workplane(obj=hub), mount, work.hub_radius, z_bounds=(hub_face, bb.zmax))
++            if grow_note and mount_msg:
++                mount_msg = f"{grow_note}; {mount_msg}"
++            elif grow_note:
++                mount_msg = grow_note
++            if mount_fits:
++                hub = carved.val()
++        elif bore is not None:
++            hub = bore_hub(cq.Workplane(obj=hub), bore).val()
++        mesh = fuse_impeller_mesh(
++            hub, blades, ring, tolerance=tolerance, angular_tolerance=angular_tolerance)
++        if print_id:
++            from fansim.manufacturability.print_id_mark import engrave_print_id_mesh
++
++            z_top = float(mesh.bounds[1, 2])
++            mesh = engrave_print_id_mesh(
++                mesh, print_id, z_top=z_top, hub_radius=float(work.hub_radius),
++                bore_r=_bore_r(), tolerance=tolerance, angular_tolerance=angular_tolerance)
++        out_stl.parent.mkdir(parents=True, exist_ok=True)
++        mesh.export(str(out_stl))
++        sanitize_stl(out_stl)
++        # No B-rep for the manifold-fused solid — do not secretly pay for an OCCT fuse/STEP.
++        rep = watertight_report(out_stl)
++        rep.mount_fits, rep.mount_msg = mount_fits, mount_msg
++        return rep
++
+     if mount is not None:
+         model, mount_fits, mount_msg = build_impeller_with_mount(params, mount)
+     else:
+         model = build_impeller(params)
+         if bore is not None:
+             model = bore_hub(model, bore)
++    if print_id and print_id_engine == "manifold":
++        from fansim.geometry.export import sanitize_stl
++        from fansim.manufacturability.print_id_mark import engrave_print_id_mesh
++        import trimesh
++
++        export_stl(model, out_stl, tolerance=tolerance, angular_tolerance=angular_tolerance)
++        mesh = trimesh.load(str(out_stl), force="mesh", process=True)
++        bb = model.val().BoundingBox()
++        mesh = engrave_print_id_mesh(
++            mesh, print_id, z_top=float(bb.zmax), hub_radius=float(params.hub_radius),
++            bore_r=_bore_r(), tolerance=tolerance, angular_tolerance=angular_tolerance)
++        mesh.export(str(out_stl))
++        sanitize_stl(out_stl)
++        if also_step:
++            # STEP is the solid before the glyph cut (mesh-only engraving).
++            export_step(model, out_stl.with_suffix(".step"))
++        rep = watertight_report(out_stl)
++        rep.mount_fits, rep.mount_msg = mount_fits, mount_msg
++        return rep
+     if print_id:
+         from fansim.manufacturability.print_id_mark import engrave_print_id
+ 
+-        bore_r = 0.0
+-        if mount is not None:
+-            bore_r = float(getattr(mount, "rear_bore_dia_mm", 0.0) or 0.0) / 2.0
+-        elif bore is not None:
+-            bore_r = float(bore.bore_dia_mm) / 2.0
+         bb = model.val().BoundingBox()
+         model = engrave_print_id(
+             model, print_id, z_top=float(bb.zmax), hub_radius=float(params.hub_radius),
+-            bore_r=bore_r,
++            bore_r=_bore_r(),
+         )
+     export_stl(model, out_stl, tolerance=tolerance, angular_tolerance=angular_tolerance)
+     if also_step:
+diff --git a/fansim/manufacturability/print_id_mark.py b/fansim/manufacturability/print_id_mark.py
+index c909d84..ef3bbd1 100644
+--- a/fansim/manufacturability/print_id_mark.py
++++ b/fansim/manufacturability/print_id_mark.py
+@@ -53,3 +53,40 @@ def engrave_print_id(
+     for x0, y0, x1, y1 in segs:
+         shape = shape.cut(_stroke_box(x0, y0, x1, y1, MARK_STROKE_MM, z0, height))
+     return cq.Workplane(obj=shape)
++
++
++def engrave_print_id_mesh(
++    mesh,
++    code: str,
++    *,
++    z_top: float,
++    hub_radius: float,
++    bore_r: float = 10.0,
++    tolerance: float = 0.05,
++    angular_tolerance: float = 0.2,
++):
++    """Cut print-id recesses into a volume mesh (QA lead #31 / QA-76).
++
++    Unions every stroke first, then one difference — OCCT's one-by-one
++    ``shape.cut`` loop on Stock was 311 s; the Manifold path was 0.22 s.
++    The cut mesh may still have a few non-manifold edges; callers should
++    check ``is_watertight``. No-op if the mark band will not fit.
++    """
++    if not hub_can_take_mark(hub_radius, bore_r):
++        return mesh
++    segs = mark_strokes_xy(code)
++    if not segs:
++        return mesh
++    from fansim.geometry.manifold_boolean import cq_to_volume_mesh, difference_meshes
++
++    z0 = float(z_top) - MARK_DEPTH_MM - 0.15
++    height = MARK_DEPTH_MM + 0.20
++    tools = [
++        cq_to_volume_mesh(
++            _stroke_box(x0, y0, x1, y1, MARK_STROKE_MM, z0, height),
++            tolerance, angular_tolerance,
++        )
++        for x0, y0, x1, y1 in segs
++    ]
++    return difference_meshes(mesh, tools)
++
+diff --git a/tests/test_manifold_boolean.py b/tests/test_manifold_boolean.py
+new file mode 100644
+index 0000000..935a8ec
+--- /dev/null
++++ b/tests/test_manifold_boolean.py
+@@ -0,0 +1,32 @@
++"""Optional Manifold mesh-boolean helpers (QA lead #31). Skip if manifold3d is absent."""
++from __future__ import annotations
++
++import pytest
++
++manifold3d = pytest.importorskip("manifold3d")
++trimesh = pytest.importorskip("trimesh")
++
++from fansim.geometry.manifold_boolean import difference_meshes, union_meshes
++
++
++def _box(extents, translate=None):
++    m = trimesh.creation.box(extents=extents)
++    if translate is not None:
++        m.apply_translation(translate)
++    return m
++
++
++def test_union_two_boxes_is_watertight_and_volume_adds():
++    a = _box((2, 2, 2))
++    b = _box((1, 1, 3), translate=(0, 0, 0))
++    u = union_meshes([a, b])
++    assert u.is_watertight or u.is_volume
++    # 8 + 3 - 2 (overlap 1x1x2) = 9
++    assert abs(u.volume - 9.0) < 1e-3
++
++
++def test_difference_subtracts_volume():
++    a = _box((2, 2, 2))
++    b = _box((1, 1, 3))
++    d = difference_meshes(a, [b])
++    assert abs(d.volume - 6.0) < 1e-3

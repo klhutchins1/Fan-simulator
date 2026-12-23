@@ -1,0 +1,20 @@
+parts built in 13.29s, n_blades=9, ring=False
+OCCT fuse_impeller: 27.07s
+OCCT tessellate: 2.64s {'watertight': True, 'is_volume': True, 'volume_mm3': 42959.48027156572, 'n_faces': 87966, 'n_vertices': 43985}
+tessellated 10 parts in 1.86s volumes=[True, True, True, True, True, True, True, True, True, True]
+manifold union: 0.209s {'watertight': True, 'is_volume': True, 'volume_mm3': 42941.94285956605, 'n_faces': 91454, 'n_vertices': 45729}
+vol rel err 0.00040823147507392465 man->occt {'n': 4000, 'mean_mm': 0.0008576926744969744, 'p95_mm': 0.00674592483583345, 'max_mm': 0.02587802076721082} occt->man {'n': 4000, 'mean_mm': 0.0007912749134031291, 'p95_mm': 0.00595156929566881, 'max_mm': 0.025863579928697984}
+print-id code=A12X5 n_strokes=20
+OCCT engrave_print_id: 311.38s
+Traceback (most recent call last):
+  File "/workspace/fansim/research/proto/lead31/stock_fuse_compare.py", line 200, in <module>
+    main()
+  File "/workspace/fansim/research/proto/lead31/stock_fuse_compare.py", line 143, in main
+    man_cut = tb.difference([occt_mesh, tools], engine="manifold")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fansim/repo-r28/.venv/lib/python3.12/site-packages/trimesh/boolean.py", line 50, in difference
+    return _engines[engine](
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/fansim/repo-r28/.venv/lib/python3.12/site-packages/trimesh/boolean.py", line 142, in boolean_manifold
+    raise ValueError("Not all meshes are volumes!")
+ValueError: Not all meshes are volumes!
