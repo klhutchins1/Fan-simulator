@@ -70,6 +70,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="noise proxy: 'loading' (cheap, tracks LBM dipole) or 'proudman' (broadband)")
     ap.add_argument("--goal-report", action="store_true",
                     help="print a Brockhoff–Zitzler goal-conflict sentence after the run (opt-in)")
+    ap.add_argument("--constraints", action="store_true",
+                    help="opt-in Optuna 5 gate constraints; default keeps the -1e6 penalty")
     ap.add_argument("--objective", choices=["shutoff_pa"], default=None,
                     help="opt-in extra maximize goal (BEM shut-off Pa; caveated, off by default)")
     ap.add_argument("--fan-model", default="a12x25",
@@ -255,7 +257,8 @@ def main() -> int:
                       min_sol_mid=min_sol_mid, min_sol_tip=min_sol_tip, on_trial=_progress,
                       with_shutoff_pa=(args.objective == "shutoff_pa"),
                       with_goal_report=bool(args.goal_report),
-                      seed_designs=args.seed_from, seed_out_of_range=args.seed_out_of_range)
+                      seed_designs=args.seed_from, seed_out_of_range=args.seed_out_of_range,
+                      constraints=args.constraints)
 
     pareto = pareto_summary(study)
     (out / "pareto.json").write_text(json.dumps(pareto, indent=2), encoding="utf-8")

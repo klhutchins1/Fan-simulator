@@ -70,6 +70,13 @@ def assess_preset_items() -> list[dict]:
     return items
 
 
+def preset_intake_gap_warning(gap_mm: float | None, diameter_mm: float = 120.0) -> str | None:
+    """Advisory only. ``PRESETS`` and the load pressures are unchanged."""
+    from fansim.optimize.intake_gap import preset_intake_gap_warning as _warn
+
+    return _warn(gap_mm, diameter_mm)
+
+
 def assess_load(preset: str) -> tuple[float, str]:
     """``(load_pa, label)`` for an Assess picker value. ``legacy`` is 1 Pa."""
     key = (preset or "legacy").strip()

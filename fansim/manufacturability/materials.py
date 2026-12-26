@@ -36,3 +36,13 @@ MATERIALS: dict[str, Material] = {
 }
 
 DEFAULT_MATERIAL = "PETG"
+
+
+def material_ra_note(material: str = "PETG") -> str:
+    """Cited roughness note. Does not change structural properties."""
+    name = material if material in MATERIALS else DEFAULT_MATERIAL
+    if name == "PETG":
+        return "PETG Ra about 9–11 µm at 0.2 mm layers on classic props (Popișter et al., cited)."
+    if name in {"PLA", "PLA+"}:
+        return "PLA Ra about 16–18 µm at 0.2 mm layers on classic props (Popișter et al., cited)."
+    return f"{name}: no Ra preset. Finish guidance is separate from CFD roughness."

@@ -228,6 +228,7 @@ def run_study(
     with_goal_report: bool = False,
     seed_designs: list[str] | None = None,
     seed_out_of_range: str = "reject",
+    constraints: bool = False,
 ) -> optuna.Study:
     from fansim.fan_spec import get_fan_spec, mount_min_hub_radius
     from fansim.manufacturability.materials import DEFAULT_MATERIAL, MATERIALS
@@ -387,7 +388,14 @@ def run_study(
                                     stator_n_extra=stator_kw.get("n_extra"),
                                     stepped_inlet=stepped_inlet,
                                     rpm=trial_rpm,
-                                    wall_ks_mm=wall_ks_mm)
+                                    wall_ks_mm=wall_ks_mm,
+                                    constraints=constraints)
+        if constraints:
+            from fansim.optimize.constraints import apply_trial_constraints, violations_for
+
+            apply_trial_constraints(
+                trial, result.violations or violations_for(result.feasible, result.reason)
+            )
         if result.feasible and surrogate_prescreen_cfm > 0.0:
             _update_online_surrogates(params, result, surr_models, surr_free_xy, surr_load_xy)
         _record_trial_attrs(

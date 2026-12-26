@@ -475,7 +475,8 @@ def export_handedness_pair(
 
 def print_readme(name: str, params: BladeParams, material: str, report: WatertightReport,
                  balance: dict, settings: dict, bore: BoreSpec | None,
-                 objectives: dict | None = None, print_id: str | None = None) -> str:
+                 objectives: dict | None = None, print_id: str | None = None,
+                 surface_finish: str | None = None) -> str:
     """Human-readable print sheet (Markdown) accompanying an exported finalist STL."""
     (lo, hi) = report.bounds_mm
     dia = 2.0 * max(abs(lo[0]), abs(hi[0]), abs(lo[1]), abs(hi[1]))
@@ -580,6 +581,8 @@ def print_readme(name: str, params: BladeParams, material: str, report: Watertig
         L.append(f"  - ⚠ {w}")
     from fansim.manufacturability.angle_check import check_card_section
     L += check_card_section(params)
+    from fansim.manufacturability.surface_finish import finish_section
+    L += finish_section(surface_finish)
     L += [
         "",
         "## Balance",

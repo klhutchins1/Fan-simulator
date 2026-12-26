@@ -162,8 +162,18 @@ def _validate_analyze_inputs(
 
 
 def analyze(params: BladeParams, rpm: float, v_forward: float = 0.0, rho: float = RHO_AIR,
-            n_elem: int = 24) -> PropPerf:
-    """BEMT performance of a propeller ``params`` at ``rpm`` (static if v_forward=0). Distances mm->m."""
+            n_elem: int = 24, *, hub_loss: bool = False, hub_loss_form: str = "local_r",
+            tip_loss: str = "prandtl") -> PropPerf:
+    """BEMT performance of a propeller ``params`` at ``rpm`` (static if v_forward=0). Distances mm->m.
+
+    ``hub_loss`` and ``tip_loss`` are keyword-only and default to today's result.
+    Hub loss, when on, uses the local-radius Prandtl form. ``tip_loss="shen"`` is
+    experimental and is a poor hover model.
+    """
+    if hub_loss_form not in {"local_r", "hub_radius"}:
+        raise ValueError("hub_loss_form must be local_r or hub_radius")
+    if tip_loss not in {"prandtl", "shen"}:
+        raise ValueError("tip_loss must be prandtl or shen")
     rpm_f = float(rpm)
     vf_f = float(v_forward)
     rho_f = float(rho)
@@ -224,6 +234,20 @@ def analyze(params: BladeParams, rpm: float, v_forward: float = 0.0, rho: float 
             # Use |sin(phi)| so negative axial inflow does not collapse F -> 1 (#109).
             f = (B / 2.0) * (R - r) / max(r * abs(math.sin(phi)), 1e-4)
             F = max(0.15, (2.0 / math.pi) * math.acos(math.exp(-min(f, 20.0))))
+            if hub_loss:
+                r_hub = float(r_root_mm) / 1000.0
+                denom_r = r if hub_loss_form == "local_r" else max(r_hub, 1e-6)
+                f_hub = (B / 2.0) * (r - r_hub) / max(denom_r * abs(math.sin(phi)), 1e-4)
+                f_hub_factor = max(0.15, (2.0 / math.pi) * math.acos(math.exp(-min(f_hub, 20.0))))
+                F *= f_hub_factor
+            if tip_loss == "shen":
+                # Shen 2005, restated from the CC BY sources named on the lead. Not for hover.
+                tip_speed_ratio = (omega * R / max(abs(vf_f), 1e-3))
+                g_shen = math.exp(-0.125 * (B * tip_speed_ratio - 21.0)) + 0.1
+                f_shen = (B / 2.0) * (R - r) / max(r * abs(math.sin(phi)), 1e-4)
+                f_load = max(0.05, (2.0 / math.pi) * math.acos(math.exp(-min(g_shen * f_shen, 20.0))))
+                cl *= f_load
+                cd *= f_load
 
             dT = 0.5 * rho_f * W2 * c * B * (cl * math.cos(phi) - cd * math.sin(phi))   # per unit span
             f_theta = 0.5 * rho_f * W2 * c * B * (cl * math.sin(phi) + cd * math.cos(phi))

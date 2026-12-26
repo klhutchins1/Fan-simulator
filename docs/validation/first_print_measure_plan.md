@@ -118,6 +118,12 @@ point.
    (same grid, same place: ≥ 1 fan diameter downstream, ~1 sleeve diameter before the vane).
 6. Compute k, corrected B and B/A. Then fill in the results section below.
 
+## Intake gap to a wall or panel (lead 99)
+
+A wall or side panel close to the intake can make the fan curve unstable and, at a very small gap, reverse the flow. This is advisory. It does not change a predicted CFM, pressure, or noise number.
+
+For the 120 mm fan, keep at least **0.15 D = 18 mm** clear of a wall or panel, for the genuine impeller and the printed impeller alike. At 0.04 D (4.8 mm) the published rig reversed. At 0.40 D (48 mm) earlier work on that rig still saw a performance drop. The same gap is used for A and for B. A printable inlet grid is deferred.
+
 ## Results (to fill in)
 
 | article | tach rpm | raw CFM (mean of 3) | CFM @ 2000 rpm | corrected (÷k) | noise dB(A) | weight |

@@ -415,4 +415,6 @@ Committed summary: [a12x25_ref_stl_layers_summary.json](a12x25_ref_stl_layers_su
 | `docs/validation/a12x25_recipe_sensitivity.md` | BEM one-factor table |
 | `scripts/run_a12x25_validation.py` | `--stl`, `--layers`, `--mesh-ladder`, `--tip-gap-*`, `--physics-study`, … |
 | `scripts/a12x25_recipe_sensitivity.py` | BEM sensitivity runner |
+
+The stamped 8/6/4 mm free-air ladder is still a three-grid GCI record. `eca_hoekstra` can illustrate that ladder, but `fully_valid` stays false until a real fourth grid exists. The ±1.13 CFM figure is not a published uncertainty.
 | `config/problems/a12x25_flow_candidate.yaml` | Experimental sibling (not Stock) |

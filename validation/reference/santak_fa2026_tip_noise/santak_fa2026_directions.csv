@@ -1,0 +1,5 @@
+configuration,direction
+modified_half_chord_tip,quieter by approximately 1-3 dB at all speeds
+baseline_backward_sweep,lowest SPL at all speeds
+modified_sweep,condition-dependent
+thrust_to_power,comparable between configurations

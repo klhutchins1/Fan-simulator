@@ -108,6 +108,7 @@ class ObjectiveResult:
     reason: str = ""
     raw: dict = field(default_factory=dict)
     runtime_s: float = 0.0
+    violations: dict = field(default_factory=dict)  # opt-in gate margins; omitted from to_dict
 
     def as_tuple(self, with_noise: bool = False, with_shutoff_pa: bool = False) -> tuple[float, ...]:
         """Objective tuple: (cfm_free, cfm_load, efficiency[, shutoff_pa][, noise_swl])."""
@@ -117,7 +118,9 @@ class ObjectiveResult:
         return base + (self.noise_swl,) if with_noise else base
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        payload = asdict(self)
+        payload.pop("violations", None)
+        return payload
 
 
 def _infeasible(reason: str, t0: float, raw: dict | None = None) -> ObjectiveResult:
@@ -829,6 +832,7 @@ def evaluate_candidate(
     motor_nl_over_rated: float | None = None,
     runout_mm: float = 0.0,
     ovality_mm: float = 0.0,
+    constraints: bool = False,
 ) -> ObjectiveResult:
     """Gate, mesh once, solve at free-delivery and at ``load_pa``, return objectives.
 
@@ -862,8 +866,15 @@ def evaluate_candidate(
         require_mountable=require_mountable, tip_gap_mm=tip_gap_mm, t0=t0,
         runout_mm=runout_mm, ovality_mm=ovality_mm,
     )
+    def _with_constraints(result: ObjectiveResult) -> ObjectiveResult:
+        if constraints:
+            from fansim.optimize.constraints import violations_for
+
+            result.violations = violations_for(result.feasible, result.reason)
+        return result
+
     if reject is not None or gate_ctx is None:
-        return reject or _infeasible("cheap gates failed", t0)
+        return _with_constraints(reject or _infeasible("cheap gates failed", t0))
 
     prescreen_reject = _run_prescreens(
         params, target_rpm=target_rpm, load_pa=load_pa, remaining=gate_ctx.remaining,
@@ -874,14 +885,16 @@ def evaluate_candidate(
         surrogate_kappa=surrogate_kappa,
     )
     if prescreen_reject is not None:
-        return prescreen_reject
+        return _with_constraints(prescreen_reject)
 
     geom_ctx, geom_reject = _build_and_gate_geometry(
         params, workdir=workdir, spec=spec, material=material,
         min_sol_mid=min_sol_mid, min_sol_tip=min_sol_tip, gap_raw=gate_ctx.gap_raw, t0=t0,
     )
     if geom_reject is not None or geom_ctx is None:
-        return geom_reject or _infeasible("geometry gates failed", t0, raw=gate_ctx.gap_raw)
+        return _with_constraints(
+            geom_reject or _infeasible("geometry gates failed", t0, raw=gate_ctx.gap_raw)
+        )
 
     cfd_ctx, cfd_reject = _run_cfd_solves(
         params, workdir=workdir, spec=spec, stl=geom_ctx.stl,
@@ -894,12 +907,13 @@ def evaluate_candidate(
         gap_raw=gate_ctx.gap_raw, t0=t0,
     )
     if cfd_reject is not None or cfd_ctx is None:
-        return cfd_reject or _infeasible("cfd failed", t0, raw=gate_ctx.gap_raw)
+        return _with_constraints(cfd_reject or _infeasible("cfd failed", t0, raw=gate_ctx.gap_raw))
 
-    return _score_operating_result(
+    result = _score_operating_result(
         params, spec=spec, target_rpm=target_rpm, load_pa=load_pa,
         with_noise=with_noise, noise_model=noise_model, refine_op=refine_op,
         print_penalty=print_penalty, gate_ctx=gate_ctx, geom_ctx=geom_ctx,
         cfd_ctx=cfd_ctx, t0=t0, re_friction=re_friction,
         motor_match=motor_match, motor_nl_over_rated=motor_nl_over_rated,
     )
+    return _with_constraints(result)

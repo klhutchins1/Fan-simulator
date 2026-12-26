@@ -45,6 +45,13 @@ def score_caption(extra: dict) -> str:
         else:
             parts.append("WARN beam regime (plate-like §19.18)")
     # Cockpit Assess uses the screening mesh (README / GCI ≈ 21 %): rank, not absolute CFM.
+    if extra.get("intake_gap_mm") is not None:
+        from fansim.optimize.intake_gap import intake_gap_warning
+
+        diameter = float(extra.get("fan_diameter_mm") or 120.0)
+        warning = intake_gap_warning(float(extra["intake_gap_mm"]), diameter)
+        if warning:
+            parts.append(f"⚠ {warning}")
     if extra.get("grid_converged") is False:
         parts.append(
             "screening mesh: compare designs, not absolute airflow (GCI ≈ 21 %)"

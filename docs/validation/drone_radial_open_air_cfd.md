@@ -1,6 +1,8 @@
 # Drone radial open-air CFD (smoke + refine)
 
-**Status:** recorded 2026-09-22 — smoke + refine + **GCI ladder** for **both** STLs  
+**Status:** recorded 2026-09-22 — smoke + refine + **GCI ladder** for **both** STLs
+
+`eca_hoekstra` is an opt-in least-squares check on an existing ladder. It does not replace GCI, and a three-grid result is not fully valid.  
 **Solver:** `rhoSimpleFoam` · **Domain:** open_air · **Regime:** compressible-MRF  
 **Image:** `opencfd/openfoam-default:2406` (canonical).
 
