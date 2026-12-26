@@ -1,5 +1,7 @@
 # Round 18, Task A (R1.8 stage 2): built-hang reference values, 10 designs, export hub
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg `5df5059` (`prereg_r6` branch `prereg/round18`, 08:17 MDT, before any data). Master 1c86f65; the fansim code is
 identical to 46a3408 (empty `git diff -- fansim pyproject.toml uv.lock`), so the run used `qa/run_r17`.
 

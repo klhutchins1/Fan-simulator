@@ -1,5 +1,7 @@
 # r20 D: README install-guide dry run on clean Linux (R3.3)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 grok QA bot, 2026-10-21 08:38–08:40 MDT. Prereg `2c4380d`. Step log: `docs/qa/r20/r20-D-install-dryrun-log.csv`.
 
 ## Setup

@@ -1,5 +1,7 @@
 # QA r25 A: UI-31 / R1.11 and QA-62 on the unmerged branch, plus the other UI and bug items
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 **Tested:** 2026-11-02, MST.
 
 **Prereg:** `prereg/round25` b7e7574e, committed before any data. A copy is in `handoff/2026-11-02_from-qa-25/`.

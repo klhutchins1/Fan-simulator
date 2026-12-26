@@ -1,5 +1,7 @@
 # Research leads #37–38 (2026-11-12 scout batch)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Date: 2026-11-12 (America/Denver). Prereg: `prereg/research-leads37-38` @ `30d244c6155d85f470c3656ddf1f3b8718113f7a` (written 09:37 MST, committed 09:37:35 MST, before any prototype).
 Clone: `/workspace/fansim/repo-leads3738` @ master `eeb0e2d` (clone of `repo-r28` / `handoff_in/master_eeb0e2d.bundle`). No CFD / Docker / OpenFOAM / Assess / Sweep / Optimize / Export / Randomize UI clicks. No new CFD. No outside STLs. No commits in investigation clones; fansim source was not left edited (patches generated, then the tree was restored). Nothing on Kimball's PC. Does not modify research_leads23-29_out.zip, research_lead30_out.zip, research_leads31-33_out.zip, or research_leads34-36_out.zip.
 

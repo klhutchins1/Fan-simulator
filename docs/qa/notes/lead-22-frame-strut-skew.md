@@ -1,5 +1,7 @@
 # Lead 22: Ito, Minorikawa & Fan 2009 (IJFMS 2(2):136): frame changes on an 85 mm fan
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Date: 2026-11-04 (MST). Status: **worth-it/proposed** (geometry patch only; the CFD A/B is for Kimball to run).
 Paper: J-STAGE open PDF, read for findings only. No figures or text were copied.
 

@@ -1,5 +1,7 @@
 # Pre-registration: motor-cup fuse memory strategies (roadmap 23.55, request 5), 2026-10-09 r4
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Written and hashed **before** any strategy is run. The hash is recorded in `handoff/2026-10-09_from-qa-3/README.md`.
 
 **Case:** Stock A12x25, the same as `tests/test_mount_gauge.py::test_gauge_accepts_carved_stock_export`:

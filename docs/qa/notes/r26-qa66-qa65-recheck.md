@@ -1,5 +1,7 @@
 # Round 26 (grok, 2026-11-04): re-check of QA-66 / R1.11 and QA-65 on master bd6abdd
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 - **Build:** master `bd6abdd` (2026-11-04 12:23 MST). Run clone: `/workspace/fansim/repo-r26`, a fresh clone of `master_bd6abdd.bundle`, with no commits and no edits.
 - **Prereg:** `prereg/round26` 00ed802 (`qa_r26/PREREG_R26.md`), committed 2026-11-04 12:25 MST, before any data.
 - **What did not run:** no CFD, Docker, OpenFOAM, Assess, Sweep or Optimize, and no full fast suite. Probes call library or CLI entry points only, with `image_available` monkeypatched and any CFD verify replaced by a fake or an abort.

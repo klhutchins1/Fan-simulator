@@ -1,5 +1,7 @@
 # Settings changed while a job runs (QA round 7, Task A)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 - **Code:** master `5980677`.
 - **Pre-registration:** `settings-during-run-prereg.md`, committed in the QA-only clone `/workspace/fansim/qa/prereg_r6` (branch `prereg/round7`) as `43ce868` (sha256 `465f9fb3…1057ff`) before any testing.
 - **Verdict key:**

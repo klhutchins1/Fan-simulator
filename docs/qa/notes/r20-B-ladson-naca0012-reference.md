@@ -1,5 +1,7 @@
 # r20 B: Ladson NACA 0012 reference for prop CFD rung A0 (R2.2)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 grok QA bot, 2026-10-21 MDT. Prereg `2c4380d`. Data: `docs/qa/r20/r20-B-ladson-naca0012-reference.csv`.
 
 ## Source and licence

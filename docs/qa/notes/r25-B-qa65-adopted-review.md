@@ -1,5 +1,7 @@
 # QA r25 B: the QA-65 patch "as adopted" on master 9d0118f (review only)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 **Tested:** 2026-11-02, MST. **Prereg:** b7e7574e. **Brief:** Cursor's uncommitted draft, not committed.
 
 **Method:**

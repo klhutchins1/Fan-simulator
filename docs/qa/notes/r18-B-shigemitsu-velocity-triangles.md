@@ -1,5 +1,7 @@
 # Round 18, Task B (R2.3a): velocity-triangle check of the Shigemitsu stagger ruling (amendment §2)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg `5df5059`. Report only: the pre-registered rule changes the ruling only if it is "clearly inconsistent".
 
 - **Data:** `docs/qa/r18/r18-B-shigemitsu-velocity-triangles.csv` (72 rows: 2 conventions × 6 sensitivity settings ×

@@ -1,5 +1,7 @@
 # Research leads #34–36 (2026-11-11 scout batch)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Date: 2026-11-11 (America/Denver). Prereg: `prereg/research-leads34-36` @ `c73d84e` (written 09:38 MST, before any prototype).
 Clone: `/workspace/fansim/repo-leads3436` @ master `eeb0e2d` (fresh clone of `repo-leads3133` / `handoff_in/master_eeb0e2d.bundle`). Lead 30's `amiet-strut-tone.patch` and lead 32's `export-fit-coupon.patch` were applied only in that disposable tree (not committed; not applied to `repo-leads3133`). No CFD / Docker / OpenFOAM / Assess / Sweep / Optimize / Export / Randomize UI clicks. No new CFD. No outside STLs. No commits in investigation clones; fansim source was not edited. Nothing on Kimball's PC. Does not modify research_leads23-29_out.zip, research_lead30_out.zip, or research_leads31-33_out.zip.
 

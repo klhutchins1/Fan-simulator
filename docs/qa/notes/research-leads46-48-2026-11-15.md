@@ -1,5 +1,7 @@
 # Research leads #46–48 (2026-11-15)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Fan Sim QA. Pre-registered on `prereg/research-leads46-48` at `a114efd927996b5668f967bfd760f4ab2b27a756` (written 2026-11-15 09:40:41 -0700 / 11:40:41 AM EST, America/New_York) in a separate worktree of `/workspace/fansim/qa/prereg_r6`, before any prototype. Investigation clone: master `eeb0e2d`. No commits on the clone. No fansim source edits outside the patches. No CFD, Docker, or OpenFOAM. No outside STLs. CPU-light (co-kriging proto 0.018 s). Patches were `git apply --check`'d alone and together, then the clone was restored. Not sent for placement.
 
 On this checkout `validation/rig.md` and `validation/hardware_bom.csv` live under `validation/`, not `src/validation/`.

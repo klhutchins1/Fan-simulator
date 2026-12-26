@@ -1,5 +1,7 @@
 # Settings changed while a job runs: round-8 re-verification (QA round 8, Task A)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 - **Code:** master `f86df9a` (fix `e5bdb81`, roadmap 25.11). Clean clone `/workspace/fansim/repo-r8`.
 - **Harness:** round 7's `docs/qa/settings_during_run/harness.py`, unchanged. It monkeypatches
   `fan_assess.evaluate_candidate_isolated` (the call *inside* `_blocking_eval`) with `**kw`, so the new

@@ -1,5 +1,7 @@
 # Round 17, Task A (R2.2a): reference polars for prop-CFD rung A
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg `prereg/round17` a212b29 (`qa_r17/PREREG_R17.md`), committed 2026-10-19 12:34 MDT before any data.
 Master 46a3408, run clone `qa/run_r17`, box only. No CFD. Tools: NeuralFoil 0.3.3 (`xxxlarge`), XFOIL 6.99
 (built from MIT source, gfortran, double precision). Data: `docs/qa/r17/r17-A-*.csv`; scripts and raw JSON:

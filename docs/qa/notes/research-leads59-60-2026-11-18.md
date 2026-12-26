@@ -1,5 +1,7 @@
 # Research leads #59–60 (2026-11-18) — Fan Sim QA
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Investigated against box master `eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2` (`/workspace/fansim/repo-leads3941`). Pre-registration was committed first, in `/workspace/fansim/qa/prereg_r6` on branch `prereg/research-leads59-60` from a separate worktree (`/workspace/fansim/qa/prereg_wt_leads59-60`), **before** any demo re-run, formula implementation, licence-page numbers, domain inspection, sweep-spec drafting, or the missing-file check.
 
 - Prereg commit: `505bf300f50d916c1277e2c3d458f52c3f951513` (2026-11-18 9:43 AM MST, America/Denver)

@@ -1,5 +1,7 @@
 # Round 19, Task A (R2.2): a measured small prop with fully specified airfoil sections
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg `cab2825` (`prereg_r6` branch `prereg/round19`, 08:32 MDT). The full table, with URLs, licences,
 completeness, Re and format, is `docs/qa/r19/r19-A-prop-candidates.csv`. Source PDFs and data files stay on the box
 (`qa/r19_src/`); none are committed.

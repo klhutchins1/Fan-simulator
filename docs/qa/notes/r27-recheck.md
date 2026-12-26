@@ -1,5 +1,7 @@
 # Round 27 (grok, 2026-11-09): current-master re-check on 9869116
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 **Build:** `master_9869116.bundle` sha256 `0f8e06e0682f8c433f2e7a3e58d161e9f14d3c67df6025c7d6a21d6913621d92` (verified), fresh clone
 `/workspace/fansim/repo-r27` at `986911657cf0874d35ab6ef5c1427d2acbc0616a`; brief `handoff/2026-11-09_to-qa-27/CLAUDE_TO_QA.md` (identical in bundle
 and brief zip). Linux, Python 3.12, `uv sync --frozen --extra dev`. No Docker / CFD / OpenFOAM; no Assess, Sweep, Optimize, Export or Randomize

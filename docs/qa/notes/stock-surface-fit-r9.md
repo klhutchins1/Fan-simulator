@@ -1,5 +1,7 @@
 # Stock surface fit (prototype), QA round 9 Task C
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg `PREREG_R9.md` §Task C (a0260c0). The shipped recipe is untouched.
 - Files are in `docs/qa/stock_fit/`: `surf_lib.py` (the official metric and the V2 check), `fit_surface.py`,
   `fit_log.txt`, `fit_x.json`, `baseline_r9.json`, `proposal_eval.json`.

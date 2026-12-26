@@ -1,5 +1,7 @@
 # Round 19, Task B (R2.1 / R2.2): how good is fansim's BEMT on a prop with known sections?
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg `cab2825` (before any BEMT run or digitising). Fansim at master 1c86f65 (code identical to 46a3408), with
 `fansim.propeller.bemt.analyze` as shipped, n_elem 24 and default ρ.
 

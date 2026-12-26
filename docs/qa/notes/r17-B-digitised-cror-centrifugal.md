@@ -1,5 +1,7 @@
 # Round 17, Task B (R2.3, R2.5): digitised Shigemitsu 2018 (CROR) and EPJ WoC 180:02023 (centrifugal)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg a212b29 (`prereg/round17`), before any figure was looked at. Claude's comparison prereg
 (`docs/validation/audits/2026-10-18-cror-centrifugal-validation-prereg.md`) was committed before this note, and
 **no model is compared here**. The PDFs were downloaded to the box only (`qa/r17_src`, sha256 below) and are not

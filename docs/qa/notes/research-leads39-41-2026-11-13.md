@@ -1,7 +1,9 @@
 # Research leads #39–41 (2026-11-13 scout batch)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 **Master:** `eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2` (clone `/workspace/fansim/repo-leads3941`; bundle `handoff_in/master_eeb0e2d.bundle`).
-**Prereg:** `456ba6cbb675e9f42a5b82bf02f7eb35c8e1cad4` on `prereg/research-leads39-41`, written 2026-11-13 09:38:55 America/Denver in the separate worktree `/workspace/fansim/qa/prereg_wt_leads39-41`, before any prototype or density evaluation. See `qa_research_leads39_41/PREREG_LEADS39_41.md`.
+**Prereg:** `456ba6cbb675e9f42a5b82bf02f7eb35c8e1cad4` on `prereg/research-leads39-41`, written 2026-11-13 09:38:55 America/Denver in the separate worktree `/workspace/fansim/qa/prereg_wt_leads39-41`, before any prototype or density evaluation. The leftover prereg copy `qa_research_leads39_41/PREREG_LEADS39_41.md` was removed on 2026-12-25.
 **Rules:** no commits in investigation clones; no fansim source edits except as patches; no CFD / Docker / OpenFOAM; CPU-light; licence re-check (reject NC, ND, GPL/LGPL). Prior research zips were not modified. Patches were not applied to master and were not sent for placement.
 
 `git apply --check` on `eeb0e2d`: `altitude-air-density.patch` alone OK; `multi-fan-curves.patch` alone OK; both together OK.

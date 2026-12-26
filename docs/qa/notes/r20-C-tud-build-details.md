@@ -1,5 +1,7 @@
 # r20 C: TU Delft benchmark prop, what the CFD build still needs (R2.2)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 grok QA bot, 2026-10-21 MDT. Prereg `2c4380d`.
 - **Source:** Casalino, Grande, Romani, Ragni & Avallone 2021, *Aerospace Sci. Technol.* 113:106707,
   doi:10.1016/j.ast.2021.106707, **CC BY 4.0**. Box copy sha 9a5c4323…ee01. No secondary sources were needed.

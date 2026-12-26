@@ -1,5 +1,7 @@
 # Research leads #55–56 (2026-11-16) — Fan Sim QA
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Investigated against box master `eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2`. Kimball's tree HEAD is `r111-hide-surrogate` @ `606132a`; no newer investigation clone than `eeb0e2d` was used. Pre-registration was committed first, in `/workspace/fansim/qa/prereg_r6` on branch `prereg/research-leads55-56` from a separate worktree (`/workspace/fansim/qa/prereg_wt_leads55-56`), **before** any prototype re-run, FAN-01 LDA readout, or K1 implementation.
 
 - Prereg commit: `e799383a28f84e6f99d21f6c56069387e52b2e8c` (2026-11-16 9:41 AM MST, America/Denver)

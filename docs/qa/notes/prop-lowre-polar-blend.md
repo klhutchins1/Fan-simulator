@@ -1,5 +1,7 @@
 # QA-12: blended low-Re prop polar: result (2026-10-09, round 3)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 **Verdict: FAIL (pre-registered).** The patch is offered only as a record. **Do not merge.**
 Criteria: `docs/qa/notes/prop-lowre-blend-criteria.md`, sha256
 `e91b280457a17f50f9e0b9c9a3e5375ebbba9ff6026e5899665abcfa2d426844`. The criteria were committed in the QA clone (branch

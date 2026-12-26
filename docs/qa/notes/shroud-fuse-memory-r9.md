@@ -1,5 +1,7 @@
 # Shrouded fuse memory (27.1), QA round 9 Task E
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Code: master 2ce35b6, from a `git archive` export at /tmp/r9master (no worktree, nothing committed). The run
 asserts it imported that tree. Hook: round-8 `hook_c` (unchanged copy in `docs/qa/shroud_memory/hook_c/`).
 Runner `docs/qa/shroud_memory/run_e.py`, analysis `analyse_e.py` → `e_analysis.json`. Raw data:

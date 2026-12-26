@@ -1,7 +1,9 @@
 # Research leads #42–45 (2026-11-14 scout batch)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 **Master:** `eeb0e2d6c296f3e0457cfeb0f2efb15dc0dd9dc2` (clone `/workspace/fansim/repo-leads3941`; bundle `handoff_in/master_eeb0e2d.bundle`).
-**Prereg:** `4bb19c4f4da1f64569bb030743a0ff4964dad80a` on `prereg/research-leads42-45`, written 2026-11-14 09:40:41 America/Denver in the separate worktree `/workspace/fansim/qa/prereg_wt_leads42-45`, before any patent-claim readout, spacing measurement, bag arithmetic, WAV synthesis, Strouhal lookup, or licence-page re-fetch. See `qa_research_leads42_45/PREREG_LEADS42_45.md`.
+**Prereg:** `4bb19c4f4da1f64569bb030743a0ff4964dad80a` on `prereg/research-leads42-45`, written 2026-11-14 09:40:41 America/Denver in the separate worktree `/workspace/fansim/qa/prereg_wt_leads42-45`, before any patent-claim readout, spacing measurement, bag arithmetic, WAV synthesis, Strouhal lookup, or licence-page re-fetch. The leftover prereg copy `qa_research_leads42_45/PREREG_LEADS42_45.md` was removed on 2026-12-25.
 **Rules:** no commits in investigation clones; no fansim source edits except as patches; no CFD / Docker / OpenFOAM / outside STLs; CPU-light; licence re-check (reject NC, ND, GPL/LGPL). Prior research zips were not modified. Patches were not applied to master and were not sent for placement.
 
 `git apply --check` on `eeb0e2d`: each of the four patches alone OK; all four together OK.

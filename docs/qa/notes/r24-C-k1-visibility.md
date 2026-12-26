@@ -1,5 +1,7 @@
 # QA r24 C: does Assess already show K1 ("loaded probe did not converge")? (grok, 2026-11-01 MST)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 - Prereg: **88c4e79**, section C. Code reading plus pure-function calls; no CFD. Proposal only; no source edited.
 - Script: `handoff/2026-11-01_from-qa-24/scripts/c_k1_visibility.py`. Output: `data/c_k1.json`.
 

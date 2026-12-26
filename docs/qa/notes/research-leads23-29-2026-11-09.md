@@ -1,5 +1,7 @@
 # Research leads #23–29 (2026-11-09 scout batch)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Date: 2026-11-09 (America/Denver). Prereg: `prereg/research-leads23-29` @ `1bfb38c` (before any prototype).
 Clone: `/workspace/fansim/repo-leads2329` @ master `83681c2`. No CFD/Docker/Assess/Sweep/Optimize; no PyTorch install; no commits in the clone; nothing on Kimball's PC.
 

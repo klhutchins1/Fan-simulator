@@ -1,5 +1,7 @@
 # External STLs: radial-led direction rule (27.2b), QA round 9 Task D
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Prereg: `PREREG_R9.md` §Task D (commit a0260c0, branch prereg/round9 in the QA-only clone). Code under test:
 `fansim.audit.direction.prove_direction` (cylinder) and round-8 `stacking_cut.prove_direction_stacking(mode="radial")`
 (copied unchanged into `docs/qa/ext_stl/`). Scripts: `docs/qa/ext_stl/prep_truth.py` (prepare + truth, run first and

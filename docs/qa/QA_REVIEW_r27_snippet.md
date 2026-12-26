@@ -1,5 +1,7 @@
 # QA_REVIEW merge snippet for round 27
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Base: master 9869116 `docs/QA_REVIEW.md` sha256 874289e4b02f006303bb2d509bbaddd42ebf30aa4326453c22b6b24c94b80f28.
 Two inserts only, nothing removed or rewritten (the full merged file is `docs/QA_REVIEW.md` in this zip):
 1. Insert these rows directly after the `| QA-70 |` tracker row:

@@ -1,5 +1,7 @@
 # QA round 9 pre-registration (Tasks A, B, C, D), written before any round-9 data
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 Code under test: repo-r9 clean clone, branch `cylinder-sections` @ 7b02bed (origin/cylinder-sections;
 master 2ce35b6). Task E runs on master 2ce35b6 (a detached worktree, no commits). No fansim source is
 edited; any monkeypatch is QA-side, in QA processes, and disclosed. All time limits use time.monotonic().

@@ -1,5 +1,7 @@
 # r20 A: feature-design JSON and the built-hang recheck on master (R1.8; QA-43/44/49)
 
+Leftover files this note pointed at were removed from the repo on 2026-12-25. The findings stay in this note.
+
 grok QA bot, 2026-10-21 MDT.
 - **Prereg:** `2c4380d` (`prereg_r6` branch `prereg/round20`, `qa_r20/PREREG_R20.md`, committed 08:38 MDT before any
   data).
